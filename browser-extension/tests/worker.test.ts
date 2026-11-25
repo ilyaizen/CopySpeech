@@ -11,11 +11,16 @@ let connectCount = 0;
 type TestHook = (...args: any[]) => void;
 const hooks: Record<string, TestHook> = {};
 const event = (name: string) => ({ addListener: (f: any) => (hooks[name] = f) });
-const settings: { automatic: boolean; selectionBubble?: boolean } = { automatic: false };
+type TestSettings = { automatic: boolean; selectionBubble?: boolean };
+const settings: TestSettings = { automatic: false };
 let origins = ["https://example.com/*"];
 let fileAccess = false;
 const registrations: any[] = [];
 const injections: any[] = [];
+let captureReply: (message: any) => object = (message) =>
+  message.reader
+    ? { text: "article body", document_token: "doc" }
+    : { text: "selected", document_token: "doc" };
 // SAFETY: the test stubs the chrome global that the worker reads; global typing cannot know it.
 (globalThis as any).chrome = {
   runtime: {
@@ -52,7 +57,7 @@ const injections: any[] = [];
           : [],
     sendMessage: async (id: number, m: any, opts: any) => {
       delivered.push({ id, m, opts });
-      if (m.type === "capture") return { text: "selected", document_token: "doc" };
+      if (m.type === "capture") return captureReply(m);
     },
     onRemoved: event("removed"),
     onUpdated: event("updated")
@@ -264,4 +269,33 @@ test("read-bubble captures the clicked frame's selection only while the setting 
   expect(capture?.id).toBe(11);
   // The selection is read in place, not as a hover paragraph.
   expect(capture?.m.paragraph).toBe(false);
+});
+
+test("toolbar reads an article only when there is no selection", async () => {
+  captureReply = (message) =>
+    message.reader ? { text: "article body", document_token: "doc" } : { empty: true };
+  const before = delivered.length;
+  await Promise.resolve(hooks.click({ id: 7 }));
+  const captures = delivered.slice(before).filter((entry) => entry.m.type === "capture");
+  expect(captures).toHaveLength(2);
+  expect(captures[1].m.reader).toBe(true);
+  expect(sent.at(-1)).toMatchObject({ type: "start", text: "article body" });
+
+  captureReply = () => ({ text: "selected", document_token: "doc" });
+  const selectedBefore = delivered.length;
+  await Promise.resolve(hooks.click({ id: 7 }));
+  const selectionCaptures = delivered
+    .slice(selectedBefore)
+    .filter((entry) => entry.m.type === "capture");
+  expect(selectionCaptures).toHaveLength(1);
+  expect(sent.at(-1)).toMatchObject({ type: "start", text: "selected" });
+});
+
+test("an invalid selection does not fall back to article reading", async () => {
+  captureReply = () => ({ error: "Invalid selection" });
+  const before = delivered.length;
+  const starts = sent.filter((entry) => entry.type === "start").length;
+  await Promise.resolve(hooks.click({ id: 7 }));
+  expect(delivered.slice(before).filter((entry) => entry.m.type === "capture")).toHaveLength(1);
+  expect(sent.filter((entry) => entry.type === "start")).toHaveLength(starts);
 });

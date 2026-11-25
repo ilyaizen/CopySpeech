@@ -1,7 +1,7 @@
 {
   "name": "copyspeech-browser-companion",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.3",
   "type": "module",
   "scripts": {
     "build": "bun build.mjs chrome",
@@ -12,5 +12,8 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.3.7"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0"
   }
 }

@@ -74,7 +74,7 @@ if (target === "firefox") {
 } else {
   await Bun.write(`${outdir}/manifest.json`, Bun.file("manifest.json"));
 }
-for (const file of ["options.html", "options.css"])
+for (const file of ["options.html", "options.css", "READABILITY-LICENSE.txt"])
   await Bun.write(`${outdir}/${file}`, Bun.file(file));
 await mkdir(`${outdir}/icons`, { recursive: true });
 for (const size of [32, 64, 128]) {

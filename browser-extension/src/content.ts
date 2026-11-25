@@ -1,4 +1,5 @@
 import { captureSelection, matchCopiedText, type SelectionAnchor } from "./anchor";
+import { captureArticle } from "./reader";
 import {
   ReadingOwner,
   TriggerOwner,
@@ -435,11 +436,27 @@ if (!scope[marker]) {
         respond(null);
         return;
       }
-      const captured = message.paragraph ? hover.take() : captureSelection(document);
+      const selection = document.getSelection();
+      if (message.reader && selection && !selection.isCollapsed) {
+        respond({ error: "Selection changed. Try again." });
+        return;
+      }
+      if (!message.paragraph && !message.reader && (!selection || selection.isCollapsed)) {
+        respond({ empty: true });
+        return;
+      }
+      const captured = message.paragraph
+        ? hover.take()
+        : message.reader
+          ? captureArticle(document)
+          : captureSelection(document);
       if (!captured || captured.text.length > 65536) {
         respond({
-          error:
-            "Select ordinary webpage text (up to 65,536 UTF-16 units). Editors, PDFs and shadow content are unsupported."
+          error: message.reader
+            ? captured
+              ? "Article exceeds 65,536 UTF-16 units. Select a shorter passage."
+              : "No readable article found. Select text to read it."
+            : "Select ordinary webpage text (up to 65,536 UTF-16 units). Editors, PDFs and shadow content are unsupported."
         });
         return;
       }

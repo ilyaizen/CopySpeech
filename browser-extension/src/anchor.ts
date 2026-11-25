@@ -45,7 +45,11 @@ export function matchCopiedText(
 }
 
 /** Offsets are UTF16, as in DOM Range and native CopySpeech captions. */
-export function captureSelection(doc: Document, paragraph?: Range): SelectionAnchor | null {
+export function captureSelection(
+  doc: Document,
+  paragraph?: Range,
+  included?: ReadonlySet<Text>
+): SelectionAnchor | null {
   const selection = doc.getSelection();
   if (!paragraph && (!selection || selection.rangeCount !== 1 || selection.isCollapsed))
     return null;
@@ -95,7 +99,21 @@ export function captureSelection(doc: Document, paragraph?: Range): SelectionAnc
     // Hidden, script, SVG and editable text is skipped, not fatal: page
     // selections routinely cross icons, inline scripts and hidden labels.
     // A selection made only of such text still yields nothing and is refused.
-    if (node.nodeType === 3 && selected.intersectsNode(node) && safe(node)) {
+    if (
+      included &&
+      node.nodeType === 3 &&
+      !included.has(node as Text) &&
+      node.textContent?.trim() &&
+      selected.intersectsNode(node)
+    )
+      lineBreak = true;
+    // SAFETY: the nodeType guard restricts the assertion to text nodes.
+    if (
+      node.nodeType === 3 &&
+      (!included || included.has(node as Text)) &&
+      selected.intersectsNode(node) &&
+      safe(node)
+    ) {
       // SAFETY: inside the nodeType === 3 branch, node is a Text node (see comment above).
       const value = (node as Text).data;
       const from = node === selected.startContainer ? selected.startOffset : 0;

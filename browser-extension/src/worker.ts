@@ -97,7 +97,7 @@ async function release(disconnected = false) {
   if (disconnected)
     await badge(
       "!",
-      "Open CopySpeech and check native-host installation. Invoke Read selection to retry."
+      "Open CopySpeech and check native-host installation. Invoke CopySpeech to retry."
     );
 }
 function connect() {
@@ -107,7 +107,7 @@ function connect() {
   // A fresh connection heals the "!" a dead port left behind: the badge
   // text persists across worker restarts, long after the app it blamed for
   // "native-host installation" came back.
-  void badge("", "Read selection with CopySpeech");
+  void badge("", "Read with CopySpeech");
   p.onDisconnect.addListener(() => {
     if (port !== p) return;
     port = null;
@@ -145,10 +145,10 @@ function connect() {
     if (route !== r) return;
     if (r.owner.ended) {
       await release();
-      if (e.type === "rejected") await badge("!", `CopySpeech refused the selection: ${e.reason}`);
+      if (e.type === "rejected") await badge("!", `CopySpeech refused the text: ${e.reason}`);
       else if (e.type === "state" && e.status === "error")
-        await badge("!", "CopySpeech could not read the selection. Check the app for the error.");
-    } else await badge("", "CopySpeech · Reading selected text");
+        await badge("!", "CopySpeech could not read the text. Check the app for the error.");
+    } else await badge("", "CopySpeech · Reading");
   });
   p.postMessage({ v: 1, type: "hello", automatic });
   return p;
@@ -160,7 +160,8 @@ function connect() {
 async function capture(
   tab?: chrome.tabs.Tab,
   targetDocument?: string,
-  paragraph = targetDocument !== undefined
+  paragraph = targetDocument !== undefined,
+  allowReader = false
 ) {
   const generation = ++invocation;
   try {
@@ -198,13 +199,48 @@ async function capture(
             { documentId: frame.documentId }
           )
           .catch(() => null);
-        const reply = result === null || result === undefined ? null : parseCaptureReply(result);
-        if (reply === null) return null;
-        return { frame, result: reply };
+        if (result === null || result === undefined) return null;
+        const reply = parseCaptureReply(result);
+        return {
+          frame,
+          result: reply,
+          empty: result.empty === true,
+          error:
+            Object.prototype.toString.call(result.error) === "[object String]" ? result.error : null
+        };
       })
     );
-    const eligible = candidates.filter((x) => x !== null);
+    let eligible = candidates.flatMap((candidate) =>
+      candidate?.result ? [{ frame: candidate.frame, result: candidate.result }] : []
+    );
     if (generation !== invocation) return;
+    if (allowReader && eligible.length === 0 && !candidates.some((candidate) => candidate?.error)) {
+      const main = candidates.find(
+        (candidate) => candidate?.frame.frameId === 0 && candidate.empty
+      );
+      if (main?.frame.documentId) {
+        const response = await chrome.tabs
+          .sendMessage(
+            tab.id,
+            { type: "capture", request_id: requestId, reader: true },
+            { documentId: main.frame.documentId }
+          )
+          .catch(() => null);
+        if (generation !== invocation) return;
+        const article = parseCaptureReply(response);
+        if (article) eligible = [{ frame: main.frame, result: article }];
+        else {
+          const reason = response?.error;
+          await badge(
+            "!",
+            Object.prototype.toString.call(reason) === "[object String]"
+              ? reason
+              : "No readable article found. Select text to read it."
+          );
+          return;
+        }
+      }
+    }
     if (eligible.length !== 1) {
       await badge("!", "Select text in one permitted, ordinary HTML frame.");
       return;
@@ -232,9 +268,9 @@ async function capture(
     await release(true);
   }
 }
-chrome.action.onClicked.addListener((tab) => capture(tab));
+chrome.action.onClicked.addListener((tab) => capture(tab, undefined, false, true));
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command === "read-selection") await capture();
+  if (command === "read-selection") await capture(undefined, undefined, false, true);
 });
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "read-selection") await capture(tab);

@@ -101,6 +101,8 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 
 ## Browser companion
 
+- Keep reader provenance in clone-element attributes. Readability retries by rebuilding clone HTML, which discards node-identity maps.
+
 - Gate every browser-protocol addition on a capability. The native host's `ClientMessage` is `deny_unknown_fields` and drops the relay on any unknown field or action. Older extensions disconnect on any app event type they cannot parse.
 - Bind the browser follow to each clip's own `session_id` when it activates, never to a `browser-reading` event. Gate trigger word events on `playback-fragment-audible` too.
 - Match a page selection to copied text ignoring whitespace (`matchCopiedText`): the Windows clipboard has CRLF and Chrome adds blank lines between paragraphs.
