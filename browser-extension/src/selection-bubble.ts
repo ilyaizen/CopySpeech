@@ -104,27 +104,30 @@ export function selectionBubble(read: () => void) {
     if (event.key === "Escape") hide();
   }
 
-  const listeners: [EventTarget, string, EventListener, boolean][] = [
-    [document, "selectionchange", refresh, false],
-    [document, "pointerdown", onPointerDown as EventListener, true],
-    [window, "pointerup", onPointerUp as EventListener, true],
-    [window, "pointercancel", onPointerUp as EventListener, true],
-    [document, "keydown", onKeyDown as EventListener, false],
-    [window, "scroll", refresh, true],
-    [window, "resize", refresh, false],
-    [window, "pagehide", hide, false]
-  ];
-
+  // Typed registrations keep each handler's event type exact: no EventListener
+  // cast, and the capture flags stay next to their own event.
   return {
     setEnabled(value: boolean) {
       if (enabled === value) return;
       enabled = value;
       if (value) {
-        for (const [target, type, listener, capture] of listeners)
-          target.addEventListener(type, listener, capture);
+        document.addEventListener("selectionchange", refresh, false);
+        document.addEventListener("pointerdown", onPointerDown, true);
+        window.addEventListener("pointerup", onPointerUp, true);
+        window.addEventListener("pointercancel", onPointerUp, true);
+        document.addEventListener("keydown", onKeyDown, false);
+        window.addEventListener("scroll", refresh, true);
+        window.addEventListener("resize", refresh, false);
+        window.addEventListener("pagehide", hide, false);
       } else {
-        for (const [target, type, listener, capture] of listeners)
-          target.removeEventListener(type, listener, capture);
+        document.removeEventListener("selectionchange", refresh, false);
+        document.removeEventListener("pointerdown", onPointerDown, true);
+        window.removeEventListener("pointerup", onPointerUp, true);
+        window.removeEventListener("pointercancel", onPointerUp, true);
+        document.removeEventListener("keydown", onKeyDown, false);
+        window.removeEventListener("scroll", refresh, true);
+        window.removeEventListener("resize", refresh, false);
+        window.removeEventListener("pagehide", hide, false);
         dragging = false;
         hide();
       }

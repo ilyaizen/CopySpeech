@@ -30,6 +30,7 @@ async function loadPage(page: Page, selectionBubble: boolean) {
   }, selectionBubble);
   await page.addScriptTag({ path: path.resolve(import.meta.dirname, "../dist/content.js") });
   // The site-access reply enables the bubble; wait for it before selecting.
+  // SAFETY: test fixture installs an untyped chrome stub on the page; window typing cannot know it.
   await expect
     .poll(() =>
       page.evaluate(() => (window as any).sent.some((m: any) => m.type === "site-access"))
@@ -58,6 +59,7 @@ test("Read aloud bubble appears on selection, reads it on click, and keeps the s
   await bubble.click();
   // The click must not clear the selection: the worker reads the live selection.
   expect(await page.evaluate(() => getSelection()!.toString())).toBe("Read this sentence aloud.");
+  // SAFETY: test fixture installs an untyped chrome stub on the page; window typing cannot know it.
   expect(await page.evaluate(() => (window as any).sent.at(-1))).toEqual({ type: "read-bubble" });
   await expect(bubble).toHaveCount(0);
 });
