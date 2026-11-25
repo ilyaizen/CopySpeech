@@ -426,7 +426,8 @@ class PlaybackStore {
   private _readingFailure: string | null = null;
   private _fragmentCaptions: CaptionAlignment | null = null;
   private _streamStopped = false;
-  /** Reading the last stop stopped; late chunks of this id stay dropped (B1). */
+  /** Reading the last stop stopped; late chunks and batch fragments of this
+   * id stay dropped (B1). */
   private _stoppedReadingId: number | null = null;
   private _fragmentText = "";
   /** Reading id of the batch fragment now audible. Rust matches a
@@ -943,6 +944,12 @@ class PlaybackStore {
     session_id?: string | null;
     reading_id?: number | null;
   }): Promise<void> {
+    // A late fragment of the stopped reading cannot resurrect the queue the
+    // stop cleared (B1 for batch): Rust's synthesis abort lands after the
+    // fragment synthesized in flight, and restarting here plays on after a
+    // user stop. An id-less fragment always belongs to a live helper scope.
+    const arrived = this._eventReadingId(payload.reading_id);
+    if (arrived !== null && arrived === this._stoppedReadingId) return;
     console.log(
       "[PlaybackStore] handleFragmentReady: index",
       payload.fragment_index,
@@ -1265,9 +1272,11 @@ class PlaybackStore {
   }
 
   handleStop() {
-    // Remember which reading this stop stopped before ownership clears (B1): its
-    // late chunks stay dropped, a different reading's chunk heals the gate.
-    this._stoppedReadingId = this._owner.readingId;
+    // Remember which reading this stop stopped before ownership clears (B1):
+    // its late chunks stay dropped, a different reading's chunk heals the gate.
+    // A batch reading names itself on `_batchReadingId`, so its late fragments
+    // stay dropped too.
+    this._stoppedReadingId = this._owner.readingId ?? this._batchReadingId;
     this._streamStopped = true;
     this.stopCaptionClock();
     this._playbackGeneration += 1;

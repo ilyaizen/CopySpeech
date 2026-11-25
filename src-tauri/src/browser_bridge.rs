@@ -957,7 +957,12 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                     let _ = app.emit("playback-skip-forward", ());
                 }
                 "stop" => {
-                    crate::commands::emit_playback_stop(&app);
+                    // Abort synthesis like the tray Stop action does: the queued
+                    // loop otherwise keeps emitting fragments after the webview
+                    // cleared its queue, and each late fragment restarts the
+                    // audio the stop just silenced. do_abort_synthesis includes
+                    // the playback-stop emit.
+                    crate::do_abort_synthesis(&app);
                     // The playback store also reports the cancelled status via
                     // browser_reading_finished; cancel eagerly here so the
                     // session ends even if the webview is unresponsive.
@@ -1670,7 +1675,10 @@ mod tests {
         let multi = session_with(
             p_raw,
             p_raw,
-            vec![("Part one here.", 0, 14), (f2, f2_start, f2_start + f2.len())],
+            vec![
+                ("Part one here.", 0, 14),
+                (f2, f2_start, f2_start + f2.len()),
+            ],
             Some(CaptionAlignment {
                 text: f2.to_string(),
                 words: vec![word(5, 8)],
@@ -1883,13 +1891,18 @@ mod tests {
         let rebased = fragments[0].captions.as_ref().unwrap();
         assert_eq!(rebased.text, expected);
         assert_eq!(rebased.words.len(), 1);
-        assert_eq!((rebased.words[0].text_start, rebased.words[0].text_end), (0, 4));
+        assert_eq!(
+            (rebased.words[0].text_start, rebased.words[0].text_end),
+            (0, 4)
+        );
         assert_eq!(rebased.words[0].start_ms, 58.0);
 
         let q_expected = "says \u{201C}platform.\u{201D} done";
         let q_padded = format!(
             " {}",
-            q_expected.replace('\u{201C}', "\"").replace('\u{201D}', "\"")
+            q_expected
+                .replace('\u{201C}', "\"")
+                .replace('\u{201D}', "\"")
         );
         let q_u16 = q_expected.encode_utf16().count();
         let mut q_frags = vec![entry(q_expected, 0, q_u16)];
@@ -1927,7 +1940,10 @@ mod tests {
         assert!(q_frags[0].captions_ok);
         let q_caps = q_frags[0].captions.as_ref().unwrap();
         assert_eq!(q_caps.text, q_expected);
-        assert_eq!((q_caps.words[0].text_start, q_caps.words[0].text_end), (0, q_u16));
+        assert_eq!(
+            (q_caps.words[0].text_start, q_caps.words[0].text_end),
+            (0, q_u16)
+        );
     }
 
     // ── Trigger speaks (double-copy / hotkey mirror) ──
@@ -2056,7 +2072,10 @@ mod tests {
             (0, single_text.encode_utf16().count())
         );
         drop(fragments);
-        assert_eq!(utf16_slice(single_text, current_word(&single).unwrap()), "every");
+        assert_eq!(
+            utf16_slice(single_text, current_word(&single).unwrap()),
+            "every"
+        );
     }
 
     /// A fragment whose text the spoken text does not contain cannot be

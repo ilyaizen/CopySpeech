@@ -633,6 +633,42 @@ it("drives pause, resume, clamped skips and stop from page control events", asyn
   expect(playbackStore.isPlaying).toBe(false);
 });
 
+it("does not restart a stopped reading from its late batch fragment", async () => {
+  vi.spyOn(audio, "duration", "get").mockReturnValue(10);
+  // Fragment 0 of a batch reading becomes audible; the reading id rides on
+  // every fragment the queued synthesis loop emits.
+  await listeners.get("audio-fragment-ready")!({
+    payload: {
+      audio_base64: "YQ==",
+      fragment_index: 0,
+      fragment_total: 3,
+      is_final: false,
+      text: "Part 0",
+      session_id: null,
+      reading_id: 41
+    }
+  });
+  expect(playbackStore.isPlaying).toBe(true);
+  // The stop clears the queue, but Rust's synthesis abort lands after the
+  // in-flight fragment: that fragment still arrives here.
+  await listeners.get("playback-stop")!({ payload: null });
+  expect(playbackStore.isPlaying).toBe(false);
+  await listeners.get("audio-fragment-ready")!({
+    payload: {
+      audio_base64: "YQ==",
+      fragment_index: 1,
+      fragment_total: 3,
+      is_final: false,
+      text: "Part 1",
+      session_id: null,
+      reading_id: 41
+    }
+  });
+  expect(playbackStore.isPlaying).toBe(false);
+  expect(playbackStore.currentFragmentIndex).toBe(null);
+  expect(decode).toHaveBeenCalledTimes(1);
+});
+
 function streamChunk(sessionId: string | null) {
   return {
     audio_base64: "",
