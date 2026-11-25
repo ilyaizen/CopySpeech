@@ -153,15 +153,23 @@ function connect() {
   p.postMessage({ v: 1, type: "hello", automatic });
   return p;
 }
-async function capture(tab?: chrome.tabs.Tab, paragraphDocument?: string) {
+/**
+ * Read the page's text. A target document limits capture to that frame; the
+ * paragraph flag selects hover's paragraph instead of the live selection.
+ */
+async function capture(
+  tab?: chrome.tabs.Tab,
+  targetDocument?: string,
+  paragraph = targetDocument !== undefined
+) {
   const generation = ++invocation;
   try {
     if (!tab) tab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
     if (tab?.id === undefined) return;
     const requestId = crypto.randomUUID();
     const frames = await chrome.scripting.executeScript({
-      target: paragraphDocument
-        ? { tabId: tab.id, documentIds: [paragraphDocument] }
+      target: targetDocument
+        ? { tabId: tab.id, documentIds: [targetDocument] }
         : { tabId: tab.id, allFrames: true },
       files: ["content.js"]
     });
@@ -185,7 +193,7 @@ async function capture(tab?: chrome.tabs.Tab, paragraphDocument?: string) {
             {
               type: "capture",
               request_id: requestId,
-              paragraph: !!paragraphDocument
+              paragraph
             },
             { documentId: frame.documentId }
           )
@@ -265,6 +273,17 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
     void chrome.storage.local.get("hoverRead").then(async (settings) => {
       if (settings.hoverRead !== true || !(await hasSiteAccess(sender.url!))) return;
       await capture(tab, documentId);
+    });
+    return;
+  }
+  if (message.type === "read-bubble") {
+    if (sender.tab?.id === undefined || !sender.documentId || !sender.url) return;
+    const tab = sender.tab;
+    const documentId = sender.documentId;
+    void chrome.storage.local.get("selectionBubble").then(async (settings) => {
+      if (settings.selectionBubble !== true || !(await hasSiteAccess(sender.url!))) return;
+      // The click's frame holds the selection: read that frame, not the paragraph.
+      await capture(tab, documentId, false);
     });
     return;
   }
@@ -362,7 +381,7 @@ function initialize() {
   return initialization;
 }
 async function applySettings() {
-  const settings = await chrome.storage.local.get(["automatic", "hoverRead"]);
+  const settings = await chrome.storage.local.get(["automatic", "hoverRead", "selectionBubble"]);
   const origins = await permittedOrigins();
   // On unless turned off; it still needs at least one permitted website.
   automatic = settings.automatic !== false && origins.length > 0;
@@ -370,9 +389,13 @@ async function applySettings() {
   if (automatic) connect();
   else if (!route) await release();
   const scripts = await chrome.scripting.getRegisteredContentScripts({ ids: ["paragraph-hover"] });
-  // Hover reading and trigger highlighting both need the content script
-  // already present in permitted pages (a trigger arrives with no user gesture).
-  if ((settings.hoverRead === true || automatic) && origins.length) {
+  // Hover reading, the Read aloud bubble, and trigger highlighting all need the
+  // content script already present in permitted pages (a trigger arrives with
+  // no user gesture).
+  if (
+    (settings.hoverRead === true || settings.selectionBubble === true || automatic) &&
+    origins.length
+  ) {
     const script = {
       id: "paragraph-hover",
       matches: origins,

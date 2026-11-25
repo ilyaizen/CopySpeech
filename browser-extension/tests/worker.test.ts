@@ -11,7 +11,7 @@ let connectCount = 0;
 type TestHook = (...args: any[]) => void;
 const hooks: Record<string, TestHook> = {};
 const event = (name: string) => ({ addListener: (f: any) => (hooks[name] = f) });
-const settings = { automatic: false };
+const settings: { automatic: boolean; selectionBubble?: boolean } = { automatic: false };
 let origins = ["https://example.com/*"];
 let fileAccess = false;
 const registrations: any[] = [];
@@ -77,7 +77,15 @@ const injections: any[] = [];
     onAdded: event("permissionsAdded")
   },
   extension: { isAllowedFileSchemeAccess: async () => fileAccess },
-  storage: { local: { get: async () => ({ automatic: settings.automatic, hoverRead: false }) } },
+  storage: {
+    local: {
+      get: async () => ({
+        automatic: settings.automatic,
+        hoverRead: false,
+        selectionBubble: settings.selectionBubble
+      })
+    }
+  },
   windows: { getLastFocused: async () => ({ focused: true }) }
 };
 // Macrotask tick: drains every pending microtask before an assertion.
@@ -232,4 +240,28 @@ test("file tabs stay excluded when browser file access is disabled", async () =>
     })
   );
   expect(delivered.slice(deliveredBefore).some((entry) => entry.m.type === "trigger")).toBe(false);
+});
+
+test("read-bubble captures the clicked frame's selection only while the setting is on", async () => {
+  const sender = {
+    tab: { id: 11 },
+    frameId: 0,
+    documentId: "bubble-doc",
+    url: "https://example.com/page"
+  };
+  const injectionsBefore = injections.length;
+  const deliveredBefore = delivered.length;
+  settings.selectionBubble = false;
+  hooks.message({ type: "read-bubble" }, sender, () => {});
+  await settle();
+  expect(injections.length).toBe(injectionsBefore);
+  settings.selectionBubble = true;
+  hooks.message({ type: "read-bubble" }, sender, () => {});
+  await settle();
+  expect(injections.length).toBe(injectionsBefore + 1);
+  expect(injections.at(-1).target).toEqual({ tabId: 11, documentIds: ["bubble-doc"] });
+  const capture = delivered.slice(deliveredBefore).find((entry) => entry.m.type === "capture");
+  expect(capture?.id).toBe(11);
+  // The selection is read in place, not as a hover paragraph.
+  expect(capture?.m.paragraph).toBe(false);
 });

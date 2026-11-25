@@ -8,6 +8,7 @@ import {
   type Status
 } from "./protocol";
 import { paragraphHover } from "./hover";
+import { selectionBubble } from "./selection-bubble";
 import { CaptionGlide } from "./glide";
 
 // Repeated scripting.executeScript calls do not install duplicate listeners.
@@ -39,8 +40,16 @@ if (!scope[marker]) {
   const hover = paragraphHover(() => {
     void chrome.runtime.sendMessage({ type: "read-paragraph" }).catch(() => cleanup());
   });
+  const bubble = selectionBubble(() => {
+    void chrome.runtime.sendMessage({ type: "read-bubble" }).catch(() => cleanup());
+  });
   async function loadSettings() {
-    const settings = await chrome.storage.local.get(["hoverRead", "showPanel", "captionAnimation"]);
+    const settings = await chrome.storage.local.get([
+      "hoverRead",
+      "selectionBubble",
+      "showPanel",
+      "captionAnimation"
+    ]);
     // Off unless turned on in settings.
     showPanel = settings.showPanel === true;
     if (panel) panel.hidden = !showPanel;
@@ -48,6 +57,7 @@ if (!scope[marker]) {
     captionAnimation = settings.captionAnimation !== false;
     glide?.setAnimated(captionAnimation);
     hover.setEnabled(siteAllowed && settings.hoverRead === true);
+    bubble.setEnabled(siteAllowed && settings.selectionBubble === true);
   }
   chrome.storage.onChanged.addListener((_changes, area) => {
     if (area === "local") void loadSettings();
@@ -59,7 +69,10 @@ if (!scope[marker]) {
         siteAllowed = allowed === true;
         return loadSettings();
       })
-      .catch(() => hover.setEnabled(false));
+      .catch(() => {
+        hover.setEnabled(false);
+        bubble.setEnabled(false);
+      });
   }
   refreshSiteAccess();
   // Wake the worker on every copy: the double-copy trigger announces within

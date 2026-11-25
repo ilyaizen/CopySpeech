@@ -35,6 +35,8 @@ export type ControlAction = "pause" | "resume" | "stop" | "skip-back" | "skip-fo
 export type CopyCommand =
   | { type: "capture"; request_id: string; paragraph?: boolean }
   | { type: "read-paragraph" }
+  // Frame -> worker: the Read aloud bubble was clicked in this frame.
+  | { type: "read-bubble" }
   | { type: "site-access" }
   | { type: "refresh-site-access" }
   // `trigger_id` scopes a disconnect to one followed trigger speak.
