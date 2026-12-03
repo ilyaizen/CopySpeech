@@ -13,6 +13,7 @@
 //! or a live TTS provider.
 
 use crate::playback_signal::PlaybackProgress;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// Smallest head start: the next fragment starts submitting this long before
@@ -207,11 +208,80 @@ impl JitWaiter {
     }
 }
 
+/// The furthest fragment a companion seek asked its reading to synthesize
+/// through, with the session it belongs to. One companion reading is followed
+/// at a time, so a single slot holds it: a seek from another session replaces it.
+pub(crate) struct SeekFill {
+    slot: Mutex<Option<(String, usize)>>,
+}
+
+impl SeekFill {
+    pub(crate) const fn new() -> Self {
+        Self {
+            slot: Mutex::new(None),
+        }
+    }
+
+    /// Ask `session` to synthesize through `fragment_index`. Within one session
+    /// the target only grows, so a nearer seek never shrinks an earlier fill.
+    pub(crate) fn request(&self, session: &str, fragment_index: usize) {
+        let mut slot = self.slot.lock().unwrap_or_else(|e| e.into_inner());
+        let through = match slot.as_ref() {
+            Some((current, through)) if current == session => (*through).max(fragment_index),
+            _ => fragment_index,
+        };
+        *slot = Some((session.to_string(), through));
+    }
+
+    /// Whether `fragment_index` lies at or before the fill target of `session`.
+    pub(crate) fn reaches(&self, session: Option<&str>, fragment_index: usize) -> bool {
+        let Some(session) = session else {
+            return false;
+        };
+        let slot = self.slot.lock().unwrap_or_else(|e| e.into_inner());
+        matches!(
+            slot.as_ref(),
+            Some((current, through)) if current == session && fragment_index <= *through
+        )
+    }
+}
+
+pub(crate) static SEEK_FILL: SeekFill = SeekFill::new();
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const TARGET_MS: u64 = 30_000;
+
+    #[test]
+    fn seek_fill_reaches_only_up_to_its_target_in_its_session() {
+        let fill = SeekFill::new();
+        assert!(!fill.reaches(Some("browser-1"), 0), "nothing requested yet");
+        fill.request("browser-1", 3);
+        assert!(fill.reaches(Some("browser-1"), 0));
+        assert!(fill.reaches(Some("browser-1"), 3));
+        assert!(
+            !fill.reaches(Some("browser-1"), 4),
+            "fragments past the target keep the JIT gate"
+        );
+        assert!(
+            !fill.reaches(Some("browser-2"), 0),
+            "another session never fills"
+        );
+        assert!(!fill.reaches(None, 0), "an unscoped reading never fills");
+        fill.request("browser-1", 1);
+        assert!(
+            fill.reaches(Some("browser-1"), 3),
+            "a nearer seek never shrinks the fill"
+        );
+        fill.request("browser-2", 0);
+        assert!(
+            !fill.reaches(Some("browser-1"), 0),
+            "a new session replaces the old fill"
+        );
+        assert!(fill.reaches(Some("browser-2"), 0));
+    }
 
     fn target() -> JitTarget {
         JitTarget {

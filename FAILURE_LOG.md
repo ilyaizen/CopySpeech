@@ -18,6 +18,11 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 - Streaming playback takes the batch `audio-fragment-ready` path for a whole-buffer effect (all but walkie-talkie, see `effect_streams_live`), a speed other than 1, or a cold backend (`allows_streaming_playback`). Walkie-talkie runs live on the PCM path (`effects/live.ts`).
 - Emit the streaming `is_final` marker on the last fragment only. An intermediate one arms the completion timer mid-passage.
 - Batch prerender keeps one fragment rendered ahead (the queue entry behind the playing one, in a single slot keyed by index and generation). A stop discards it, preparing never touches the audio element or the context state (so a paused reading stays paused), and activation awaits an in-flight prerender instead of restarting the render.
+- Re-check the activation generation after awaiting prerender. An index check misses rapid seeks that return to the same fragment.
+- Keep the current activation alive while a seek waits for unsynthesized audio. If the current activation still loads, apply its seek offset to the new source, not the outgoing one.
+- Ignore `ended` from the outgoing source while a replacement fragment loads. After a cross-fragment seek, the queue head already names the replacement.
+- Treat the plugin bar and the companion page click as two seek paths. The bar sends `/seek` with `delta_ms` (±5 s) to `skipForward` and `skipBackward`; only the page click logs `[Browser] Seek` and calls `seekToFragment`.
+- Route every element-path seek through `_seekWithGap`: pause, set the position, play after `SEEK_GAP_MS`. A paused element fires no `ended`, so a forward skip into the fragment end must not seek to `duration` while a gap is active.
 - Signal a failed streamed reading with `playback-stream-failed` and its `session_id`, never `playback-stop` (which cuts every reading).
 - Reset a completed reading's retained replay fragments when the next reading starts. A streamed reading queues none and would inherit them.
 - Give each reading `AbortScope::begin_reading()` or `begin_reading_for_request(request)` and check `scope.aborted()`. `begin()` and `begin_for_request()` are helper scopes with reading id 0. Never clear the global abort state at a reading's start: it un-aborts a stream still draining.
@@ -130,6 +135,10 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 - Fill the pill white under `mix-blend-mode: difference` and paint it above the word. An isolated but transparent host breaks the fill into a solid white block. The Play page host is safe (`bg-card`); the HUD caption must stay un-isolated.
 - Follow the spoken word only when its line leaves a 15–82 % band of its scroll port, with a pause after a user scroll gesture. Call `glide.reposition()` from the scroll port's `scroll` event.
 - Run `browser-extension/tests/glide.test.ts` and the content Playwright spec after changing the pill. The app's vitest suite does not cover them.
+- Point Chrome's dev registration at the repo manifest before live-testing a new control capability. The installed app re-registers Chrome on launch and points the value at the installed manifest, so Chrome relays the new frame through the old installed host, whose protocol enum rejects the unknown action: badge `!`, app logs `Session error: pipe has been ended` right at the click.
+
+- Fill a companion seek past the playhead through `SEEK_FILL.request` in the bridge seek arm. The JIT gate holds fragment N+1 until playback nears N's end, so a far click otherwise waits for all the audio in between. The fill covers local engines only: a hosted engine bills each submitted fragment.
+- Check a seek against the synthesis log timeline (`Synthesizing fragment N` against the click time), not against instant fake fragments. Fake fragments never reach the JIT wait, so they pass while the real app stalls.
 
 ## History & cache
 
@@ -226,6 +235,8 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 - After moving a test into `__tests__/`, rewrite its `./` and `../` specifiers, `vi.mock` targets, dynamic `import()` paths, and `import.meta.dirname` paths.
 - Bump `vite`, `vitest`, and the `overrides` pins together with `vite-plus`. Mismatched pins fail `svelte-check` on `vitest.config.ts` with "Excessive stack depth".
 - The extension tests resolve `jsdom` from the root `node_modules`. jsdom 31 serializes `translate(-40px,0px)` as `translate(-40px)`.
+- A cross-fragment activation decodes before the audio clock moves. Assert seek landings with `vi.waitFor` on `currentTime`; an immediate read sees the old position.
+- `vp check` rejects a `window as any` cast inside `page.evaluate` unless the `SAFETY:` comment sits inside the same callback, an explicit anonymous object type on a binding (`no-known-value-widening`), and `findLast` (lib predates es2023). Use `filter().at(-1)`.
 
 ## Settings
 

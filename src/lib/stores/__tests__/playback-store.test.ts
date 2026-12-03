@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "svelte-sonner";
-import { playbackStore } from "../playback-store.svelte";
+import { playbackStore, SEEK_GAP_MS } from "../playback-store.svelte";
 import { testConfig } from "#lib/test-fixtures/app-config.js";
 import { PcmStreamScheduler, type StreamChunkPayload } from "../playback/pcm-stream";
 import type { AnalyserConfig } from "../playback/analyser.js";
@@ -614,6 +614,198 @@ it("rewinds across a fragment boundary through the retained previous fragment", 
   await vi.waitFor(() => expect(playbackStore.currentFragmentIndex).toBe(1));
 });
 
+it("seeks within the audible fragment from a companion click", async () => {
+  vi.spyOn(audio, "duration", "get").mockReturnValue(10);
+  await sendAudio(0, "browser-1", 3);
+  await listeners.get("playback-seek-to")!({
+    payload: { fragment_index: 0, position_ms: 1500, session_id: "browser-1" }
+  });
+  expect(playbackStore.currentFragmentIndex).toBe(0);
+  expect(audio.currentTime).toBeCloseTo(1.5);
+});
+
+it("seeks backward to an earlier fragment and starts it at the clicked word's time", async () => {
+  vi.spyOn(audio, "duration", "get").mockReturnValue(10);
+  await sendAudio(0, "browser-1", 3);
+  await sendAudio(1, "browser-1", 3);
+  await vi.waitFor(() => expect(playbackStore.currentFragmentIndex).toBe(0));
+  audio.dispatchEvent(new Event("ended"));
+  await vi.waitFor(() => expect(playbackStore.currentFragmentIndex).toBe(1));
+  await listeners.get("playback-seek-to")!({
+    payload: { fragment_index: 0, position_ms: 500, session_id: "browser-1" }
+  });
+  // The cross-fragment activation decodes before it can move the clock.
+  await vi.waitFor(() => expect(playbackStore.currentFragmentIndex).toBe(0));
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.5));
+  // The interrupted fragment is queued behind the target again: after the
+  // target ends, auto-advance replays fragment 1.
+  audio.dispatchEvent(new Event("ended"));
+  await vi.waitFor(() => expect(playbackStore.currentFragmentIndex).toBe(1));
+});
+
+it("parks a seek past the synthesized horizon and applies it when the fragment arrives", async () => {
+  vi.spyOn(audio, "duration", "get").mockReturnValue(10);
+  await sendAudio(0, "browser-1", 3);
+  await sendAudio(1, "browser-1", 3);
+  await listeners.get("playback-seek-to")!({
+    payload: { fragment_index: 2, position_ms: 750, session_id: "browser-1" }
+  });
+  // Nothing to jump to yet: the audible fragment is untouched.
+  expect(playbackStore.currentFragmentIndex).toBe(0);
+  await sendAudio(2, "browser-1", 3);
+  await vi.waitFor(() => expect(playbackStore.currentFragmentIndex).toBe(2));
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.75));
+});
+
+function clickWord(index: number, positionMs: number): Promise<void> {
+  return listeners.get("playback-seek-to")!({
+    payload: { fragment_index: index, position_ms: positionMs, session_id: "browser-1" }
+  });
+}
+
+it("does not reactivate a stale render when rapid clicks return to its fragment", async () => {
+  await sendAudio(0, "browser-1", 4);
+  stubAudioRendering();
+  const prerender = Promise.withResolvers<FakeAudioBuffer>();
+  decode.mockReturnValueOnce(prerender.promise);
+  await sendAudio(1, "browser-1", 4);
+  await sendAudio(2, "browser-1", 4);
+
+  // Natural advance takes ownership of the still-running prerender.
+  audio.dispatchEvent(new Event("ended"));
+  await clickWord(2, 200);
+  await clickWord(1, 700);
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.7));
+  const plays = playSpy.mock.calls.length;
+  prerender.resolve(new FakeAudioBuffer({ length: 8000, numberOfChannels: 1, sampleRate: 8000 }));
+  // Let every continuation of the obsolete prerender run before checking playback.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(playSpy).toHaveBeenCalledTimes(plays);
+  expect(playbackStore.currentFragmentIndex).toBe(1);
+  expect(playbackStore.isLoadingAudio).toBe(false);
+});
+
+it("ignores the old audio ending while a seek target is still decoding", async () => {
+  await sendAudio(0, "browser-1", 2);
+  stubAudioRendering();
+  const prerender = Promise.withResolvers<FakeAudioBuffer>();
+  decode.mockReturnValueOnce(prerender.promise);
+  await sendAudio(1, "browser-1", 2);
+  await clickWord(1, 600);
+
+  // The old source reaches its end before the new source takes over the element.
+  audio.dispatchEvent(new Event("ended"));
+  prerender.resolve(new FakeAudioBuffer({ length: 8000, numberOfChannels: 1, sampleRate: 8000 }));
+
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.6));
+  expect(playbackStore.currentFragmentIndex).toBe(1);
+  expect(playbackStore.isPlaying).toBe(true);
+  audio.dispatchEvent(new Event("ended"));
+  expect(playbackStore.isPlaying).toBe(false);
+});
+
+it("keeps the loading fragment playable when a later seek target never arrives", async () => {
+  await sendAudio(0, "browser-1", 3);
+  const prerender = Promise.withResolvers<{ duration: number }>();
+  decode.mockReturnValueOnce(prerender.promise);
+  await sendAudio(1, "browser-1", 3);
+  await clickWord(1, 600);
+  await clickWord(2, 100);
+  await listeners.get("pagination:complete")!({ payload: null });
+  prerender.resolve({ duration: 1 });
+
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.6));
+  // The seek plays after its silence gap.
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(2));
+  audio.dispatchEvent(new Event("ended"));
+  expect(playbackStore.isPlaying).toBe(false);
+});
+
+it("applies the last click to its fragment if that fragment is still decoding", async () => {
+  await sendAudio(0, "browser-1", 2);
+  const prerender = Promise.withResolvers<{ duration: number }>();
+  decode.mockReturnValueOnce(prerender.promise);
+  await sendAudio(1, "browser-1", 2);
+  await clickWord(1, 100);
+  await clickWord(1, 700);
+  prerender.resolve({ duration: 1 });
+
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(2));
+  expect(audio.currentTime).toBeCloseTo(0.7);
+});
+
+it("lets a click on the current fragment cancel a parked seek", async () => {
+  await sendAudio(0, "browser-1", 3);
+  await clickWord(2, 500);
+  await clickWord(0, 700);
+  await sendAudio(1, "browser-1", 3);
+  await sendAudio(2, "browser-1", 3);
+
+  expect(playbackStore.currentFragmentIndex).toBe(0);
+  expect(audio.currentTime).toBeCloseTo(0.7);
+});
+
+it("starts a parked target once when it arrives during a synthesis gap", async () => {
+  await sendAudio(0, "browser-1", 2);
+  await clickWord(1, 700);
+  // Run the media events in a new task, after the prior test's stop guard clears.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  vi.spyOn(audio, "ended", "get").mockReturnValue(true);
+  audio.dispatchEvent(new Event("pause"));
+  audio.dispatchEvent(new Event("ended"));
+  expect(playbackStore.isPlaying).toBe(false);
+
+  await sendAudio(1, "browser-1", 2);
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.7));
+  expect(decode).toHaveBeenCalledTimes(2);
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(2));
+  expect(playbackStore.currentFragmentIndex).toBe(1);
+});
+
+it("loads a different fragment while paused without calling play", async () => {
+  await sendAudio(0, "browser-1", 2);
+  await sendAudio(1, "browser-1", 2);
+  playbackStore.pausePlayback();
+  playSpy.mockClear();
+  await clickWord(1, 700);
+
+  await vi.waitFor(() => expect(audio.currentTime).toBeCloseTo(0.7));
+  expect(playbackStore.isPaused).toBe(true);
+  expect(playSpy).not.toHaveBeenCalled();
+  playbackStore.resumePlayback();
+  expect(playSpy).toHaveBeenCalledTimes(1);
+});
+
+it("ignores a companion seek from another session or while idle", async () => {
+  vi.spyOn(audio, "duration", "get").mockReturnValue(10);
+  await sendAudio(0);
+  // No followed session: the seek cannot name a live companion reading.
+  await listeners.get("playback-seek-to")!({
+    payload: { fragment_index: 0, position_ms: 1500, session_id: "browser-9" }
+  });
+  expect(audio.currentTime).toBe(0);
+  // A foreign session id on a live reading is equally ignored.
+  await sendAudio(0, "browser-1", 3);
+  await listeners.get("playback-seek-to")!({
+    payload: { fragment_index: 0, position_ms: 1500, session_id: "browser-9" }
+  });
+  expect(audio.currentTime).toBe(0);
+});
+
+it("seeks while paused and stays paused", async () => {
+  vi.spyOn(audio, "duration", "get").mockReturnValue(10);
+  vi.spyOn(audio, "paused", "get").mockImplementation(() => playbackStore.isPaused);
+  await sendAudio(0, "browser-1", 3);
+  await listeners.get("playback-toggle-pause")!({ payload: null });
+  expect(playbackStore.isPaused).toBe(true);
+  await listeners.get("playback-seek-to")!({
+    payload: { fragment_index: 0, position_ms: 2000, session_id: "browser-1" }
+  });
+  expect(playbackStore.isPaused).toBe(true);
+  expect(audio.currentTime).toBeCloseTo(2);
+});
+
 it("drives pause, resume, clamped skips and stop from page control events", async () => {
   vi.spyOn(audio, "duration", "get").mockReturnValue(10);
   vi.spyOn(audio, "paused", "get").mockImplementation(() => playbackStore.isPaused);
@@ -844,6 +1036,24 @@ it("routes pause, resume and seek from the control-server events", async () => {
   expect(audio.currentTime).toBe(9);
   await listeners.get("playback-seek")!({ payload: { delta_ms: -5000 } });
   expect(audio.currentTime).toBe(4);
+});
+
+it("cuts audio on a skip and plays again after one silence gap", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(audio, "duration", "get").mockReturnValue(30);
+  await sendAudio();
+  audio.currentTime = 10;
+  pauseSpy.mockClear();
+  playSpy.mockClear();
+  playbackStore.skipForward();
+  playbackStore.skipForward();
+  expect(audio.currentTime).toBe(20);
+  expect(pauseSpy).toHaveBeenCalledTimes(2);
+  expect(playSpy).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(SEEK_GAP_MS - 1);
+  expect(playSpy).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(playSpy).toHaveBeenCalledTimes(1);
 });
 
 it("keeps a paused PCM caption active at its frozen position", async () => {

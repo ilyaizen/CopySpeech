@@ -147,4 +147,28 @@ describe("FragmentQueue", () => {
     expect(replayed).toBe(true);
     expect(played).toEqual([0, 1, 0]);
   });
+
+  it("seekTo repositions the queue at any received fragment and resumes auto-advance", async () => {
+    const { queue, played } = createQueue();
+    for (const index of [0, 1, 2, 3]) queue.enqueue(fragment(index));
+    await queue.startProcessing(); // plays 0
+    queue.handleFragmentEnded(); // plays 1
+    queue.handleFragmentEnded(); // plays 2
+    expect(played).toEqual([0, 1, 2]);
+
+    // Backward jump: fragment 1 plays next (the store activates the returned
+    // target itself), then 2 and 3 again, and late arrivals append.
+    const target = queue.seekTo(1);
+    expect(target?.index).toBe(1);
+    expect(queue.getQueue().map((f) => f.index)).toEqual([1, 2, 3]);
+    queue.enqueue(fragment(4));
+    expect(queue.getQueue().map((f) => f.index)).toEqual([1, 2, 3, 4]);
+
+    // Forward jump past an unreceived fragment returns null and keeps the queue.
+    expect(queue.seekTo(9)).toBeNull();
+    expect(queue.getQueue().map((f) => f.index)).toEqual([1, 2, 3, 4]);
+
+    // Rewind history covers the fragments before the seek target.
+    expect(queue.previousFragment()?.index).toBe(0);
+  });
 });

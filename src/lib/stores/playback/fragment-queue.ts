@@ -243,6 +243,22 @@ export class FragmentQueue {
   }
 
   /**
+   * Reposition the queue at `index` for an absolute seek (click-to-seek):
+   * the target plays next and auto-advance continues after it. Already-played
+   * fragments re-enter the queue from the reading's replay list. Returns the
+   * target fragment, or null when that fragment has not arrived yet.
+   */
+  seekTo(index: number): QueuedFragment | null {
+    const all = [...this._allFragments].sort((a, b) => a.index - b.index);
+    const at = all.findIndex((fragment) => fragment.index === index);
+    if (at === -1) return null;
+    this._queue = all.slice(at);
+    this._played = all.slice(0, at).slice(-MAX_REWIND_FRAGMENTS);
+    this._waitingForNext = false;
+    return all[at]!;
+  }
+
+  /**
    * Clear the active queue and stop processing (retaining replay fragments if completed)
    */
   clear(): void {

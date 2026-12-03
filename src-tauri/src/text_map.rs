@@ -77,6 +77,25 @@ pub fn align(source: &str, spoken: &str) -> TextAlignment {
 }
 
 impl TextAlignment {
+    /// Map a UTF-16 offset in the raw selection to the spoken text: the start
+    /// of the first spoken word whose widened source span reaches `offset`.
+    /// Click-to-seek resolves a page click through this before fragment
+    /// lookup. Widening follows the caption gap model (`widen_word_span`),
+    /// so a click on a word's trailing punctuation still lands on that word.
+    /// `None` when no aligned word reaches the offset — a trailing region the
+    /// sanitizer deleted.
+    pub fn spoken_offset_at_raw(&self, raw: &[u16], offset: usize) -> Option<usize> {
+        for (index, source_span) in self.source.iter().enumerate() {
+            let Some(source_span) = source_span else {
+                continue;
+            };
+            if widen_word_span(raw, *source_span).1 > offset {
+                return Some(self.spoken[index].0);
+            }
+        }
+        None
+    }
+
     /// Map a UTF-16 span of the spoken text back to the raw selection.
     ///
     /// Returns the union of the source spans of every spoken word the range

@@ -11,7 +11,15 @@ type StateFields = {
 };
 export type NativeEvent =
   // `skip`: the app takes skip-back/skip-forward controls (older apps omit it).
-  | { v: 1; type: "accepted"; request_id: string; reading_id: string; skip: boolean }
+  // `seek`: the app takes seek controls with a UTF-16 offset (older apps omit it).
+  | {
+      v: 1;
+      type: "accepted";
+      request_id: string;
+      reading_id: string;
+      skip: boolean;
+      seek: boolean;
+    }
   | { v: 1; type: "rejected"; request_id: string; reason: string }
   | (StateFields & { reading_id: string })
   // A desktop trigger speak, mirrored: word offsets index into its raw_text.
@@ -25,7 +33,7 @@ export type NativeEvent =
     };
 export type TriggerStarted = Extract<NativeEvent, { type: "trigger-started" }>;
 
-export type ControlAction = "pause" | "resume" | "stop" | "skip-back" | "skip-forward";
+export type ControlAction = "pause" | "resume" | "stop" | "skip-back" | "skip-forward" | "seek";
 
 /**
  * Messages exchanged over the extension's own chrome.runtime channel (content
@@ -49,7 +57,13 @@ export type CopyCommand =
   // Frame -> worker on every page copy: wakes the worker so the native-host
   // port is live before the double-copy trigger the copy may start.
   | { type: "wake" }
-  | { type: "control"; document_token: string; reading_id: string; action: ControlAction }
+  | {
+      type: "control";
+      document_token: string;
+      reading_id: string;
+      action: ControlAction;
+      offset?: number;
+    }
   | { type: "control"; document_token: string; trigger_id: string; action: ControlAction }
   | { type: "settings" };
 
@@ -102,7 +116,8 @@ export function parseEvent(value: WireMessage): NativeEvent | null {
       type: "accepted",
       request_id: requestId,
       reading_id: readingId,
-      skip: x.skip === true
+      skip: x.skip === true,
+      seek: x.seek === true
     };
   }
   if (x.type === "trigger-started") {

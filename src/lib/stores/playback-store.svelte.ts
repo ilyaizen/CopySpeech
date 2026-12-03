@@ -27,8 +27,21 @@ import { hudStore } from "./hud-store.svelte.js";
 import { validCaptionAlignment, type CaptionAlignment } from "#lib/models/captions.js";
 import type { HudCaptionPayload } from "#lib/types/hud.js";
 
+interface PendingSeek {
+  index: number;
+  positionMs: number;
+  sessionId: string;
+}
+
+interface FragmentLoad {
+  positionMs: number | null;
+}
+
 /** Wall seconds the skip buttons and arrow keys move by. */
 export const SKIP_SECONDS = 5;
+
+/** Silence after a seek cuts the audio, so the jump is audible and clean. */
+export const SEEK_GAP_MS = 120;
 
 /** Key for held chunks with no reading identity (older build, helper scopes). */
 const ANONYMOUS_STREAM_READING = 0;
@@ -435,6 +448,12 @@ class PlaybackStore {
    * reading's finish (the previous reply's stop, a double-copy drain)
    * cannot release the waiter early. The streamed path carries its own id. */
   private _batchReadingId: number | null = null;
+  /** Latest click waiting for a fragment from the followed session. */
+  private _pendingSeek: PendingSeek | null = null;
+  /** Set until the element receives the activating fragment, not the outgoing audio. */
+  private _fragmentLoad: FragmentLoad | null = null;
+  /** Pending play after a seek's silence gap; the element stays paused until it fires. */
+  private _seekGap: ReturnType<typeof setTimeout> | null = null;
   private _captionTimer: ReturnType<typeof setInterval> | null = null;
   private _lastCaption: HudCaptionPayload | null = null;
   // Wall-clock time of the last caption report for the control server's
@@ -498,13 +517,19 @@ class PlaybackStore {
   }
 
   /** Point the audible pipeline at a fragment: caption state, decode, render, play. */
-  private _activateFragment(fragment: QueuedFragment): Promise<void> {
+  private _activateFragment(
+    fragment: QueuedFragment,
+    positionMs: number | null = null
+  ): Promise<void> {
+    this._fragmentLoad = { positionMs };
+    this.isLoadingAudio = true;
     console.log("[PlaybackStore] activating fragment:", fragment.index, "of", fragment.total);
     this.currentFragmentIndex = fragment.index;
     this.totalFragments = fragment.total;
     this._fragmentText = fragment.text;
     this._fragmentCaptions = validCaptionAlignment(fragment.captions) ? fragment.captions : null;
     this._browserSessionId = fragment.sessionId ?? null;
+    if (this._pendingSeek?.sessionId !== this._browserSessionId) this._pendingSeek = null;
     // The audible reading: its playback-finished must carry this id.
     this._batchReadingId = fragment.readingId;
     void this._emit?.("playback-fragment-audible", { index: fragment.index, text: fragment.text });
@@ -519,7 +544,13 @@ class PlaybackStore {
       await this.handleAudioReady(fragment.audioBase64);
       return;
     }
+    const generation = this._playbackGeneration;
     const pre = await this._takePrerenderedFragment(fragment);
+    // An older activation can name the same fragment after another click.
+    if (generation !== this._playbackGeneration) {
+      if (pre) URL.revokeObjectURL(pre.url);
+      return;
+    }
     if (pre) {
       await this._activatePrerendered(pre);
       return;
@@ -563,10 +594,7 @@ class PlaybackStore {
           hudEnabled: () => this._hudEnabled
         });
       }
-      if (!this._audioEl) throw new Error("Audio player is not ready");
-      this._audioEl.src = pre.url;
-      this._analyser.start(); // Start amplitude capture BEFORE audio plays
-      await this.playAudio();
+      await this._loadFragmentAudio(pre.url);
       if (generation !== this._playbackGeneration) return;
       this.hasCachedAudio = true;
     } catch (e) {
@@ -580,6 +608,42 @@ class PlaybackStore {
     }
   }
 
+  private async _loadFragmentAudio(url: string): Promise<void> {
+    const el = this._audioEl;
+    if (!el || !url) throw new Error("Audio player is not ready");
+    const positionMs = this._fragmentLoad?.positionMs ?? null;
+    el.src = url;
+    if (positionMs !== null) el.currentTime = positionMs / 1000;
+    this._fragmentLoad = null;
+    this._analyser.start(); // Start amplitude capture BEFORE audio plays
+    if (this.isPaused) return;
+    // A seek lands after a short silence; a plain fragment change plays at once.
+    if (positionMs !== null) this._playAfterSeekGap();
+    else await this.playAudio();
+  }
+
+  private _clearSeekGap(): void {
+    if (this._seekGap === null) return;
+    clearTimeout(this._seekGap);
+    this._seekGap = null;
+  }
+
+  /** Play after the silence gap. A newer seek restarts the gap. */
+  private _playAfterSeekGap(): void {
+    this._clearSeekGap();
+    this._seekGap = setTimeout(() => {
+      this._seekGap = null;
+      if (!this.isPaused) void this.playAudio().catch(() => {});
+    }, SEEK_GAP_MS);
+  }
+
+  /** Cut the audio, move the position, and resume after the silence gap. */
+  private _seekWithGap(el: HTMLAudioElement, apply: () => void): void {
+    el.pause();
+    apply();
+    this._playAfterSeekGap();
+  }
+
   setAudioElement(el: HTMLAudioElement | null) {
     this._audioEl = el;
     if (el) {
@@ -591,11 +655,13 @@ class PlaybackStore {
         this.startCaptionClock();
       };
       el.onpause = () => {
-        if (this._stopping) return;
+        if (this._stopping || this._fragmentLoad !== null || this._seekGap !== null) return;
         this.isPaused = !el.ended;
         this.isPlaying = !el.ended;
       };
       el.onended = () => {
+        // The queue already points at the target while the old source can still end.
+        if (this._fragmentLoad !== null) return;
         this._fragmentQueue.handleFragmentEnded();
       };
     }
@@ -684,7 +750,7 @@ class PlaybackStore {
     }
     // Report the audible clock to the browser bridge. Best-effort: the bridge
     // may not exist (older app build) or no reading may be active.
-    if (this._browserSessionId !== null) {
+    if (this._browserSessionId !== null && this._fragmentLoad === null) {
       const fragmentIndex = scheduler
         ? (scheduler.getPlaybackPosition()?.fragmentIndex ?? this.currentFragmentIndex ?? 0)
         : (this.currentFragmentIndex ?? 0);
@@ -913,10 +979,7 @@ class PlaybackStore {
       }
       const url = await this.buildPlaybackUrl(this.pitch);
       if (generation !== this._playbackGeneration) return;
-      if (!this._audioEl || !url) throw new Error("Audio player is not ready");
-      this._audioEl.src = url;
-      this._analyser.start(); // Start amplitude capture BEFORE audio plays
-      await this.playAudio();
+      await this._loadFragmentAudio(url);
       if (generation !== this._playbackGeneration) return;
       this.hasCachedAudio = true;
     } catch (e) {
@@ -968,6 +1031,18 @@ class PlaybackStore {
       sessionId: payload.session_id ?? null,
       readingId: payload.reading_id ?? null
     });
+    // A parked click-to-seek for a fragment that was still synthesizing
+    // applies now that the fragment sits in the replay list: it preempts
+    // normal processing, so the queue restarts at the seek target.
+    const pending = this._pendingSeek;
+    if (
+      pending &&
+      pending.sessionId === payload.session_id &&
+      pending.index === payload.fragment_index
+    ) {
+      this.seekToFragment(pending.index, pending.positionMs, pending.sessionId);
+      return;
+    }
     console.log(
       "[PlaybackStore] Queue length:",
       this._fragmentQueue.getQueueLength(),
@@ -993,6 +1068,9 @@ class PlaybackStore {
     // Nothing queued remains: drop any prerender left over from skips or a
     // terminal mid-render.
     this._discardPrerender();
+    // No seek may outlive its reading.
+    this._pendingSeek = null;
+    this._fragmentLoad = null;
     // Natural end: the live chain plays its tail click and disposes itself.
     this._finishLiveEffect();
     this.isPlaying = false;
@@ -1290,6 +1368,10 @@ class PlaybackStore {
     // the fragment prerendered for this reading.
     this._fragmentQueue.clear();
     this._discardPrerender();
+    // No seek may outlive its reading.
+    this._pendingSeek = null;
+    this._fragmentLoad = null;
+    this._clearSeekGap();
     // A user stop cuts the live chain immediately; only natural completion gets
     // the tail click and delayed dispose.
     this._disposeLiveEffect();
@@ -1348,7 +1430,10 @@ class PlaybackStore {
     if (!el || !this.isPlaying) return;
     const delta = seconds * (el.playbackRate || 1);
     if (el.currentTime - delta >= 0 || !Number.isFinite(el.duration)) {
-      el.currentTime = Math.max(0, el.currentTime - delta);
+      const target = Math.max(0, el.currentTime - delta);
+      this._seekWithGap(el, () => {
+        el.currentTime = target;
+      });
       return;
     }
     // Cross the fragment boundary: replay the previous fragment from its tail.
@@ -1374,11 +1459,17 @@ class PlaybackStore {
     const el = this._audioEl;
     if (!el || !this.isPlaying) return;
     const delta = seconds * (el.playbackRate || 1);
-    if (Number.isFinite(el.duration)) {
-      el.currentTime = Math.min(el.currentTime + delta, el.duration);
-    } else {
-      el.currentTime += delta;
+    const target = el.currentTime + delta;
+    const end = el.duration;
+    if (Number.isFinite(end) && target >= end && this._seekGap === null) {
+      // Past the end of a playing fragment: let `ended` advance the queue.
+      el.currentTime = end;
+      return;
     }
+    // During a gap the element is paused and fires no `ended`, so stop just short of the end.
+    this._seekWithGap(el, () => {
+      el.currentTime = Number.isFinite(end) ? Math.min(target, Math.max(0, end - 0.05)) : target;
+    });
   }
 
   /**
@@ -1391,6 +1482,43 @@ class PlaybackStore {
     const seconds = Math.abs(deltaMs) / 1000;
     if (deltaMs > 0) this.skipForward(seconds);
     else this.skipBackward(seconds);
+  }
+
+  /**
+   * Jump playback to a fragment at a position inside it: a companion
+   * click-to-seek, resolved by the Rust bridge from the clicked UTF-16
+   * offset. Batch fragment readings only — the streamed scheduler has no
+   * absolute jump. A target that has not arrived yet parks as a pending seek
+   * and applies when `audio-fragment-ready` delivers it. A paused reading
+   * seeks and stays paused.
+   */
+  seekToFragment(fragmentIndex: number, positionMs: number, sessionId: string): void {
+    if (!Number.isSafeInteger(fragmentIndex) || fragmentIndex < 0) return;
+    if (!Number.isFinite(positionMs) || positionMs < 0) return;
+    if (this._browserSessionId !== sessionId || !this._fragmentQueue.isProcessing()) return;
+    if (this._owner.scheduler) return;
+    const position = Math.round(positionMs);
+    this._pendingSeek = null;
+    if (this.currentFragmentIndex === fragmentIndex && !this._fragmentQueue.isWaitingForNext()) {
+      if (this._fragmentLoad !== null) this._fragmentLoad.positionMs = position;
+      else if (this._audioEl !== null) {
+        const el = this._audioEl;
+        this._seekWithGap(el, () => {
+          el.currentTime = position / 1000;
+        });
+      }
+      return;
+    }
+    const target = this._fragmentQueue.seekTo(fragmentIndex);
+    if (target === null) {
+      // A missing target cannot preempt the current audio or its activation.
+      this._pendingSeek = { index: fragmentIndex, positionMs: position, sessionId };
+      return;
+    }
+    this._playbackGeneration += 1;
+    // Cut the old audio now, not when the new fragment finishes decoding.
+    this._audioEl?.pause();
+    void this._activateFragment(target, position);
   }
 
   /**
@@ -1435,8 +1563,8 @@ class PlaybackStore {
       return;
     }
     if (!this._audioEl) return;
-    this._audioEl.play().catch(() => {});
     this.isPaused = false;
+    if (this._fragmentLoad === null) void this.playAudio().catch(() => {});
   }
 
   handleTogglePause() {
@@ -1604,6 +1732,15 @@ class PlaybackStore {
       const unSkipForward = await listen("playback-skip-forward", () => {
         this.skipForward();
       });
+      // Companion click-to-seek: the bridge resolved the clicked UTF-16
+      // offset to a fragment and a within-fragment position.
+      const unSeekTo = await listen<{
+        fragment_index: number;
+        position_ms: number;
+        session_id: string;
+      }>("playback-seek-to", (e) => {
+        this.seekToFragment(e.payload.fragment_index, e.payload.position_ms, e.payload.session_id);
+      });
 
       // Browser companion: the Rust bridge says when a followed session is
       // cancelled or replaced, so we stop reporting it. An end notice for an
@@ -1733,6 +1870,7 @@ class PlaybackStore {
         unSeek,
         unSkipBackward,
         unSkipForward,
+        unSeekTo,
         unBrowserReading,
         unReadingDropped,
         unReadingFailed,

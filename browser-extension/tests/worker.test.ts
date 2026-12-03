@@ -299,3 +299,65 @@ test("an invalid selection does not fall back to article reading", async () => {
   expect(delivered.slice(before).filter((entry) => entry.m.type === "capture")).toHaveLength(1);
   expect(sent.filter((entry) => entry.type === "start")).toHaveLength(starts);
 });
+
+test("seek controls relay their bounded offset, and bad offsets never reach the host", async () => {
+  captureReply = () => ({ text: "selected", document_token: "doc" });
+  await Promise.resolve(hooks.click({ id: 7 }));
+  const request = sent.filter((x: any) => x.type === "start").at(-1);
+  await Promise.resolve(
+    hooks.native({
+      v: 1,
+      type: "accepted",
+      request_id: request.request_id,
+      reading_id: "seek-reading"
+    })
+  );
+  const sender = { tab: { id: 7 }, frameId: 0, documentId: "browser-doc" };
+  hooks.message(
+    {
+      type: "control",
+      reading_id: "seek-reading",
+      document_token: "doc",
+      action: "seek",
+      offset: 42
+    },
+    sender,
+    () => {}
+  );
+  expect(sent.at(-1)).toEqual({
+    v: 1,
+    type: "control",
+    reading_id: "seek-reading",
+    action: "seek",
+    offset: 42
+  });
+  // Out of bounds, fractional, or missing offsets would make the native
+  // host's deny_unknown_fields parser drop the relay: none may be forwarded.
+  for (const offset of [65537, -1, 4.2, "42", undefined]) {
+    hooks.message(
+      {
+        type: "control",
+        reading_id: "seek-reading",
+        document_token: "doc",
+        action: "seek",
+        offset
+      },
+      sender,
+      () => {}
+    );
+    expect(sent.at(-1).action).toBe("seek");
+    expect(sent.at(-1).offset).toBe(42);
+  }
+  // Ordinary controls still relay without an offset field.
+  hooks.message(
+    { type: "control", reading_id: "seek-reading", document_token: "doc", action: "pause" },
+    sender,
+    () => {}
+  );
+  expect(sent.at(-1)).toEqual({
+    v: 1,
+    type: "control",
+    reading_id: "seek-reading",
+    action: "pause"
+  });
+});

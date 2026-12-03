@@ -38,6 +38,10 @@ if (!scope[marker]) {
   // The caption pill glides until turned off in settings (DSH default).
   let captionAnimation = true;
   let siteAllowed = false;
+  // Click-to-seek: reader full reads only, and only when the app advertised
+  // the seek capability on this reading's accepted frame.
+  let readerCapture = false;
+  let readerSeek = false;
   const hover = paragraphHover(() => {
     void chrome.runtime.sendMessage({ type: "read-paragraph" }).catch(() => cleanup());
   });
@@ -93,6 +97,51 @@ if (!scope[marker]) {
         .sendMessage({ type: "control", document_token: documentToken, ...target, action })
         .catch(() => cleanup());
   };
+  /** Jump playback to the clicked position; a seek control carries the offset. */
+  const sendSeek = (offset: number) => {
+    if (owner?.readingId === undefined) return;
+    void chrome.runtime
+      .sendMessage({
+        type: "control",
+        document_token: documentToken,
+        reading_id: owner.readingId,
+        action: "seek",
+        offset
+      })
+      .catch(() => cleanup());
+  };
+  /** The text position a click landed on, via the caret APIs. */
+  function caretPoint(x: number, y: number): { node: Node; offset: number } | null {
+    if (document.caretPositionFromPoint !== undefined) {
+      const position = document.caretPositionFromPoint(x, y);
+      return position === null ? null : { node: position.offsetNode, offset: position.offset };
+    }
+    const range = document.caretRangeFromPoint?.(x, y);
+    return range === null || range === undefined
+      ? null
+      : { node: range.startContainer, offset: range.startOffset };
+  }
+  // A click on the read text jumps playback there: seek to the fragment
+  // holding the clicked word and resume within it. Clicks on our own UI,
+  // modified clicks, and drags that just made a selection stay native; a
+  // click outside the read text is a no-op. Capture phase, so the page's own
+  // handlers cannot swallow it before the default action is prevented.
+  const onSeekClick = (event: MouseEvent) => {
+    if (!readerCapture || !readerSeek || owner === null || !anchor?.valid()) return;
+    if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
+      return;
+    if (panel !== null && event.composedPath().includes(panel)) return;
+    const selection = document.getSelection();
+    if (selection !== null && !selection.isCollapsed) return;
+    const point = caretPoint(event.clientX, event.clientY);
+    const at = point === null ? null : anchor.offsetAt(point.node, point.offset);
+    if (at === null) return;
+    // The seek replaces the click's default action: navigating a link inside
+    // the article would tear the reading down mid-sentence.
+    event.preventDefault();
+    sendSeek(at);
+  };
+  document.addEventListener("click", onSeekClick, true);
   /** Stop a reading this page started; a desktop trigger speak outlives the page. */
   const stopReading = () => {
     if (owner) sendControl("stop");
@@ -189,6 +238,8 @@ if (!scope[marker]) {
     anchor = null;
     owner = null;
     trigger = null;
+    readerCapture = false;
+    readerSeek = false;
   }
   // Glyphs match the DSH playback bar (client.js PauseGlyph, PlayGlyph,
   // StopGlyph, SkipGlyph). Back and forward are the Material fast_rewind and
@@ -289,12 +340,13 @@ if (!scope[marker]) {
     return svg;
   }
   /** The playback box, controls and follow scroll, over the current anchor. */
-  function present(skip: boolean) {
+  function present(skip: boolean, seek = false) {
     if (!anchor?.valid()) {
       stopReading();
       cleanup();
       return;
     }
+    readerSeek = seek;
     glide = new CaptionGlide(document, captionAnimation);
     paintedWord = null;
     startFollowing(anchor.root);
@@ -464,6 +516,8 @@ if (!scope[marker]) {
       cleanup();
       anchor = captured;
       owner = new ReadingOwner(message.request_id);
+      // Click-to-seek follows only reader full reads, never a selection read.
+      readerCapture = message.reader === true;
       respond({ text: anchor.text, document_token: documentToken });
       return;
     }
@@ -524,7 +578,7 @@ if (!scope[marker]) {
       return;
     }
     if (!owner?.apply(e)) return;
-    if (e.type === "accepted") present(e.skip);
+    if (e.type === "accepted") present(e.skip, e.seek);
     if (e.type === "rejected") cleanup();
     if (e.type === "state") {
       if (owner.ended) {

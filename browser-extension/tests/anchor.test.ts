@@ -66,6 +66,24 @@ describe("selection anchor", () => {
     expect(anchor.clearIfUnchanged()).toBe(true);
     expect(selection.rangeCount).toBe(0);
   });
+  test("maps a clicked text position into the captured text and refuses foreign nodes", () => {
+    const { d } = fixture("<p id=a>one</p><p id=b>two</p>", "#a", 0, "#b", 3);
+    const anchor = captureSelection(d)!;
+    expect(anchor.text).toBe("one\ntwo");
+    const a = d.querySelector("#a")!.firstChild!;
+    const b = d.querySelector("#b")!.firstChild!;
+    // Clicks inside each captured part carry their anchor-text offset.
+    expect(anchor.offsetAt(a, 1)).toBe(1);
+    expect(anchor.offsetAt(b, 2)).toBe(6);
+    // The separator between the parts lives in no text node: a click at the
+    // end of one part resolves to its own boundary offset.
+    expect(anchor.offsetAt(a, 3)).toBe(3);
+    // Un-captured text (page furniture) is not spoken: no offset.
+    const added = d.querySelector("#b")!.parentElement!.appendChild(d.createTextNode("x"));
+    expect(anchor.offsetAt(added, 0)).toBeNull();
+    expect(anchor.offsetAt(d.querySelector("main")!, 0)).toBeNull();
+    expect(anchor.offsetAt(a, 99)).toBeNull();
+  });
 });
 describe("copied-text match", () => {
   test("matches the clipboard form of a multi-block selection and remaps word spans", () => {

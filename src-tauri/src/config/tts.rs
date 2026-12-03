@@ -50,6 +50,23 @@ impl Default for TtsEngine {
     }
 }
 
+impl TtsEngine {
+    /// Whether this engine runs on this machine. `Local` (a user-defined CLI)
+    /// and `Http` (any endpoint) count as not local: their backend is unknown.
+    pub fn is_local(&self) -> bool {
+        matches!(
+            self,
+            TtsEngine::Kitten
+                | TtsEngine::Qwen
+                | TtsEngine::Piper
+                | TtsEngine::Kokoro
+                | TtsEngine::Pocket
+                | TtsEngine::TinyVoca
+                | TtsEngine::Kale
+        )
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OpenAIConfig {
     // Credential — persisted. Profile owns model/voice/format/instructions.
@@ -1887,5 +1904,38 @@ impl TtsConfig {
         }
 
         errors
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TtsEngine;
+
+    #[test]
+    fn only_on_device_engines_are_local() {
+        for engine in [
+            TtsEngine::Kitten,
+            TtsEngine::Qwen,
+            TtsEngine::Piper,
+            TtsEngine::Kokoro,
+            TtsEngine::Pocket,
+            TtsEngine::TinyVoca,
+            TtsEngine::Kale,
+        ] {
+            assert!(engine.is_local(), "{engine:?} runs on this machine");
+        }
+        for engine in [
+            TtsEngine::OpenAI,
+            TtsEngine::ElevenLabs,
+            TtsEngine::Cartesia,
+            TtsEngine::Fish,
+            TtsEngine::Xai,
+            TtsEngine::Mistral,
+            TtsEngine::Google,
+            TtsEngine::Microsoft,
+            TtsEngine::Edge,
+        ] {
+            assert!(!engine.is_local(), "{engine:?} is a hosted engine");
+        }
     }
 }

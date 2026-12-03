@@ -206,3 +206,64 @@ fn widen_word_span_handles_punctuation_whitespace_surrogates_and_cjk() {
 
     assert_eq!(wide_of("end...", (0, 3)), "end...");
 }
+
+/// Click-to-seek: a raw click offset resolves to the spoken word whose
+/// widened span reaches it, so a click on trailing punctuation seeks to the
+/// word it punctuates and a click in pure whitespace moves to the next word.
+#[test]
+fn spoken_offset_at_raw_resolves_click_positions() {
+    let resolve = |source: &str, spoken: &str, offset: usize| {
+        let raw: Vec<u16> = source.encode_utf16().collect();
+        align(source, spoken)
+            .spoken_offset_at_raw(&raw, offset)
+            .map(|at| utf16_slice(spoken, (at, spoken.encode_utf16().count())))
+    };
+
+    let source = "Hello, world! Really.";
+    // Click inside a word: that word's spoken start.
+    assert_eq!(
+        resolve(source, source, 2).as_deref(),
+        Some("Hello, world! Really.")
+    );
+    // Click on the comma after "Hello": the caption gap model gives it to
+    // the word before, so it still lands on "Hello".
+    assert_eq!(
+        resolve(source, source, 5).as_deref(),
+        Some("Hello, world! Really.")
+    );
+    // Click on the space between the words: the next word, "world".
+    assert_eq!(
+        resolve(source, source, 6).as_deref(),
+        Some("world! Really.")
+    );
+    // Offset past the text (a stale click): no word reaches it.
+    let raw_len = source.encode_utf16().count();
+    let raw: Vec<u16> = source.encode_utf16().collect();
+    assert_eq!(
+        align(source, source).spoken_offset_at_raw(&raw, raw_len),
+        None
+    );
+
+    // A sanitized rewrite: clicking the "%" that became "percent" resolves
+    // into its number's spoken words — the caption gap model hands trailing
+    // punctuation to the word before it.
+    let spoken = crate::sanitize::sanitize_text(
+        "Around 10-20% of cases.",
+        &crate::config::SanitizationConfig::default(),
+    );
+    let raw_offset = "Around 10-20% of cases.".find('%').unwrap();
+    let resolved = resolve("Around 10-20% of cases.", &spoken, raw_offset).unwrap();
+    assert!(
+        resolved.starts_with("20 percent"),
+        "click on '%' should land on its number's spoken words: {resolved:?}"
+    );
+
+    // Whitespace collapse: a click on the blank line between paragraphs
+    // (kept in the raw text) resolves to the next spoken word.
+    let raw = "First para.\n\nSecond one here.";
+    let spoken = "First para. Second one here.";
+    assert_eq!(
+        resolve(raw, spoken, 13).as_deref(),
+        Some("Second one here.")
+    );
+}

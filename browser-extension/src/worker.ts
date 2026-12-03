@@ -347,6 +347,9 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
   }
   if (message.type !== "control") return;
   if ("trigger_id" in message) {
+    // Trigger speaks never seek: the content script sends seek controls only
+    // for page-started reader readings, so an offset here is not expected.
+    if (message.action === "seek") return;
     const t = trigger;
     const claimant = t?.claims.some(
       (c) =>
@@ -373,6 +376,21 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
     message.reading_id !== r.owner.readingId
   )
     return;
+  // A seek frame must carry a bounded offset: the native host's protocol is
+  // deny_unknown_fields and an unbounded or missing one would drop the relay.
+  if (message.action === "seek") {
+    const { offset } = message;
+    if (offset === undefined || !Number.isSafeInteger(offset) || offset < 0 || offset > 65536)
+      return;
+    port?.postMessage({
+      v: 1,
+      type: "control",
+      reading_id: r.owner.readingId,
+      action: "seek",
+      offset
+    });
+    return;
+  }
   port?.postMessage({
     v: 1,
     type: "control",

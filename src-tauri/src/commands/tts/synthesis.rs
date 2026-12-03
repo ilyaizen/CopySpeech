@@ -1731,12 +1731,15 @@ fn wav_duration_ms(bytes: &[u8]) -> Option<u64> {
 /// when the request was aborted while waiting: then nothing more is submitted.
 /// `flush_requested` ends the wait early with `true`: a newer queued reading
 /// needs this one to submit the rest, so the queue order stays FIFO.
+/// `seek_fill` ends it the same way when a companion seek needs the next
+/// fragment now, before the playhead reaches its lead window.
 async fn wait_for_jit_window(
     scope: AbortScope,
     target: super::jit::JitTarget,
     lead: Duration,
     playback_speed: f32,
     flush_requested: impl Fn() -> bool,
+    seek_fill: impl Fn() -> bool,
 ) -> bool {
     let started = Instant::now();
     let mut waiter = super::jit::JitWaiter::new(target, lead, playback_speed, started);
@@ -1758,6 +1761,13 @@ async fn wait_for_jit_window(
         if flush_requested() {
             log::info!(
                 "[TTS] JIT: a newer reading is queued; submitting fragment {} now",
+                target.fragment_index + 2
+            );
+            return true;
+        }
+        if seek_fill() {
+            log::info!(
+                "[TTS] JIT: a seek targets a fragment past the playhead; submitting fragment {} now",
                 target.fragment_index + 2
             );
             return true;
@@ -1890,9 +1900,14 @@ async fn synthesize_paginated(
             // A newer reading queued behind this one needs its fragments in
             // order, so a flush request ends the JIT wait like a stopped
             // reading would end the loop's saving.
-            if !wait_for_jit_window(scope, target, lead, playback_speed, || {
-                super::queued_gate::flush_requested()
-            })
+            if !wait_for_jit_window(
+                scope,
+                target,
+                lead,
+                playback_speed,
+                || super::queued_gate::flush_requested(),
+                || false,
+            )
             .await
             {
                 return Ok((Vec::new().into(), false));
@@ -2450,9 +2465,19 @@ async fn speak_queued_internal(
                 duration_ms: fragment_durations_ms[index - 1],
             };
             let lead = super::jit::lead_for(peak_cost, target, playback_speed);
-            if !wait_for_jit_window(scope, target, lead, playback_speed, || {
-                super::queued_gate::flush_requested()
-            })
+            // A companion seek past the playhead needs its fragments now.
+            // Local engines only: a hosted engine bills every fragment it submits.
+            let seek_fill = || {
+                eff.engine.is_local() && super::jit::SEEK_FILL.reaches(session_id.as_deref(), index)
+            };
+            if !wait_for_jit_window(
+                scope,
+                target,
+                lead,
+                playback_speed,
+                || super::queued_gate::flush_requested(),
+                seek_fill,
+            )
             .await
             {
                 log::info!(
@@ -3346,9 +3371,34 @@ mod jit_gate_tests {
             Duration::from_secs(3),
             1.0,
             || true,
+            || false,
         )
         .await;
         assert!(submitted, "a flush request must submit the next fragment");
+        assert!(
+            started.elapsed() < Duration::from_millis(500),
+            "the wait must end at once, not at the lead window"
+        );
+    }
+
+    /// A companion seek past the playhead asks the reading to synthesize
+    /// through its target, so the wait for the next fragment ends at once.
+    #[tokio::test]
+    async fn a_seek_fill_ends_the_jit_wait_at_once() {
+        let started = Instant::now();
+        let submitted = wait_for_jit_window(
+            crate::AbortScope::begin(),
+            super::super::jit::JitTarget {
+                fragment_index: 0,
+                duration_ms: 60_000,
+            },
+            Duration::from_secs(3),
+            1.0,
+            || false,
+            || true,
+        )
+        .await;
+        assert!(submitted, "a seek fill must submit the next fragment");
         assert!(
             started.elapsed() < Duration::from_millis(500),
             "the wait must end at once, not at the lead window"

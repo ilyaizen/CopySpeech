@@ -25,6 +25,7 @@ pub use playback::*;
 pub use post_process::*;
 pub use queue::*;
 pub use tts::*;
+pub(crate) use tts::SEEK_FILL;
 pub use update::*;
 
 /// Cached audio for replay without re-synthesis.

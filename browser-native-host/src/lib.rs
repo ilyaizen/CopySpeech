@@ -22,11 +22,12 @@ pub enum ClientMessage {
  Hello{v:u8,automatic:bool},
  Start{v:u8,request_id:String,text:String},
  // Exactly one of reading_id (a reading the page started) or trigger_id (a desktop speak it follows).
- Control{v:u8,reading_id:Option<String>,trigger_id:Option<String>,action:Action},
+ // `offset` rides only on a `seek` control (click-to-seek); other actions leave it unset.
+ Control{v:u8,reading_id:Option<String>,trigger_id:Option<String>,action:Action,offset:Option<u64>},
 }
 #[derive(Debug,Deserialize)]
 #[serde(rename_all="snake_case")]
-pub enum Action{Pause,Resume,Stop,#[serde(rename="skip-back")]SkipBack,#[serde(rename="skip-forward")]SkipForward}
+pub enum Action{Pause,Resume,Stop,#[serde(rename="skip-back")]SkipBack,#[serde(rename="skip-forward")]SkipForward,Seek}
 impl ClientMessage {
  pub fn parse(value:Value)->io::Result<Self>{
   let message:Self=serde_json::from_value(value).map_err(|_|invalid())?;
@@ -34,7 +35,9 @@ impl ClientMessage {
   let valid=match &message {
    Self::Hello{v,..}=>*v==1,
    Self::Start{v,request_id,text}=>*v==1&&id(request_id)&&!text.trim().is_empty()&&text.encode_utf16().count()<=65536,
-   Self::Control{v,reading_id,trigger_id,..}=>*v==1&&match (reading_id,trigger_id) {(Some(key),None)|(None,Some(key))=>id(key),_=>false},
+   // A seek must carry its offset, bounded like the spoken text limit; other actions never need one.
+   Self::Control{v,reading_id,trigger_id,action,offset}=>*v==1&&match (reading_id,trigger_id) {(Some(key),None)|(None,Some(key))=>id(key),_=>false}
+    &&match action{Action::Seek=>offset.is_some_and(|o|o<=65536),_=>true},
   };
   if valid{Ok(message)}else{Err(invalid())}
  }

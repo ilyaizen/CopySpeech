@@ -76,6 +76,17 @@ test("parses trigger speaks and keeps their states apart from readings", () => {
 });
 test("accepted frames advertise skip support only when the app sends it", () => {
   const accepted = { v: 1, type: "accepted", request_id: "q", reading_id: "r" } as const;
-  expect(parseEvent(accepted)).toEqual({ ...accepted, skip: false });
-  expect(parseEvent({ ...accepted, skip: true })).toEqual({ ...accepted, skip: true });
+  expect(parseEvent(accepted)).toEqual({ ...accepted, skip: false, seek: false });
+  expect(parseEvent({ ...accepted, skip: true })).toEqual({
+    ...accepted,
+    skip: true,
+    seek: false
+  });
+  // Seek capability rides the same frame: an older app omits it, and the
+  // extension must never send a seek frame that host would reject.
+  expect(parseEvent({ ...accepted, seek: true })).toEqual({
+    ...accepted,
+    skip: false,
+    seek: true
+  });
 });

@@ -956,6 +956,52 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                 "skip-forward" => {
                     let _ = app.emit("playback-skip-forward", ());
                 }
+                "seek" => {
+                    // Click-to-seek: a reader full read's page click, as a
+                    // UTF-16 offset into the raw text. The store performs the
+                    // jump; the state ticker keeps painting words from the
+                    // position it reports back. Trigger speaks never seek:
+                    // the extension only sends seek for page-started readings.
+                    let Some(offset) = message.get("offset").and_then(|v| v.as_u64()) else {
+                        log::warn!("[Browser] Seek control without offset");
+                        return Ok(());
+                    };
+                    let session_arc = {
+                        let sessions = bridge.sessions.lock().unwrap();
+                        sessions.get(session_id).cloned()
+                    };
+                    let Some(session) = session_arc else {
+                        return Ok(());
+                    };
+                    if session.kind != SessionKind::Reading {
+                        return Ok(());
+                    }
+                    let Some((fragment_index, position_ms)) =
+                        resolve_seek(&session, offset as usize)
+                    else {
+                        log::warn!("[Browser] Seek offset out of range: {}", offset);
+                        return Ok(());
+                    };
+                    // The reading's JIT gate holds the next fragment until the
+                    // playhead nears the end of the one before it. A seek past
+                    // the playhead needs its fragments now, or it waits for all
+                    // the audio in between to play out.
+                    crate::commands::SEEK_FILL.request(&session.id, fragment_index);
+                    log::info!(
+                        "[Browser] Seek: fragment={} position_ms={} offset={}",
+                        fragment_index,
+                        position_ms,
+                        offset
+                    );
+                    let _ = app.emit(
+                        "playback-seek-to",
+                        json!({
+                            "fragment_index": fragment_index,
+                            "position_ms": position_ms,
+                            "session_id": session.id,
+                        }),
+                    );
+                }
                 "stop" => {
                     // Abort synthesis like the tray Stop action does: the queued
                     // loop otherwise keeps emitting fragments after the webview
@@ -1447,6 +1493,59 @@ fn current_word(session: &BrowserSession) -> Option<(usize, usize)> {
         .map(|span| crate::text_map::widen_word_span(&session.raw_text, span))
 }
 
+/// Resolve a raw-text click offset to (fragment index, within-fragment ms).
+/// The fragment is the first placed tile whose span reaches the spoken
+/// offset; a click in the gap between two tiles (trimmed whitespace) lands
+/// on the next tile's start. Within the tile, captions give the clicked
+/// word's start time; without captions the seek falls back to the tile's
+/// first audio, which matches that fragment's own degraded highlighting.
+fn resolve_seek(session: &BrowserSession, offset: usize) -> Option<(usize, u64)> {
+    if offset >= session.raw_text.len() {
+        return None;
+    }
+    let spoken_len = session.spoken_text.encode_utf16().count();
+    // No aligned word reaches the click (trailing text the sanitizer
+    // deleted): clamp to the end of the spoken text, the last tile.
+    let spoken_offset = session
+        .source_map
+        .spoken_offset_at_raw(&session.raw_text, offset)
+        .unwrap_or(spoken_len);
+    let fragments = session.fragments.lock().unwrap();
+    let mut target: Option<usize> = None;
+    for (index, entry) in fragments.iter().enumerate() {
+        if !entry.placed || entry.text_end <= entry.text_start {
+            continue;
+        }
+        target = Some(index);
+        if entry.text_end > spoken_offset {
+            break;
+        }
+    }
+    let entry = fragments.get(target?)?;
+    let local = spoken_offset.saturating_sub(entry.text_start);
+    let position_ms = entry
+        .captions
+        .as_ref()
+        .filter(|_| entry.captions_ok)
+        .and_then(|caps| word_start_at(&caps.words, local))
+        .unwrap_or(0.0);
+    Some((target?, position_ms.round() as u64))
+}
+
+/// Start time of the word containing or directly preceding a fragment-local
+/// offset: the last word whose span starts at or before it. `None` before
+/// the first word (the seek then lands at the fragment's own start).
+fn word_start_at(words: &[WordTiming], offset: usize) -> Option<f64> {
+    let mut start = None;
+    for word in words {
+        if word.text_start > offset {
+            break;
+        }
+        start = Some(word.start_ms);
+    }
+    start
+}
+
 fn send_accepted(pipe: &SafeHandle, request_id: &str, reading_id: &str) -> Result<(), String> {
     let message = json!({
         "v": 1,
@@ -1456,7 +1555,11 @@ fn send_accepted(pipe: &SafeHandle, request_id: &str, reading_id: &str) -> Resul
         // Capability: this app takes `skip-back`/`skip-forward` controls.
         // Older extensions ignore the field; older apps never send it, so
         // the pill hides skip buttons the host would reject.
-        "skip": true
+        "skip": true,
+        // Capability: this app takes `seek` controls with a UTF-16 offset.
+        // Older apps never send it, so the extension never sends a seek
+        // frame the older host would reject and drop the relay for.
+        "seek": true
     });
     send_frame(pipe, &message)
 }
@@ -2210,5 +2313,76 @@ mod tests {
         ));
         assert!(finish_started.elapsed() < Duration::from_secs(1));
         finisher.join().unwrap();
+    }
+
+    /// Click-to-seek: a raw click offset resolves to the fragment whose
+    /// spoken span contains the clicked word, at that word's caption time.
+    /// A click in the blank line between fragments lands on the next tile's
+    /// first word; a tile without captions seeks to its own start.
+    #[test]
+    fn resolve_seek_finds_the_clicked_fragment_and_word_time() {
+        let raw = "First paragraph text here.\n\nSecond paragraph text.";
+        let spoken = "First paragraph text here. Second paragraph text.";
+        let f0 = "First paragraph text here.";
+        let f1 = "Second paragraph text.";
+        let f1_start = spoken[..spoken.find(f1).unwrap()].encode_utf16().count();
+        let session = session_with(
+            raw,
+            spoken,
+            vec![
+                (f0, 0, f0.encode_utf16().count()),
+                (f1, f1_start, f1_start + f1.encode_utf16().count()),
+            ],
+            None,
+        );
+        {
+            let mut fragments = session.fragments.lock().unwrap();
+            fragments[1].captions = Some(CaptionAlignment {
+                text: f1.to_string(),
+                words: vec![WordTiming {
+                    text_start: 0,
+                    text_end: "Second".encode_utf16().count(),
+                    start_ms: 250.0,
+                    end_ms: 400.0,
+                }],
+            });
+            fragments[1].captions_ok = true;
+        }
+
+        // Click inside fragment 0: no captions, so the tile's own start.
+        assert_eq!(resolve_seek(&session, 2), Some((0, 0)));
+        // Click in the blank line between the fragments: the caption gap
+        // model hands it to the next word, "Second", at its caption time.
+        let blank = raw.find("\n\n").unwrap();
+        assert_eq!(resolve_seek(&session, blank), Some((1, 250)));
+        // Click inside fragment 1's later text: the tile's last word at or
+        // before the offset still governs.
+        assert_eq!(resolve_seek(&session, blank + 20), Some((1, 250)));
+        // Offsets at and past the raw text length are refused.
+        let raw_len = raw.encode_utf16().count();
+        assert_eq!(resolve_seek(&session, raw_len), None);
+        assert_eq!(resolve_seek(&session, raw_len + 5), None);
+    }
+
+    #[test]
+    fn word_start_at_picks_the_word_before_the_offset() {
+        let words = vec![
+            WordTiming {
+                text_start: 5,
+                text_end: 9,
+                start_ms: 10.0,
+                end_ms: 20.0,
+            },
+            WordTiming {
+                text_start: 20,
+                text_end: 25,
+                start_ms: 30.0,
+                end_ms: 40.0,
+            },
+        ];
+        assert_eq!(word_start_at(&words, 3), None);
+        assert_eq!(word_start_at(&words, 5), Some(10.0));
+        assert_eq!(word_start_at(&words, 15), Some(10.0));
+        assert_eq!(word_start_at(&words, 100), Some(30.0));
     }
 }

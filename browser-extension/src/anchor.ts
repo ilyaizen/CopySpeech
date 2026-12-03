@@ -3,6 +3,8 @@ export interface SelectionAnchor {
   root: Node;
   valid(): boolean;
   range(start: number, end: number): Range | null;
+  /** Anchor-text offset of a position inside the captured text, else null. */
+  offsetAt(node: Node, offset: number): number | null;
   clearIfUnchanged(): boolean;
 }
 
@@ -165,6 +167,14 @@ export function captureSelection(
       range.setStart(first.node, first.from + start - first.start);
       range.setEnd(last.node, last.from + end - last.start);
       return range;
+    },
+    // Click-to-seek: a clicked text position maps back into `text` only when
+    // it sits inside one captured part; furniture between parts is not spoken.
+    offsetAt(node, offset) {
+      if (!valid() || !Number.isInteger(offset)) return null;
+      const part = parts.find((p) => p.node === node);
+      if (part === undefined || offset < part.from || offset > part.to) return null;
+      return part.start + (offset - part.from);
     },
     clearIfUnchanged() {
       if (paragraph || !valid() || !selection || selection.rangeCount !== 1) return false;
