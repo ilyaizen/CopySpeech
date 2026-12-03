@@ -18,9 +18,9 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::helpers::{
-    active_engine, active_playback_speed, create_backend, create_backend_from_effective,
-    engine_identifier, engine_str, post_process_gate_for_effective, resolve_effective,
-    resolve_effective_for_profile, voice_display_name, SynthesisGuard,
+    active_playback_speed, create_backend_from_effective, engine_identifier, engine_str,
+    post_process_gate_for_effective, resolve_effective, resolve_effective_for_profile,
+    voice_display_name, SynthesisGuard,
 };
 use crate::commands::{
     AudioFragmentEvent, AudioStreamChunkEvent, CachedAudio, PaginationEvent,
@@ -2697,6 +2697,17 @@ async fn speak_queued_internal(
 
 // ── speak_history_entry ─────────────────────────────────────────────────────
 
+/// The active profile resolved for a history replay. The replay keeps the
+/// entry's saved voice but synthesizes with the profile's engine options.
+fn history_replay_effective(
+    tts_config: &config::TtsConfig,
+    voice: &str,
+) -> super::helpers::EffectiveTtsRequest {
+    let mut eff = resolve_effective(tts_config);
+    eff.voice = voice.to_string();
+    eff
+}
+
 /// Re-synthesize and play a history entry.
 /// This creates new TTS audio using the current config and plays it.
 #[tauri::command]
@@ -2734,9 +2745,12 @@ pub async fn speak_history_entry(
         (cfg.tts.clone(), cfg.is_history_effective())
     };
 
-    let active_backend = active_engine(&tts_config);
+    // Build from the active profile so its engine options (CUDA, models,
+    // formats) reach the backend; `create_backend` reads only global config.
+    let eff = history_replay_effective(&tts_config, &original_voice);
+    let active_backend = eff.engine.clone();
 
-    let backend: Box<dyn TtsBackend> = create_backend(&active_backend, &tts_config);
+    let backend: Box<dyn TtsBackend> = create_backend_from_effective(&eff, &tts_config);
     let voice = original_voice;
     let engine_str_val = engine_str(&active_backend);
     let engine_id = engine_identifier(&active_backend);
@@ -3195,6 +3209,38 @@ mod cache_tests {
         assert!(found.bytes.starts_with(b"RIFF"));
         std::fs::remove_file(&path).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn history_replay_keeps_active_profile_cuda_and_saved_voice() {
+        use crate::config::{
+            ProfileEngineOptions, TontaubeFlashEngineOptions, TtsConfig, TtsEngine, VoiceProfile,
+        };
+
+        let mut tts = TtsConfig::default();
+        tts.active_backend = TtsEngine::Kokoro;
+        tts.profiles.push(VoiceProfile {
+            id: "tontaube-cuda".into(),
+            name: "Tontaube CUDA".into(),
+            description: None,
+            engine: TtsEngine::TontaubeFlash,
+            voice: "Marcus".into(),
+            voice_label: None,
+            speed: 1.0,
+            pitch: 1.0,
+            effects: Default::default(),
+            post_process: Default::default(),
+            text_processing: Default::default(),
+            engine_options: ProfileEngineOptions::TontaubeFlash(TontaubeFlashEngineOptions {
+                cuda: true,
+            }),
+        });
+        tts.active_profile_id = "tontaube-cuda".into();
+
+        let eff = history_replay_effective(&tts, "OldVoice");
+        assert_eq!(eff.engine, TtsEngine::TontaubeFlash);
+        assert!(eff.engine_options.cuda());
+        assert_eq!(eff.voice, "OldVoice");
     }
 
     #[test]
