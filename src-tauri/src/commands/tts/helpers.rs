@@ -695,10 +695,6 @@ pub(crate) fn resolve_profile(
     }
 }
 
-pub(crate) fn active_engine(tts_config: &TtsConfig) -> TtsEngine {
-    resolve_effective(tts_config).engine
-}
-
 /// The active profile's playback speed. The webview syncs its speed from the
 /// active profile (`syncPlaybackConfig`), so this is the rate the next reading
 /// plays at, even when a command addresses synthesis at another profile.
@@ -848,10 +844,14 @@ mod tests {
         tts.active_profile_id = "piper-prof".into();
         let eff_active = resolve_effective(&tts);
         assert_eq!(eff_active.engine, TtsEngine::Piper);
-        assert_eq!(active_engine(&tts), TtsEngine::Piper);
 
         assert_eq!(
-            voice_display_name(&TtsEngine::Piper, &tts, "en_US-lessac-medium", Some("Lessac")),
+            voice_display_name(
+                &TtsEngine::Piper,
+                &tts,
+                "en_US-lessac-medium",
+                Some("Lessac")
+            ),
             "lessac"
         );
         assert_eq!(
