@@ -14,7 +14,7 @@
 .landing {
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --sans: Lato, ui-sans-serif, system-ui, sans-serif;
-  --radius: 6px;
+  --radius: 4px;
   --background: oklch(0.965 0 0);
   --lift: oklch(0.93 0 0);
   --foreground: oklch(0.16 0 0);
@@ -145,9 +145,18 @@
   font-variant-numeric: tabular-nums;
 }
 .landing .wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   max-width: 1080px;
   margin: 0 auto;
   padding: 0 16px;
+}
+.landing main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 /* header */
@@ -156,6 +165,20 @@
   align-items: center;
   justify-content: space-between;
   height: 56px;
+}
+
+/* Height propagation: .landing is h-screen (100vh), header is 56px fixed.
+   The rest must flex down to .win so it fills the viewport. */
+.landing .wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.landing main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .landing .brand {
   display: inline-flex;
@@ -226,6 +249,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-height: calc(100vh - 56px);
   padding: 48px 0 72px;
   text-align: center;
 }
@@ -250,6 +274,9 @@
   position: relative;
   width: 100%;
   max-width: 840px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 64px 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -266,13 +293,21 @@
 .landing .win {
   position: relative;
   max-width: 750px;
+  width: 100%;
   margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: 32px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   text-align: start;
   box-shadow: 0 8px 24px oklch(0.16 0 0 / 0.07);
+}
+.landing .win .copied {
+  margin-top: auto;
 }
 .dark .landing .win {
   box-shadow: 0 12px 32px oklch(0 0 0 / 0.3);
