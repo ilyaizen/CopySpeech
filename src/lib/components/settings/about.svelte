@@ -82,6 +82,13 @@
       h: 0
     },
     {
+      name: "Tontaube Flash",
+      url: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash",
+      mark: "",
+      w: 0,
+      h: 0
+    },
+    {
       name: "Kitten TTS",
       url: "https://github.com/KittenML/KittenTTS",
       mark: "kitten",

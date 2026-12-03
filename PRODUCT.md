@@ -12,7 +12,7 @@ General desktop reader on Windows, macOS (Intel), or Linux. They hit long text �
 
 ## Product Purpose
 
-CopySpeech reads clipboard text aloud. Copy the same text twice and it speaks, with a floating HUD, word-synced captions, and configurable playback. It orchestrates 16 TTS engines, offline by default. The next release targets low time-to-first-audio (TTFA) and a small VRAM/RAM footprint, so local engines run on low-VRAM GPUs and CPU-only machines.
+CopySpeech reads clipboard text aloud. Copy the same text twice and it speaks, with a floating HUD, word-synced captions, and configurable playback. It orchestrates 17 built-in TTS engines, offline by default. The next release targets low time-to-first-audio (TTFA) and a small VRAM/RAM footprint, so local engines run on low-VRAM GPUs and CPU-only machines.
 
 ## Positioning
 
@@ -29,7 +29,7 @@ The double-copy trigger. Copy any text twice within 1.5 s and it speaks — no h
 
 ## Capabilities and Constraints
 
-- Engines: local — Kale (default on Windows, English text only), tiny-voca (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket, generic CLI; cloud — OpenAI, ElevenLabs, Cartesia, Google, Azure, generic HTTP. New engines are judged by TTFA and VRAM footprint first. Chatterbox was dropped 2026-10-20; do not reintroduce it.
+- Engines: local — Kale (default on Windows, English text only), tiny-voca (English text only), Tontaube Flash (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket, generic CLI; cloud — OpenAI, ElevenLabs, Cartesia, Google, Azure, generic HTTP. New engines are judged by TTFA and VRAM footprint first. Chatterbox was dropped 2026-10-20; do not reintroduce it.
 - Streaming playback starts after ~150 ms of buffering; Stop aborts in-flight synthesis.
 - Speed 0.25×–4×, pitch 0.5×–2×, volume; output device selection; MP3/OGG/FLAC export; per-app audio ducking on Windows.
 - Local engine daemons exit after idle (default 10 min) to free RAM/VRAM.

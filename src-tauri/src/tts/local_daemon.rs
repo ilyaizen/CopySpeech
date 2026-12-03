@@ -43,7 +43,7 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 /// Engines that can run a resident wrapper.
-pub const DAEMON_ENGINES: [&str; 7] = [
+pub const DAEMON_ENGINES: [&str; 8] = [
     "piper",
     "kitten",
     "qwen",
@@ -51,6 +51,7 @@ pub const DAEMON_ENGINES: [&str; 7] = [
     "pocket",
     "tiny-voca",
     "kale",
+    "tontaube-flash",
 ];
 
 struct Daemon {

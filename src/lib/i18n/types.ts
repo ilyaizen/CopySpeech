@@ -313,6 +313,8 @@ export type TranslationKeys =
   | "engine.tiny-voca.description"
   | "engine.kale.title"
   | "engine.kale.description"
+  | "engine.tontaube-flash.title"
+  | "engine.tontaube-flash.description"
   | "engine.cartesia.title"
   | "engine.cartesia.description"
   | "engine.cartesia.apiKey"

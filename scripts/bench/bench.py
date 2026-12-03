@@ -66,8 +66,9 @@ ENGINE_SPECS: dict[str, dict] = {
     "pocket": {"wrapper": "scripts/copyspeech-pocket.py", "voice": "alba", "model": None},
     "tiny-voca": {"wrapper": "scripts/copyspeech-tiny-voca.py", "voice": "M2", "model": None},
     "kale": {"wrapper": "scripts/copyspeech-kale.py", "voice": "Kenzie", "model": None},
+    "tontaube-flash": {"wrapper": "scripts/copyspeech-tontaube-flash.py", "voice": "Marcus", "model": None},
 }
-ENGINE_ORDER = ["kitten", "qwen", "piper", "kokoro", "pocket", "tiny-voca", "kale"]
+ENGINE_ORDER = ["kitten", "qwen", "piper", "kokoro", "pocket", "tiny-voca", "kale", "tontaube-flash"]
 
 SENTENCE = (
     "The morning train arrived late, so Maya read forty pages of her novel "
@@ -555,7 +556,10 @@ def silent_cpu_fallback(device: str, providers: list[str], status: str) -> bool 
     provider_lines = [line for line in providers if "providers: [" in line]
     if not provider_lines:
         return None  # torch engines print no providers line
-    return not any("CUDAExecutionProvider" in line for line in provider_lines)
+    return not any(
+        "CUDAExecutionProvider" in line or "TontaubeCUDA" in line
+        for line in provider_lines
+    )
 
 
 def run_case(engine: str, spec: dict, device: str, input_name: str, text: str,

@@ -361,6 +361,10 @@
       "title": "Kale TTS",
       "description": "免费的本地英文 TTS，7.5M 参数，仅使用 CPU，十种美音和英音声音。只能朗读英文文本。"
     },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "免费的本地英文 TTS，只有一种声音（Marcus），不支持声音克隆。在 CPU 上运行，在 Windows x64 和 Linux x64 上可选用 NVIDIA CUDA GPU 运行时。需要 Windows x64、Linux x64 或 arm64，或搭载 Apple Silicon 的 Mac。只能朗读英文文本。Windows 的 GPU 运行时不支持 RTX 50（Blackwell）GPU。"
+    },
     "cartesia": {
       "title": "Cartesia",
       "description": "由 Sonic 3.6 驱动的低延迟自然 TTS。需要 API 密钥和网络连接。",

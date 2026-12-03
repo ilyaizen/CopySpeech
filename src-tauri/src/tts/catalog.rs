@@ -391,6 +391,25 @@ pub fn list_engines() -> Vec<EngineCatalogEntry> {
             ],
         },
         EngineCatalogEntry {
+            engine: TtsEngine::TontaubeFlash,
+            label: "Tontaube Flash".into(),
+            description: "Free local English TTS, one voice (Marcus). Runs on CPU or an NVIDIA GPU. Slower than the other local engines on CPU. English text only.".into(),
+            docs_url: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash".into(),
+            supports_voice_refresh: false,
+            supports_pitch: false,
+            // Native word timings are not verified for this engine yet.
+            supports_captions: false,
+            supports_bracket_emotes: false,
+            options: vec![option(
+                "cuda",
+                "GPU acceleration",
+                EngineOptionKind::Boolean,
+                "Run inference on an NVIDIA GPU. Requires the engine's GPU runtime (install with -Cuda on Windows or --cuda on Linux). The Windows runtime does not support RTX 50 (Blackwell) GPUs.",
+                serde_json::json!(false),
+            )],
+            voices: vec![voice("Marcus", "Marcus", Some("en"), None, Some("male"))],
+        },
+        EngineCatalogEntry {
             engine: TtsEngine::Pocket,
             label: "Pocket".into(),
             description:
@@ -1521,6 +1540,7 @@ mod tests {
             TtsEngine::Pocket,
             TtsEngine::TinyVoca,
             TtsEngine::Kale,
+            TtsEngine::TontaubeFlash,
         ];
         for engine in &expected {
             assert_eq!(

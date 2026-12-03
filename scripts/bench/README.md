@@ -1,7 +1,7 @@
 # Local-engine bench (Stage 0)
 
-Measures TTFA, RAM, and VRAM for CopySpeech's seven local daemon engines
-(Kitten, Qwen, Piper, Kokoro, Pocket, tiny-voca, Kale) by speaking the daemon
+Measures TTFA, RAM, and VRAM for CopySpeech's eight local daemon engines
+(Kitten, Qwen, Piper, Kokoro, Pocket, tiny-voca, Kale, Tontaube Flash) by speaking the daemon
 protocol v2 directly — no app code runs, no product code changes.
 
 ## Definitions
@@ -39,11 +39,11 @@ Outputs land in `docs_internal/egm/baseline-<timestamp>/` (git-ignored):
   Kitten sends no `--model`/`--speed` (wrapper defaults: nano-0.8, Rosie),
   Qwen sends `--model Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice` + `Aiden`,
   Piper `en_US-amy-medium`, Kokoro `af_heart`, Pocket `alba`, tiny-voca `M2`,
-  Kale `Kenzie`.
+  Kale `Kenzie`, Tontaube Flash `Marcus`.
 - `--device cuda` mirrors the app's GPU toggle. The `providers:` line from the
-  wrapper's stderr is captured per run; a CUDA request whose providers line
-  lacks `CUDAExecutionProvider` is flagged `silent_cpu_fallback` in the
-  summary (concept-brief finding 8).
+  wrapper's stderr is captured per run. CUDA requests without
+  `CUDAExecutionProvider` or `TontaubeCUDA` are flagged `silent_cpu_fallback`
+  when the wrapper reports a provider.
 - Engines whose install dir is missing are reported as `engine-not-installed`.
 - Effects are an app-layer concept; wrappers have none, so every run is
   "effects off" by construction.

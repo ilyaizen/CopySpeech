@@ -23,8 +23,8 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
 ## Features
 
 - **Double-copy trigger.** No hotkey needed. The tray and the Play page also start playback.
-- **16 built-in engines.** Run them locally or in the cloud. Add any CLI tool or HTTP endpoint. See [docs/engines.md](docs/engines.md).
-  - Local: Kale (default on Windows, English text only), tiny-voca (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket.
+- **17 built-in engines.** Run them locally or in the cloud. Add any CLI tool or HTTP endpoint. See [docs/engines.md](docs/engines.md).
+  - Local: Kale (default on Windows, English text only), tiny-voca (English text only), Tontaube Flash (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket.
   - Cloud: Edge-TTS (no API key), OpenAI, ElevenLabs, Cartesia, Fish Audio, xAI, Mistral, Google Gemini, Microsoft Azure.
 - **One-click local installs.** Kokoro installs from onboarding, with optional CUDA.
 - **Live captions.** Words highlight as they play. Captions need an engine that reports timings.

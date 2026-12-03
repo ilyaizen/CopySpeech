@@ -361,6 +361,10 @@
       "title": "Kale TTS",
       "description": "मुफ़्त, स्थानीय अंग्रेज़ी TTS। 7.5 मिलियन पैरामीटर, केवल CPU, दस अमेरिकी और ब्रिटिश आवाज़ें। केवल अंग्रेज़ी पाठ पढ़ता है।"
     },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "मुफ़्त, स्थानीय अंग्रेज़ी TTS, एक आवाज़ (Marcus) के साथ और आवाज़ क्लोनिंग के बिना। CPU पर चलता है, और Windows x64 व Linux x64 पर वैकल्पिक NVIDIA CUDA GPU रनटाइम उपलब्ध है। इसके लिए Windows x64, Linux x64 या arm64, या Apple Silicon वाला Mac चाहिए। केवल अंग्रेज़ी पाठ पढ़ता है। Windows का GPU रनटाइम RTX 50 (Blackwell) GPU को सपोर्ट नहीं करता।"
+    },
     "cartesia": {
       "title": "Cartesia",
       "description": "Sonic 3.6 पर आधारित कम लेटेंसी वाला स्वाभाविक TTS। API कुंजी और इंटरनेट कनेक्शन आवश्यक।",

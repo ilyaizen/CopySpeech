@@ -65,6 +65,7 @@
   const localEngines: Provider[] = [
     { name: "Kale", href: "https://huggingface.co/KaleComputer/kale-tts-1-nano" },
     { name: "tiny-voca", href: "https://huggingface.co/n4ze3m/tiny-voca" },
+    { name: "Tontaube Flash", href: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash" },
     {
       name: "KittenTTS",
       href: "https://github.com/KittenML/KittenTTS",

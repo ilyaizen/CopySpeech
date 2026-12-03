@@ -138,10 +138,38 @@ mod tests {
         for (engine, expected) in [
             (TtsEngine::TinyVoca, "\"tiny-voca\""),
             (TtsEngine::Kale, "\"kale\""),
+            (TtsEngine::TontaubeFlash, "\"tontaube-flash\""),
         ] {
             assert_eq!(serde_json::to_string(&engine).unwrap(), expected);
             assert_eq!(serde_json::from_str::<TtsEngine>(expected).unwrap(), engine);
         }
+    }
+
+    #[test]
+    fn tontaube_flash_is_registered_but_never_the_default() {
+        use crate::config::ProfileEngineOptions;
+
+        // Adding the engine must not move the OS default or seed a profile.
+        assert_ne!(TtsEngine::default(), TtsEngine::TontaubeFlash);
+        let tts = TtsConfig::default();
+        assert!(!tts
+            .profiles
+            .iter()
+            .any(|profile| profile.engine == TtsEngine::TontaubeFlash));
+
+        // Profile options round-trip through the tagged JSON form, and a
+        // mismatched bag normalizes to the engine's own variant.
+        let options = ProfileEngineOptions::default_for(&TtsEngine::TontaubeFlash);
+        assert!(matches!(options, ProfileEngineOptions::TontaubeFlash(_)));
+        let json = serde_json::to_value(&options).unwrap();
+        assert_eq!(json["engine"], "tontaube-flash");
+        let back: ProfileEngineOptions = serde_json::from_value(json).unwrap();
+        assert_eq!(back, options);
+        let normalized = ProfileEngineOptions::default().normalized_for(&TtsEngine::TontaubeFlash);
+        assert_eq!(normalized, options);
+
+        // CUDA is opt-in; the default remains CPU.
+        assert!(!options.cuda());
     }
 
     #[test]

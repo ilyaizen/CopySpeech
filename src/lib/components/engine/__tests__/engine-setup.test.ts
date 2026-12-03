@@ -5,7 +5,9 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { waitForI18nReady } from "#lib/i18n";
 import { testConfig } from "#lib/test-fixtures/app-config";
 import { ALL_SETUP_ENTRIES, CLOUD_ENGINES, LOCAL_ENGINES } from "../engine-meta";
+import { engineModels } from "../engine-models";
 import EngineSetup from "../engine-setup.svelte";
+import InstallDialog from "../install-dialog.svelte";
 import UvNotice from "../uv-notice.svelte";
 import { installStore } from "#lib/stores/install-store.svelte";
 
@@ -214,6 +216,69 @@ describe("engine configuration dashboard", () => {
     await waitFor(() => expect(view.getByText("Missing model")).toBeTruthy());
     expect(onSave).not.toHaveBeenCalled();
     expect(invokeMock).toHaveBeenCalledWith("test_local_engine", { engine: "kokoro" });
+  });
+});
+
+describe("tontaube-flash engine", () => {
+  it("registers one installable local engine with a single shared voice", () => {
+    const matches = ALL_SETUP_ENTRIES.filter((entry) => entry.id === "tontaube-flash");
+    expect(matches).toHaveLength(1);
+    expect(LOCAL_ENGINES).toContain(matches[0]);
+    expect(matches[0]).toMatchObject({
+      kind: "local",
+      installerId: "tontaube-flash",
+      voiceMode: "shared",
+      credential: "none",
+      docsUrl: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash"
+    });
+    expect(matches[0].downloadSize).toContain("671 MB");
+    expect(engineModels("tontaube-flash")).toEqual([
+      {
+        id: "TontaubeAI/TontaubeV1.1-Flash",
+        label: "V1.1 Flash",
+        sourceUrl: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash"
+      }
+    ]);
+  });
+
+  it("offers the optional NVIDIA GPU runtime in the install dialog and passes it to the installer", async () => {
+    const entry = ALL_SETUP_ENTRIES.find((e) => e.id === "tontaube-flash");
+    if (!entry) throw new Error("Expected the tontaube-flash entry");
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === "list_tts_engines")
+        return [
+          {
+            engine: "tontaube-flash",
+            voices: [{ id: "Marcus", label: "Marcus", gender: "male" }],
+            options: [{ key: "cuda", kind: "boolean" }]
+          }
+        ];
+      if (command === "engine_status") return { installed: false, voices: [] };
+      if (command === "install_engine") return undefined;
+      throw new Error(`Unexpected command: ${command}`);
+    });
+    const view = render(InstallDialog, { entry, onclose: vi.fn() });
+    const checkbox = await view.findByLabelText(/Install NVIDIA GPU runtime/);
+    await fireEvent.click(checkbox);
+    await fireEvent.click(await view.findByRole("button", { name: /Install/ }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("install_engine", {
+        engine: "tontaube-flash",
+        voice: ["Marcus"],
+        cuda: true
+      })
+    );
+    Reflect.deleteProperty(installStore.runs, "tontaube-flash");
+  });
+
+  it("lists the engine on the Engines page with a test button", async () => {
+    const view = render(EngineSetup, {
+      localConfig: testConfig(),
+      isDirty: false,
+      onSave: vi.fn()
+    });
+    expect(view.getByText("Tontaube Flash")).toBeTruthy();
+    expect(view.getByRole("button", { name: "Test Tontaube Flash" })).toBeTruthy();
   });
 });
 

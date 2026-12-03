@@ -37,7 +37,8 @@ const ENGINES: TtsEngine[] = [
   "kokoro",
   "pocket",
   "tiny-voca",
-  "kale"
+  "kale",
+  "tontaube-flash"
 ];
 
 const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk"];

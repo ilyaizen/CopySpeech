@@ -37,7 +37,8 @@
       "../scripts/kokoro/*.py": "scripts/kokoro/",
       "../scripts/pocket/*.py": "scripts/pocket/",
       "../scripts/qwen/*.py": "scripts/qwen/",
-      "../scripts/kale/*.py": "scripts/kale/"
+      "../scripts/kale/*.py": "scripts/kale/",
+      "../scripts/tontaube-flash/*.py": "scripts/tontaube-flash/"
     },
     "windows": {
       "certificateThumbprint": null,

@@ -212,6 +212,22 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     downloadSize: "~100M params, fetched on first use",
     credential: "none",
     docsUrl: "https://github.com/kyutai-labs/pocket-tts"
+  },
+  {
+    id: "tontaube-flash",
+    menuLabel: "Tontaube Flash",
+    kind: "local",
+    installerId: "tontaube-flash",
+    // One English voice (Marcus). Native CPU binaries: Windows x64, Linux x64
+    // and arm64, macOS Apple Silicon. The optional NVIDIA CUDA runtime (install
+    // dialog checkbox, driven by the catalog `cuda` option) covers Windows x64
+    // and Linux x64 only; macOS has no GPU path. The Windows runtime excludes
+    // RTX 50 (Blackwell). No platform gate exists on this page, so the engine
+    // description names the supported systems.
+    voiceMode: "shared",
+    downloadSize: "~671 MB weights, fetched at install",
+    credential: "none",
+    docsUrl: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash"
   }
 ];
 

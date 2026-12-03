@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tontaube Flash engine** – a local English voice named Marcus. It runs on the CPU, with optional NVIDIA CUDA on Windows x64 and Linux x64. The model does not provide word captions. The Windows CUDA path was tested; Linux and macOS installs remain unverified.
 - **Kale TTS engine** (`kale-tts-1-nano` from KaleComputer) – a new local English engine with ten US and British voices. It runs on the CPU only, uses about 29 MB of files, and needs no API key. Word captions are estimated from each sentence's real audio duration. The voices are synthetic designs trained on Maya-1 output (Maya-1 use policy): never present their output as a recording of a human being.
 
 ## [0.3.3] - 2026-11-20

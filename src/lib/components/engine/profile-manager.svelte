@@ -75,7 +75,8 @@
     "kokoro",
     "pocket",
     "tiny-voca",
-    "kale"
+    "kale",
+    "tontaube-flash"
   ];
   const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk"];
 
@@ -133,6 +134,13 @@
       voice: "Kenzie",
       voiceLabel: "Kenzie",
       engineOptions: { engine: "kale" }
+    },
+    {
+      name: "Tontaube Flash - Marcus",
+      engine: "tontaube-flash",
+      voice: "Marcus",
+      voiceLabel: "Marcus",
+      engineOptions: { engine: "tontaube-flash", cuda: false }
     },
     {
       name: "Qwen3-TTS - Aiden",

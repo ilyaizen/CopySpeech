@@ -24,6 +24,7 @@ fn engine_display_name(engine: &TtsEngine) -> String {
         TtsEngine::Pocket => "Pocket".into(),
         TtsEngine::TinyVoca => "tiny-voca".into(),
         TtsEngine::Kale => "kale".into(),
+        TtsEngine::TontaubeFlash => "Tontaube Flash".into(),
         TtsEngine::OpenAI => "OpenAI".into(),
         TtsEngine::ElevenLabs => "ElevenLabs".into(),
         TtsEngine::Cartesia => "Cartesia".into(),
@@ -48,6 +49,7 @@ fn engine_is_keyless(engine: &TtsEngine) -> bool {
             | TtsEngine::Pocket
             | TtsEngine::TinyVoca
             | TtsEngine::Kale
+            | TtsEngine::TontaubeFlash
     )
 }
 

@@ -269,8 +269,8 @@ pub struct CliTtsBackend {
     /// unset the `--speed` flag is dropped so the engine renders at its own
     /// default.
     pub speed: Option<f32>,
-    /// Run inference on the GPU. Adds `--device cuda` for our own wrappers and
-    /// puts the NVIDIA wheel DLL directories on the child's PATH.
+    /// Run inference on the GPU. Adds `--device cuda` for our own wrappers.
+    /// The engine's own venv supplies the CUDA runtime; nothing is added to PATH.
     pub cuda: bool,
     daemon_enabled: bool,
 }
@@ -1159,6 +1159,29 @@ mod tests {
     }
 
     #[test]
+    fn tontaube_cuda_args_reach_one_shot_and_daemon() {
+        let mut backend = CliTtsBackend::new(
+            "uv".into(),
+            vec![
+                "{engine_dir}/tontaube-flash/scripts/copyspeech-tontaube-flash.py".into(),
+                "--text-file".into(),
+                "{input}".into(),
+                "--voice".into(),
+                "{voice}".into(),
+                "--output".into(),
+                "{output}".into(),
+            ],
+        );
+        let cpu = backend.serve_args("Marcus");
+        assert!(!cpu.iter().any(|arg| arg == "--device"));
+        backend.cuda = true;
+        let one_shot = backend.build_args("in.txt", "out.wav", "Marcus", "hi");
+        assert_eq!(&one_shot[one_shot.len() - 2..], &["--device", "cuda"]);
+        let daemon = backend.serve_args("Marcus");
+        assert_eq!(&daemon[daemon.len() - 3..], &["--device", "cuda", "--serve"]);
+    }
+
+    #[test]
     fn test_serve_args_drops_per_utterance_flags() {
         let backend = CliTtsBackend::new(
             "uv".into(),
@@ -1194,6 +1217,10 @@ mod tests {
             ("{engine_dir}/pocket/scripts/copyspeech-pocket.py", Some("pocket")),
             ("{engine_dir}/qwen/scripts/copyspeech-qwen.py", Some("qwen")),
             ("{engine_dir}/tiny-voca/scripts/copyspeech-tiny-voca.py", Some("tiny-voca")),
+            (
+                "{engine_dir}/tontaube-flash/scripts/copyspeech-tontaube-flash.py",
+                Some("tontaube-flash"),
+            ),
         ] {
             let b = CliTtsBackend::new("uv".into(), vec![script.into()]);
             assert_eq!(b.engine_kind(), expected);

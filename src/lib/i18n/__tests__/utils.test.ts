@@ -89,3 +89,26 @@ it("keeps all nine locale catalogs free of orphan keys and resolves required UI 
     }
   }
 });
+
+it("translates the tontaube-flash engine copy in all nine locales and names supported platforms", () => {
+  const catalogs = { en, es, he, ar, de, fr, hi, ru, zh } satisfies Record<string, Catalog>;
+  for (const [code, catalog] of Object.entries(catalogs)) {
+    expect(getKey(catalog, "engine.tontaube-flash.title"), `${code} title`).toBe("Tontaube Flash");
+    expect(
+      getKey(catalog, "engine.tontaube-flash.description").length,
+      `${code} description`
+    ).toBeGreaterThan(0);
+    expect(getKey(catalog, "engine.tontaube-flash.description"), `${code} marcus`).toContain(
+      "Marcus"
+    );
+  }
+  const english = getKey(en, "engine.tontaube-flash.description");
+  expect(english).toContain("Apple Silicon");
+  expect(english).toContain("Windows x64");
+  expect(english).toContain("Linux x64 or arm64");
+  expect(english).toContain("NVIDIA CUDA");
+  expect(english).not.toMatch(/Intel|ARM64 Windows|Windows ARM|CPU only/i);
+  for (const [code, catalog] of Object.entries(catalogs)) {
+    expect(getKey(catalog, "engine.tontaube-flash.description"), `${code} cuda`).toContain("CUDA");
+  }
+});

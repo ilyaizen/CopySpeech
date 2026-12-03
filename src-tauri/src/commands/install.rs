@@ -57,6 +57,7 @@ fn installer_script_for(engine: &str) -> Result<&'static str, String> {
             "pocket" | "pocket-tts" => Ok("install-pocket.ps1"),
             "tiny-voca" => Ok("install-tiny-voca.ps1"),
             "kale" => Ok("install-kale.ps1"),
+            "tontaube-flash" => Ok("install-tontaube-flash.ps1"),
             other => Err(format!("unknown engine installer: {other}")),
         }
     }
@@ -71,6 +72,7 @@ fn installer_script_for(engine: &str) -> Result<&'static str, String> {
             "pocket" | "pocket-tts" => Ok("install-pocket.sh"),
             "tiny-voca" => Ok("install-tiny-voca.sh"),
             "kale" => Ok("install-kale.sh"),
+            "tontaube-flash" => Ok("install-tontaube-flash.sh"),
             other => Err(format!("unknown engine installer: {other}")),
         }
     }
@@ -472,6 +474,7 @@ fn canonical_engine(engine: &str) -> Option<&'static str> {
         "kokoro" | "kokoro-tts" => Some("kokoro"),
         "tiny-voca" => Some("tiny-voca"),
         "kale" => Some("kale"),
+        "tontaube-flash" => Some("tontaube-flash"),
         "edge" | "edge-tts" => Some("edge"),
         "pocket" | "pocket-tts" => Some("pocket"),
         _ => None,
@@ -646,7 +649,7 @@ pub struct EngineStatus {
 }
 
 /// Runtime verdict for the engines page: is the engine installed, and when it
-/// last ran, did ONNX execute on CPU or CUDA?
+/// last ran, did it execute on CPU or CUDA?
 #[derive(Clone, Serialize)]
 pub struct EngineRuntimeStatus {
     installed: bool,
@@ -655,32 +658,71 @@ pub struct EngineRuntimeStatus {
     provider: Option<String>,
 }
 
-/// Parse the ONNX execution provider from a daemon `providers: [...]` log line.
+/// Which wrapper family wrote a `providers:` line.
+///
+/// The daemon forwards wrapper stderr as `[local-daemon] <line>` with no engine
+/// name, so a line can only be attributed by the provider names it carries.
+/// Tontaube writes its own names (`TontaubeCPU` / `TontaubeCUDA`), so its lines
+/// are attributable. The ONNX wrappers (kokoro, kitten, piper, tiny-voca, kale)
+/// all print the same `*ExecutionProvider` names, so they cannot be told apart
+/// from each other; they share one family.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ProviderFamily {
+    Onnx,
+    Tontaube,
+}
+
+/// Provider family whose log lines `engine` can honestly read, or `None` when
+/// the engine writes no attributable `providers:` line.
+fn provider_family(engine: &str) -> Option<ProviderFamily> {
+    match engine {
+        "kokoro" | "kitten" => Some(ProviderFamily::Onnx),
+        "tontaube-flash" => Some(ProviderFamily::Tontaube),
+        _ => None,
+    }
+}
+
+/// Parse the provider verdict of `family` from a daemon log line.
+///
+/// Only the wrapper's own `providers: [...]` line counts. ONNX also prints
+/// `Available providers: [...]` warnings through the same prefix; those list
+/// every installed provider and would fake a CUDA verdict.
 /// E.g. `providers: ['CPUExecutionProvider']` -> "cpu";
-/// `providers: ['CUDAExecutionProvider', 'CPUExecutionProvider']` -> "cuda".
-fn provider_verdict(line: &str) -> Option<String> {
-    let lower = line.to_lowercase();
-    if lower.contains("cudaexecutionprovider") {
+/// `providers: ['CUDAExecutionProvider', 'CPUExecutionProvider']` -> "cuda";
+/// `providers: ['TontaubeCUDA']` -> "cuda" (Tontaube family only).
+fn provider_verdict(line: &str, family: ProviderFamily) -> Option<String> {
+    let (_, text) = line.split_once("[local-daemon] ")?;
+    let list = text.trim().strip_prefix("providers: [")?.to_lowercase();
+    let (cuda, cpu) = match family {
+        ProviderFamily::Onnx => ("cudaexecutionprovider", "cpuexecutionprovider"),
+        ProviderFamily::Tontaube => ("tontaubecuda", "tontaubecpu"),
+    };
+    if list.contains(cuda) {
         Some("cuda".into())
-    } else if lower.contains("cpuexecutionprovider") {
+    } else if list.contains(cpu) {
         Some("cpu".into())
     } else {
         None
     }
 }
 
-/// Scan `path` (newest-first across the rotated app logs: rCURRENT then
-/// timestamped .log.gz siblings would need gunzip — current logs suffice,
-/// a provider verdict older than the current file is stale anyway) for the
-/// LAST `providers:` line, returning its CPU/CUDA verdict.
-fn latest_provider_from_logs(dir: &std::path::Path) -> Option<String> {
-    let current = dir.join("app_rCURRENT.log");
-    let content = std::fs::read_to_string(&current).ok()?;
+/// Newest `family` verdict in `content` (the app log text). Lines from other
+/// families are skipped, so a Tontaube run never changes an ONNX verdict and
+/// the reverse.
+fn latest_provider_in(content: &str, family: ProviderFamily) -> Option<String> {
     content
         .lines()
-        .filter(|l| l.contains("providers:") && l.contains("[local-daemon]"))
-        .filter_map(provider_verdict)
+        .filter_map(|l| provider_verdict(l, family))
         .next_back()
+}
+
+/// Read the current app log (rotated `.log.gz` siblings would need gunzip —
+/// the current file suffices, a provider verdict older than it is stale
+/// anyway) and return the newest CPU/CUDA verdict for `family`.
+fn latest_provider_from_logs(dir: &std::path::Path, family: ProviderFamily) -> Option<String> {
+    let current = dir.join("app_rCURRENT.log");
+    let content = std::fs::read_to_string(&current).ok()?;
+    latest_provider_in(&content, family)
 }
 
 /// Engines-page runtime status for one local engine. Cheap: one
@@ -690,14 +732,13 @@ pub fn engine_runtime_status(engine: String) -> Result<EngineRuntimeStatus, Stri
     let name = canonical_engine(&engine).ok_or_else(|| format!("unknown engine: {engine}"))?;
 
     let installed = engine_status(engine.clone())?.installed;
-    // ONNX engines report their provider via the daemon stderr `providers:`
-    // line. Torch-based engines (qwen, pocket) have no such line — the
-    // verdict stays None there (CUDA proof for them is the allocator log).
-    let provider = if installed && matches!(name, "kokoro" | "kitten") {
-        latest_provider_from_logs(&crate::logging::logs_dir())
-    } else {
-        None
-    };
+    // ONNX engines and Tontaube report their provider via the daemon stderr
+    // `providers:` line. Torch-based engines (qwen, pocket) have no such
+    // line — the verdict stays None there (CUDA proof for them is the
+    // allocator log).
+    let provider = provider_family(name)
+        .filter(|_| installed)
+        .and_then(|family| latest_provider_from_logs(&crate::logging::logs_dir(), family));
 
     Ok(EngineRuntimeStatus {
         installed,
@@ -718,9 +759,11 @@ pub fn engine_status(engine: String) -> Result<EngineStatus, String> {
         "uv" => find_uv().is_some(),
         // uv projects: the installer writes the manifest last, so its presence
         // means the package install and wrapper copy both succeeded.
-        "kitten" | "qwen" | "piper" | "pocket" | "tiny-voca" | "kale" => engine_dir(name)
-            .map(|d| d.join("manifest.json").exists() && d.join("pyproject.toml").exists())
-            .unwrap_or(false),
+        "kitten" | "qwen" | "piper" | "pocket" | "tiny-voca" | "kale" | "tontaube-flash" => {
+            engine_dir(name)
+                .map(|d| d.join("manifest.json").exists() && d.join("pyproject.toml").exists())
+                .unwrap_or(false)
+        }
         // Kokoro refuses to synthesize without these two model files, which the
         // installer prepares separately from the package. The old audio-only
         // ONNX does not satisfy the native-caption wrapper's requirements.
@@ -747,7 +790,10 @@ pub fn engine_status(engine: String) -> Result<EngineStatus, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{installer_args, spawn_child, supervise, RunLimits};
+    use super::{
+        installer_args, latest_provider_in, provider_family, provider_verdict, spawn_child,
+        supervise, ProviderFamily, RunLimits,
+    };
     use regex::Regex;
     use std::path::Path;
     use std::process::Command;
@@ -877,6 +923,87 @@ mod tests {
         assert!(elapsed < Duration::from_secs(15), "took {elapsed:?}");
     }
 
+    fn log(line: &str) -> String {
+        format!("2026-11-28 12:00:00 INFO  [local-daemon] {line}")
+    }
+
+    #[test]
+    fn onnx_verdict_reads_cuda_before_cpu() {
+        let onnx = ProviderFamily::Onnx;
+        let cpu = log("providers: ['CPUExecutionProvider']");
+        let cuda = log("providers: ['CUDAExecutionProvider', 'CPUExecutionProvider']");
+        assert_eq!(provider_verdict(&cpu, onnx).as_deref(), Some("cpu"));
+        assert_eq!(provider_verdict(&cuda, onnx).as_deref(), Some("cuda"));
+    }
+
+    #[test]
+    fn tontaube_verdict_reads_its_own_provider_names() {
+        let t = ProviderFamily::Tontaube;
+        let cpu = log("providers: ['TontaubeCPU']");
+        let cuda = log("providers: ['TontaubeCUDA']");
+        assert_eq!(provider_verdict(&cpu, t).as_deref(), Some("cpu"));
+        assert_eq!(provider_verdict(&cuda, t).as_deref(), Some("cuda"));
+    }
+
+    /// Each family ignores the other's names, so one engine's run cannot set
+    /// another engine's verdict.
+    #[test]
+    fn a_family_ignores_the_other_familys_lines() {
+        let onnx_cuda = log("providers: ['CUDAExecutionProvider', 'CPUExecutionProvider']");
+        let tontaube_cuda = log("providers: ['TontaubeCUDA']");
+        assert_eq!(provider_verdict(&tontaube_cuda, ProviderFamily::Onnx), None);
+        assert_eq!(provider_verdict(&onnx_cuda, ProviderFamily::Tontaube), None);
+    }
+
+    /// ONNX warnings list every installed provider; they are not a verdict.
+    #[test]
+    fn non_wrapper_provider_text_is_not_a_verdict() {
+        let warning = log("UserWarning: Specified provider 'CUDAExecutionProvider' is not in available provider names. Available providers: ['CPUExecutionProvider']");
+        let available =
+            log("Available providers: ['CUDAExecutionProvider', 'CPUExecutionProvider']");
+        let other_source = "2026-11-28 INFO [LocalDaemon] providers: ['CUDAExecutionProvider']";
+        for line in [warning.as_str(), available.as_str(), other_source] {
+            assert_eq!(provider_verdict(line, ProviderFamily::Onnx), None, "{line}");
+        }
+    }
+
+    /// Mixed-engine log: the newest line of the asked family wins, even when
+    /// the other family logged later.
+    #[test]
+    fn the_newest_line_is_scoped_to_its_family() {
+        let content = [
+            log("providers: ['CPUExecutionProvider']"),
+            log("providers: ['TontaubeCUDA']"),
+            log("providers: ['CUDAExecutionProvider', 'CPUExecutionProvider']"),
+            log("providers: ['TontaubeCPU']"),
+        ]
+        .join("\n");
+
+        let onnx = latest_provider_in(&content, ProviderFamily::Onnx);
+        let tontaube = latest_provider_in(&content, ProviderFamily::Tontaube);
+        assert_eq!(onnx.as_deref(), Some("cuda"));
+        assert_eq!(tontaube.as_deref(), Some("cpu"));
+
+        let only_tontaube = log("providers: ['TontaubeCUDA']");
+        assert_eq!(
+            latest_provider_in(&only_tontaube, ProviderFamily::Onnx),
+            None
+        );
+        assert_eq!(latest_provider_in("", ProviderFamily::Tontaube), None);
+    }
+
+    #[test]
+    fn only_attributable_engines_have_a_provider_family() {
+        assert_eq!(provider_family("kokoro"), Some(ProviderFamily::Onnx));
+        assert_eq!(provider_family("kitten"), Some(ProviderFamily::Onnx));
+        assert_eq!(
+            provider_family("tontaube-flash"),
+            Some(ProviderFamily::Tontaube)
+        );
+        assert_eq!(provider_family("qwen"), None);
+        assert_eq!(provider_family("piper"), None);
+    }
+
     /// The bash installers take long flags with space-separated voice ids;
     /// the PowerShell installers take one comma-joined `-Voices` string.
     #[test]
@@ -918,6 +1045,7 @@ mod tests {
             ("pocket", "install-pocket.ps1"),
             ("tiny-voca", "install-tiny-voca.ps1"),
             ("kale", "install-kale.ps1"),
+            ("tontaube-flash", "install-tontaube-flash.ps1"),
         ];
 
         for (engine, script) in scripts {

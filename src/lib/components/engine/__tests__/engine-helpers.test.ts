@@ -37,6 +37,12 @@ describe("profile-validation", () => {
     expect(isValidProfile({ ...baseValidProfile(), post_process: { enabled: false } })).toBe(true);
   });
 
+  it("accepts the tontaube-flash engine id on import", () => {
+    expect(
+      isValidProfile({ ...baseValidProfile(), engine: "tontaube-flash", voice: "Marcus" })
+    ).toBe(true);
+  });
+
   it("rejects non-object roots, missing core fields, and unknown engine or effect ids", () => {
     for (const root of [null, undefined, "string", 123, []]) {
       expect(isValidProfile(root)).toBe(false);

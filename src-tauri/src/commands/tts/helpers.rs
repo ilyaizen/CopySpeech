@@ -184,6 +184,24 @@ pub(crate) fn first_class_local_cli(engine: &TtsEngine) -> Option<(String, Vec<S
                 "{speed}",
             ],
         ),
+        // No `--speed`: Tontaube Flash has no native speed control; the
+        // profile speed is applied by playback time-stretch.
+        TtsEngine::TontaubeFlash => (
+            "uv",
+            vec![
+                "run",
+                "--project",
+                "{engine_dir}/tontaube-flash",
+                "python",
+                "{engine_dir}/tontaube-flash/scripts/copyspeech-tontaube-flash.py",
+                "--text-file",
+                "{input}",
+                "--voice",
+                "{voice}",
+                "--output",
+                "{output}",
+            ],
+        ),
         _ => return None,
     };
     Some((cmd.into(), args.into_iter().map(String::from).collect()))
@@ -202,7 +220,8 @@ pub(crate) fn create_backend(active: &TtsEngine, tts_config: &TtsConfig) -> Box<
         | TtsEngine::Kokoro
         | TtsEngine::Pocket
         | TtsEngine::TinyVoca
-        | TtsEngine::Kale => {
+        | TtsEngine::Kale
+        | TtsEngine::TontaubeFlash => {
             // Command/args are fixed by the installer wrapper contract.
             let (command, args) = first_class_local_cli(active).unwrap();
             Box::new(CliTtsBackend::new(command, args))
@@ -260,7 +279,8 @@ pub(crate) fn create_backend_from_effective(
         | TtsEngine::Kokoro
         | TtsEngine::Pocket
         | TtsEngine::TinyVoca
-        | TtsEngine::Kale => {
+        | TtsEngine::Kale
+        | TtsEngine::TontaubeFlash => {
             // Voice comes from eff.voice (profile-owned); CLI is fixed.
             let (command, args) = first_class_local_cli(&eff.engine).unwrap();
             let mut backend = CliTtsBackend::new(command, args);
@@ -468,7 +488,8 @@ pub(crate) fn voice_for_backend(active: &TtsEngine, tts_config: &TtsConfig) -> S
         | TtsEngine::Piper
         | TtsEngine::Kokoro
         | TtsEngine::Pocket
-        | TtsEngine::Kale => String::new(),
+        | TtsEngine::Kale
+        | TtsEngine::TontaubeFlash => String::new(),
         TtsEngine::TinyVoca => String::new(),
     }
 }
@@ -485,6 +506,7 @@ pub(crate) fn engine_identifier(active: &TtsEngine) -> String {
         TtsEngine::Pocket => "pocket".to_string(),
         TtsEngine::TinyVoca => "tiny-voca".to_string(),
         TtsEngine::Kale => "kale".to_string(),
+        TtsEngine::TontaubeFlash => "tontaube-flash".to_string(),
         TtsEngine::OpenAI => "openai".to_string(),
         TtsEngine::ElevenLabs => "elevenlabs".to_string(),
         TtsEngine::Cartesia => "cartesia".to_string(),
@@ -601,6 +623,8 @@ pub(crate) fn voice_display_name(
         TtsEngine::TinyVoca => voice_id.to_lowercase(),
         // kale voice ids are the public names (Kenzie, Amy, ...).
         TtsEngine::Kale => voice_id.to_lowercase(),
+        // Tontaube Flash ships one voice id, Marcus.
+        TtsEngine::TontaubeFlash => voice_id.to_lowercase(),
         TtsEngine::Http | TtsEngine::Google | TtsEngine::Microsoft => {
             slugify_filename_part(voice_id)
         }
@@ -765,6 +789,7 @@ pub(crate) fn engine_str(active: &TtsEngine) -> &'static str {
         TtsEngine::Pocket => "pocket",
         TtsEngine::TinyVoca => "tiny-voca",
         TtsEngine::Kale => "kale",
+        TtsEngine::TontaubeFlash => "tontaube-flash",
     }
 }
 
@@ -833,6 +858,86 @@ mod tests {
             voice_display_name(&TtsEngine::OpenAI, &tts, "Alloy", None),
             "alloy"
         );
+    }
+
+    #[test]
+    fn tontaube_flash_cli_contract_is_fixed() {
+        let (command, args) = first_class_local_cli(&TtsEngine::TontaubeFlash).unwrap();
+        assert_eq!(command, "uv");
+        assert!(args
+            .iter()
+            .any(|a| a == "{engine_dir}/tontaube-flash/scripts/copyspeech-tontaube-flash.py"));
+        assert!(args.iter().any(|a| a == "{voice}"));
+        // No native speed flag. `--device` is appended by the CLI backend only
+        // when the profile turns CUDA on, so the base template never carries it.
+        assert!(!args.iter().any(|a| a == "--speed" || a == "--device"));
+        assert_eq!(engine_str(&TtsEngine::TontaubeFlash), "tontaube-flash");
+        assert_eq!(
+            engine_identifier(&TtsEngine::TontaubeFlash),
+            "tontaube-flash"
+        );
+        assert_eq!(
+            voice_display_name(
+                &TtsEngine::TontaubeFlash,
+                &TtsConfig::default(),
+                "Marcus",
+                None
+            ),
+            "marcus"
+        );
+    }
+
+    #[test]
+    fn tontaube_flash_cuda_option_is_off_by_default_and_reaches_the_backend() {
+        use crate::config::TontaubeFlashEngineOptions;
+
+        // Absent key deserializes to CPU; an enabled flag round-trips.
+        let default = ProfileEngineOptions::default_for(&TtsEngine::TontaubeFlash);
+        assert!(!default.cuda());
+        let json = serde_json::to_value(&default).unwrap();
+        assert_eq!(json["engine"], "tontaube-flash");
+        assert_eq!(json["cuda"], false);
+        let enabled: ProfileEngineOptions =
+            serde_json::from_value(serde_json::json!({"engine": "tontaube-flash", "cuda": true}))
+                .unwrap();
+        assert_eq!(
+            enabled,
+            ProfileEngineOptions::TontaubeFlash(TontaubeFlashEngineOptions { cuda: true })
+        );
+        assert!(enabled.cuda());
+
+        // The flag survives profile resolution, which feeds
+        // create_backend_from_effective.
+        let mut tts = TtsConfig::default();
+        tts.profiles.push(VoiceProfile {
+            id: "tontaube-prof".into(),
+            name: "Tontaube".into(),
+            description: None,
+            engine: TtsEngine::TontaubeFlash,
+            voice: "Marcus".into(),
+            voice_label: None,
+            speed: 1.0,
+            pitch: 1.0,
+            effects: Default::default(),
+            post_process: Default::default(),
+            text_processing: Default::default(),
+            engine_options: enabled,
+        });
+        let eff = resolve_effective_for_profile(&tts, Some("tontaube-prof")).unwrap();
+        assert!(eff.engine_options.cuda());
+        let _backend = create_backend_from_effective(&eff, &tts);
+
+        // The catalog advertises the toggle as a Boolean defaulting to false.
+        let entry = crate::tts::catalog::list_engines()
+            .into_iter()
+            .find(|e| e.engine == TtsEngine::TontaubeFlash)
+            .unwrap();
+        let option = entry.options.iter().find(|o| o.key == "cuda").unwrap();
+        assert!(matches!(
+            option.kind,
+            crate::tts::catalog::EngineOptionKind::Boolean
+        ));
+        assert_eq!(option.default_value, serde_json::json!(false));
     }
 
     #[test]

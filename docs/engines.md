@@ -28,6 +28,7 @@ pitch + effect as one swappable unit.
 | Pocket TTS         | local  | no             | yes     | no              | `install-pocket.ps1` / `.sh`    | installer smoke test     |
 | tiny-voca          | local  | no             | yes     | yes (estimated) | `install-tiny-voca.ps1` / `.sh` | installer smoke test     |
 | Kale TTS           | local  | no             | yes     | yes (estimated) | `install-kale.ps1` / `.sh`      | installer smoke test     |
+| Tontaube Flash     | local  | no             | yes     | no              | `install-tontaube-flash.ps1` / `.sh` | installer smoke test |
 | Qwen3-TTS          | local  | no             | yes     | yes             | `install-qwen.ps1` / `.sh`      | installer smoke test     |
 | HTTP server        | either | varies         | varies  | no              | — (configure in profile)        | —                        |
 
@@ -82,6 +83,7 @@ Common flags: `-Force` (reinstall), `-SmokeTest` (synthesize one clip),
 | Pocket TTS | `install-pocket.ps1`    | 100M params     | Kyutai Pocket; 14 voices in 6 languages. CPU-first.                                                                                                                                            |
 | tiny-voca  | `install-tiny-voca.ps1` | ~45MB           | English text only; 2 voices (F2, M2); CPU-only ONNX. Captions are estimated.                                                                                                                   |
 | Kale TTS   | `install-kale.ps1`      | ~29MB           | English text only; 10 voices (US + British); 7.5M params, CPU-only int8 ONNX. Captions are estimated. Voices are synthetic designs (Maya-1 policy): never present output as a human recording. |
+| Tontaube Flash | `install-tontaube-flash.ps1` | ~670 MB CPU weights | English only, one voice (Marcus). No word captions. Optional NVIDIA CUDA requires a separate runtime and GPU weights. The Windows CUDA path has been tested; Linux and macOS installs have not. The Windows CUDA runtime (PyTorch cu126) does not support RTX 50 (Blackwell) GPUs. |
 | Qwen3-TTS  | `install-qwen.ps1`      | ~1.2GB          | Multilingual; 9 built-in voices; the selected model downloads on first use.                                                                                                                    |
 
 Edge-TTS has no installer script: CopySpeech runs its pinned client through

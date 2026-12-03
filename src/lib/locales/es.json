@@ -361,6 +361,10 @@
       "title": "Kale TTS",
       "description": "TTS local y gratuita solo en inglés. 7,5 M de parámetros, solo CPU, diez voces de EE. UU. y británicas. Solo lee texto en inglés."
     },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "TTS local y gratuita solo en inglés, con una voz (Marcus) y sin clonación de voz. Se ejecuta en la CPU, con un runtime de GPU NVIDIA CUDA opcional en Windows x64 y Linux x64. Requiere Windows x64, Linux x64 o arm64, o un Mac con Apple Silicon. Solo lee texto en inglés. El runtime de GPU para Windows no admite las GPU RTX 50 (Blackwell)."
+    },
     "cartesia": {
       "title": "Cartesia",
       "description": "TTS natural y de baja latencia con Sonic 3.6. Requiere una clave de API y conexión a internet.",

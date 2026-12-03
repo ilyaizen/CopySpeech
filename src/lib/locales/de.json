@@ -361,6 +361,10 @@
       "title": "Kale TTS",
       "description": "Kostenlose lokale englische TTS. 7,5 Mio. Parameter, nur CPU, zehn US- und britische Stimmen. Liest nur englischen Text."
     },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "Kostenlose lokale englische TTS mit einer Stimme (Marcus), ohne Stimmklonen. Läuft auf der CPU, optional mit NVIDIA-CUDA-GPU-Laufzeit unter Windows x64 und Linux x64. Benötigt Windows x64, Linux x64 oder arm64 oder einen Mac mit Apple Silicon. Liest nur englischen Text. Die Windows-GPU-Laufzeit unterstützt keine RTX-50-GPUs (Blackwell)."
+    },
     "cartesia": {
       "title": "Cartesia",
       "description": "Natürliche TTS mit geringer Latenz auf Basis von Sonic 3.6. Erfordert API-Schlüssel und Internetverbindung.",

@@ -30,8 +30,10 @@ reports (the audio released so far).
     can redraw any spot.
 The engine reads the whole text at once and cuts it into chunks itself.
 
-Captions: none. The engine exposes no word alignment, and an estimate over
-verbalized chunks would be wrong for numbers, dates, and abbreviations.
+Captions: opt-in estimate with --captions. The wrapper maps the verbalized
+spoken words back to original text spans, then estimates times across the
+measured audio duration. Daemon captions arrive only after synthesis finishes;
+they do not provide live word timings. CopySpeech does not enable this flag yet.
 
 Speed: accepted and ignored. The engine has no speaking-rate control.
 
@@ -42,8 +44,11 @@ where listeners could take it for a recording of a person.
 
 import argparse
 import contextlib
+import difflib
 import json
+import math
 import os
+import re
 import sys
 import unicodedata
 import wave
@@ -98,6 +103,105 @@ def has_readable_text(text: str) -> bool:
         char.isdigit() or (char.isalpha() and unicodedata.name(char, "").startswith("LATIN"))
         for char in text
     )
+_WORD_TOKEN = re.compile(r"(?u)\b\w+\b")
+
+
+def utf16_len(text: str) -> int:
+    """Count UTF-16 code units, the offset unit used by CopySpeech captions."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _word_key(word: str) -> str:
+    return "".join(char for char in word.casefold() if char.isalnum())
+
+
+def spoken_caption_units(text: str, spoken: str) -> list[tuple[int, int, int]] | None:
+    """Map spoken phrases to original spans and return their spoken weights.
+
+    Unique unchanged words act as anchors. Text between anchors maps as one
+    phrase, so number/date expansions cannot shift later original-text offsets.
+    An inserted spoken phrase with no source span makes the whole map unsafe.
+    """
+    original = [(m.group(), m.start(), m.end()) for m in _WORD_TOKEN.finditer(text)]
+    said = [(m.group(), m.start(), m.end()) for m in _WORD_TOKEN.finditer(spoken)]
+    if not original or not said:
+        return None
+
+    source_keys = [_word_key(word) for word, _, _ in original]
+    spoken_keys = [_word_key(word) for word, _, _ in said]
+    source_counts = {key: source_keys.count(key) for key in set(source_keys)}
+    spoken_counts = {key: spoken_keys.count(key) for key in set(spoken_keys)}
+    source_unique = [(i, key) for i, key in enumerate(source_keys)
+                     if source_counts[key] == 1 and spoken_counts.get(key) == 1]
+    spoken_unique = [(i, key) for i, key in enumerate(spoken_keys)
+                     if spoken_counts[key] == 1 and source_counts.get(key) == 1]
+    matcher = difflib.SequenceMatcher(
+        a=[key for _, key in source_unique],
+        b=[key for _, key in spoken_unique],
+        autojunk=False,
+    )
+    anchors = [
+        (source_unique[i + offset][0], spoken_unique[j + offset][0])
+        for i, j, size in matcher.get_matching_blocks()
+        for offset in range(size)
+    ]
+
+    units: list[tuple[int, int, int]] = []
+    source_cursor = spoken_cursor = 0
+    for source_index, spoken_index in [*anchors, (len(original), len(said))]:
+        source_gap = original[source_cursor:source_index]
+        spoken_gap = said[spoken_cursor:spoken_index]
+        if spoken_gap:
+            if not source_gap:
+                return None
+            units.append((
+                source_gap[0][1],
+                source_gap[-1][2],
+                sum(len(word) for word, _, _ in spoken_gap),
+            ))
+        if source_index < len(original):
+            word, start, end = original[source_index]
+            spoken_word = said[spoken_index][0]
+            units.append((start, end, len(spoken_word)))
+            source_cursor = source_index + 1
+            spoken_cursor = spoken_index + 1
+    return units or None
+
+
+def estimate_captions(text: str, spoken: str, duration_ms: float) -> dict | None:
+    """Build estimated phrase timings over the exact measured audio duration."""
+    if not duration_ms > 0 or not math.isfinite(duration_ms):
+        return None
+    units = spoken_caption_units(text, spoken)
+    if not units:
+        return None
+
+    total_weight = sum(weight for _, _, weight in units)
+    if total_weight <= 0:
+        return None
+    cursor_ms = 0.0
+    text_units = 0
+    text_cursor = 0
+    words = []
+    for index, (start, end, weight) in enumerate(units):
+        text_units += utf16_len(text[text_cursor:start])
+        text_start = text_units
+        text_units += utf16_len(text[start:end])
+        text_end = text_units
+        text_cursor = end
+        start_ms = cursor_ms
+        cursor_ms = (
+            duration_ms
+            if index == len(units) - 1
+            else cursor_ms + duration_ms * weight / total_weight
+        )
+        words.append({
+            "text_start": text_start,
+            "text_end": text_end,
+            "start_ms": start_ms,
+            "end_ms": cursor_ms,
+        })
+    return {"text": text, "words": words}
 
 
 def pcm16(samples) -> bytes:
@@ -190,8 +294,14 @@ def load_engine(engine_dir: Path, device: str, threads: int | None):
     return engine
 
 
-def stream(engine, text: str, *, realtime: bool = True):
-    """Yield PCM bytes (16-bit LE, 24 kHz, mono). Raises ValueError when nothing could be read.
+def stream(
+    engine,
+    text: str,
+    *,
+    realtime: bool = True,
+    spoken_text: str | None = None,
+):
+    """Yield PCM bytes (16-bit LE, 24 kHz, mono).
 
     realtime=True (the daemon): a player starts at the first release and plays
     in real time, so AppendOnly releases audio as soon as it is final, and the
@@ -215,7 +325,11 @@ def stream(engine, text: str, *, realtime: bool = True):
     if not has_readable_text(text):
         raise ValueError("nothing in the text could be read: Tontaube reads English text only")
     spoken = False
-    for start, audio in engine.stream(text, boundary=out.boundary):
+    if spoken_text is None:
+        chunks = engine.stream(text, boundary=out.boundary)
+    else:
+        chunks = engine.stream(spoken_text, verbalize=False, boundary=out.boundary)
+    for start, audio in chunks:
         ready = out.put(start, audio)
         if len(ready):
             spoken = True
@@ -237,10 +351,11 @@ def write_wav(output: str, pcm: bytes, rate: int, channels: int) -> None:
         wf.writeframes(pcm)
 
 
-def serve(engine, out, stdin) -> int:
+def serve(engine, out, stdin, *, captions_enabled: bool = False) -> int:
     """Daemon mode, protocol v2. The model stays resident; PCM is framed on `out`.
 
-    `out` is the only writer of protocol bytes (see claim_protocol_stdout).
+    With captions enabled, one estimated alignment arrives after all audio. The
+    PCM path stays live; word timing is a completed-utterance estimate only.
     """
 
     def frame(obj) -> None:
@@ -268,7 +383,15 @@ def serve(engine, out, stdin) -> int:
             # The ok header must precede every other frame, so it is emitted
             # with the first audio rather than up front.
             header = False
-            for pcm in stream(engine, json.loads(line)["text"]):
+            pcm_bytes = 0
+            spoken_text = None
+            request_text = json.loads(line)["text"]
+            if captions_enabled:
+                try:
+                    spoken_text = engine.front.verbalize(request_text)
+                except Exception as exc:
+                    print(f"WARNING: caption verbalization failed: {exc}", file=sys.stderr, flush=True)
+            for pcm in stream(engine, request_text, spoken_text=spoken_text):
                 if not header:
                     frame(
                         {
@@ -281,11 +404,15 @@ def serve(engine, out, stdin) -> int:
                     header = True
                 frame({"chunk": len(pcm)})
                 out.write(pcm)
-                # Flush per chunk, after the whole frame: the player must hear
-                # the first chunk while later ones synthesize.
                 out.flush()
+                pcm_bytes += len(pcm)
             if not header:
                 raise RuntimeError("no audio produced")
+            if captions_enabled and spoken_text is not None:
+                duration_ms = pcm_bytes * 1000 / (2 * SAMPLE_RATE)
+                captions = estimate_captions(request_text, spoken_text, duration_ms)
+                if captions is not None:
+                    frame({"captions": captions})
             frame({"end": True})
         except Exception as exc:
             frame({"ok": False, "error": str(exc)})
@@ -307,6 +434,11 @@ def main() -> int:
         "--speed", type=float, default=1.0, help="Accepted for the shared contract; ignored"
     )
     parser.add_argument("--output", help="Output WAV file path (required unless --serve)")
+    parser.add_argument(
+        "--captions",
+        action="store_true",
+        help="Write estimated captions; daemon captions arrive after audio finishes",
+    )
     parser.add_argument(
         "--serve", action="store_true", help="Keep the model in RAM and read JSON requests on stdin"
     )
@@ -358,9 +490,19 @@ def main() -> int:
 
     try:
         if args.serve:
-            return serve(engine, out, sys.stdin)
-        pcm = b"".join(stream(engine, text, realtime=False))
+            return serve(engine, out, sys.stdin, captions_enabled=args.captions)
+        spoken_text = engine.front.verbalize(text) if args.captions else None
+        pcm = b"".join(
+            stream(engine, text, realtime=False, spoken_text=spoken_text)
+        )
         write_wav(args.output, pcm, SAMPLE_RATE, 1)
+        if spoken_text is not None:
+            duration_ms = len(pcm) * 1000 / (2 * SAMPLE_RATE)
+            captions = estimate_captions(text, spoken_text, duration_ms)
+            if captions is not None:
+                Path(args.output + ".captions.json").write_text(
+                    json.dumps(captions), encoding="utf-8"
+                )
         print(f"OK -> {args.output}", file=sys.stderr)
         return 0
     except Exception as exc:

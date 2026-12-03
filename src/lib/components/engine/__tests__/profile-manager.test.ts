@@ -194,6 +194,39 @@ describe("profile-manager defaults and effects", () => {
     expect(config.tts.profiles[0].effects).toEqual({ enabled: true, active_effect: "cyberpunk" });
   });
 
+  it("offers a Tontaube Flash preset with the Marcus voice", async () => {
+    const config = testConfig();
+    config.tts.active_profile_id = "p1";
+    config.tts.profiles = [
+      {
+        id: "p1",
+        name: "Existing Profile",
+        description: null,
+        engine: "kokoro",
+        voice: "af_heart",
+        voice_label: "Heart",
+        speed: 1.0,
+        pitch: 1.0,
+        effects: { enabled: false, active_effect: "none" },
+        post_process: { enabled: false, active_template_id: null },
+        engine_options: {}
+      }
+    ];
+
+    const view = render(ProfileManager, { localConfig: config });
+    await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
+    await fireEvent.click(view.getByRole("menuitem", { name: "Tontaube Flash - Marcus" }));
+
+    expect(config.tts.profiles).toHaveLength(2);
+    expect(config.tts.profiles[1]).toMatchObject({
+      name: "Tontaube Flash - Marcus",
+      engine: "tontaube-flash",
+      voice: "Marcus",
+      voice_label: "Marcus",
+      engine_options: { engine: "tontaube-flash", cuda: false }
+    });
+  });
+
   it("shows none in effect select when profile effects is disabled with preserved effect", async () => {
     const config = testConfig();
     config.general.experimental_enabled = true;

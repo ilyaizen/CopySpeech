@@ -63,7 +63,8 @@ export type TtsEngine =
   | "kokoro"
   | "pocket"
   | "tiny-voca"
-  | "kale";
+  | "kale"
+  | "tontaube-flash";
 
 export interface OpenAIConfig {
   api_key: string;

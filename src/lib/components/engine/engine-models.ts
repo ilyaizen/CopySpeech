@@ -81,6 +81,13 @@ export const ENGINE_MODELS = {
       sourceUrl: hf("KaleComputer/kale-tts-1-nano")
     }
   ],
+  "tontaube-flash": [
+    {
+      id: "TontaubeAI/TontaubeV1.1-Flash",
+      label: "V1.1 Flash",
+      sourceUrl: hf("TontaubeAI/TontaubeV1.1-Flash")
+    }
+  ],
   openai: [
     {
       id: "gpt-4o-mini-tts",

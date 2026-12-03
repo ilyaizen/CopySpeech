@@ -361,6 +361,10 @@
       "title": "Kale TTS",
       "description": "TTS מקומי וחינמי, באנגלית בלבד. 7.5 מיליון פרמטרים, מעבד בלבד, עשרה קולות אמריקאיים ובריטיים. קורא טקסט באנגלית בלבד."
     },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "TTS מקומי וחינמי, באנגלית בלבד, עם קול אחד (Marcus) וללא שכפול קול. פועל על המעבד, עם סביבת הרצה אופציונלית ל-GPU של NVIDIA CUDA ב-Windows x64 וב-Linux x64. דורש Windows x64, Linux x64 או arm64, או Mac עם Apple Silicon. קורא טקסט באנגלית בלבד. סביבת ההרצה ל-GPU ב-Windows אינה תומכת ב-GPU מסדרת RTX 50 (Blackwell)."
+    },
     "cartesia": {
       "title": "Cartesia",
       "description": "TTS טבעי עם השהיה נמוכה, המופעל על ידי Sonic 3.6. דורש מפתח API וחיבור לאינטרנט.",
