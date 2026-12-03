@@ -79,6 +79,8 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 - Give local provider test servers explicit fake credentials; inherited environment keys override config values and can leak in failures.
 - A "called from X" comment is not the call site. Grep the named call site before trusting it.
 - Local engine wrappers speak daemon protocol v2 (`READY 2`) and emit 16-bit signed LE PCM. `pcm-stream.ts` drops any other `bits_per_sample`.
+- Flush the complete PCM frame after every daemon chunk. Buffered stdout can delay audio until synthesis ends.
+- Clear inherited `PYTHONPATH`, `PYTHONUTF8`, and `PYTHONIOENCODING` when probing an isolated engine environment.
 - Gate every streaming branch on `supports_streaming()` AND `runtime_ready()`. The static claim alone sends a cold daemon's one-shot command down the stream branch.
 - Add every new first-class local engine to `DAEMON_ENGINES` in `tts/local_daemon.rs`. `engine_kind()` matches the wrapper filename against it, and prewarm, daemon streaming, `runtime_ready`, and `supports_streaming` hang off it. Without it the engine runs one-shot forever.
 - Adding a `TtsEngine` variant: update `every_engine_has_exactly_one_catalog_entry` in `tts/catalog.rs`. Pin its serde id to the frontend union and presets with `#[serde(rename)]` (plain lowercase turned `TinyVoca` into `tinyvoca`).

@@ -2,6 +2,12 @@
 
 CopySpeech: A lightweight and modern cross-platform AI text-to-speech orchestrator that reads clipboard text aloud when double-copied. Stack: Svelte 5, Tauri 2.
 
+## Current priorities
+
+- Next release: low time-to-first-audio (TTFA) and a small VRAM footprint, so local engines run on low-VRAM GPUs and CPU-only machines.
+- Chatterbox is dropped (2026-10-20): too large, and not coming back. Its WIP lived on `feat/chatterbox`, now deleted. Do not reintroduce it without asking.
+- Judge new engines by TTFA and VRAM footprint before adding them.
+
 ## Rules
 
 - Fix causes, not symptoms.
@@ -17,19 +23,16 @@ CopySpeech: A lightweight and modern cross-platform AI text-to-speech orchestrat
 - Use ASD-STE100 style: write active sentences under 20 words. State one action per sentence. Put conditions before commands.
 - Use common verbs: use, fix, show, change, must, can. Avoid utilize, leverage, delve, robust, seamless, crucial, paradigm, should, would, and may.
 - Lead with facts or results. Skip preambles and recaps. After code edits, list changed paths only, one per line, unless asked otherwise.
-- Use spaced en dashes (' – ') for parenthetical dashes. Never use em dashes in copy text.
+- Use spaced en dashes (' – ') for parenthetical dashes. Never use em dashes.
 
-## Current priorities
+## Next step
 
-- Next release: low time-to-first-audio (TTFA) and a small VRAM footprint, so local engines run on low-VRAM GPUs and CPU-only machines.
-- Chatterbox is dropped (2026-10-20): too large, and not coming back. Its WIP lived on `feat/chatterbox`, now deleted. Do not reintroduce it without asking.
-- Judge new engines by TTFA and VRAM footprint before adding them.
+- End with one concrete next step; user approves. Use shape: `If you want, I can do X next. React with ✅ to run it.` Several viable: list up to 3, one line each, best first.
 
 ## Workflow
 
 - Use `i-have-adhd` skill: next action first, numbered steps, no preamble.
 - During edits, run focused tests relevant to the change; batch related frontend test files in one invocation. Reserve full gates for the final changes before merging.
-- Before merging, run `bun run check && bun run test` (vitest; bare `bun test` fails document-dependent tests) and relevant backend gates. `bun run tauri dev` is already running.
 - Run checks (`git diff --check` included) and commits only after explicit confirmation. Ask before concluding task.
 - Run the checks yourself before merging: all three workflows are `workflow_dispatch`, so PRs and `main` pushes trigger no CI.
 - Run `rustfmt` on touched Rust files only; `cargo fmt --all` marks unrelated CRLF-tracked files modified.
@@ -40,8 +43,9 @@ CopySpeech: A lightweight and modern cross-platform AI text-to-speech orchestrat
 
 Internal docs (untracked): start at `docs_internal/README.md`. Product vocabulary: `docs_internal/GLOSSARY.md`. Product idea: `docs_internal/IDEA.md`. Visual spec: `docs_internal/DESIGN.md`. File tree: `docs_internal/file-structure.txt` (regenerate with `bun run tree`).
 
-## Test placement
+## Test-driven development
 
+- Before merging, run `bun run check && bun run test` (vitest; bare `bun test` fails document-dependent tests) and relevant backend gates. `bun run tauri dev` is already running.
 - Frontend tests live in `__tests__/` beside the folder they test.
 - Keep `src/test-setup.ts` and `src/lib/test-fixtures/` where they are.
 - Run `bun run test` after you move or rename a source file.
@@ -49,9 +53,19 @@ Internal docs (untracked): start at `docs_internal/README.md`. Product vocabular
 - Move a long Rust test module to a sibling `<name>_tests.rs`. Wire it with `#[cfg(test)] #[path = "<name>_tests.rs"] mod tests;`.
 - Run `rustfmt` on the child file only. `rustfmt` follows child modules, so a parent check fails on unrelated files.
 
+## Agent skills
+
+- Issues: GitHub Issues. See `docs_internal/agents/issue-tracker.md`.
+- Triage labels: `docs_internal/agents/triage-labels.md`.
+- Domain docs: single context. See `docs_internal/agents/domain.md`.
+
+### Domain docs
+
+Single-context: `docs_internal/GLOSSARY.md` + `docs/adr/`, created lazily. See `docs_internal/agents/domain.md`.
+
 ## Design and review (EGM)
 
-EGM is installed as the `egm@egm` Claude Code plugin (user scope). Source: https://github.com/google/elephant-goldfish-model.
+EGM is installed as the `egm@egm` Claude Code plugin (user scope). Source: [GitHub repo](https://github.com/google/elephant-goldfish-model).
 
 EGM artifact directory: docs_internal/egm
 
@@ -63,24 +77,6 @@ EGM artifact directory: docs_internal/egm
 - Write drafts and reports to `docs_internal/egm`. Ilya approves before any spec moves to `docs/designs/`.
 - Goldfish reviews need fresh subagents. If the harness cannot spawn them, stop the review and say so.
 - Skip EGM for one-line fixes. Use it for features and architecture changes only.
-
-## Next step
-
-- End with one concrete next step; user approves. Use shape: `If you want, I can do X next. React with ✅ to run it.` Several viable: list up to 3, one line each, best first.
-
-## Agent skills
-
-### Issue tracker
-
-GitHub Issues on `ilyaizen/CopySpeech`, via `gh`. See `docs_internal/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs_internal/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `docs_internal/GLOSSARY.md` + `docs/adr/`, created lazily. See `docs_internal/agents/domain.md`.
 
 ## Failure log
 
