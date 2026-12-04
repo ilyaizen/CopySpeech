@@ -105,6 +105,7 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 - Bump `VOICE_CACHE_SCHEMA` in `commands/tts/voices.rs` whenever `VoiceCatalogEntry` gains a field.
 - Isolate one-shot preview files and process tracking from normal readings. Serialize local model loads, streams, previews, and one-shot tests; retire idle daemons before starting another process.
 - Bound each installer download with `-TimeoutSec`. Make `install-uv.ps1` exit 1 when `uv.exe` is missing after the Astral script. Probe uv in the known folders, then each PATH folder (Scoop and pip installs).
+- Check credential presence without printing `.env` or `%APPDATA%\CopySpeech\config.json` values. Both hold plaintext provider keys. Read only named non-secret fields.
 
 ## Browser companion
 
@@ -222,6 +223,7 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 
 ## Frontend checks
 
+- `.gitattributes` sets `* text=auto eol=lf`. Do not reformat files for line endings.
 - Log only command names in the shared Tauri wrapper; IPC arguments, results, and errors can contain credentials.
 
 - Import test APIs from `vite-plus/test`, not `vitest`.
@@ -233,7 +235,7 @@ Area gotchas from shipped work, one imperative line each. `AGENTS.md` keeps the 
 - svelte-check 4.7.7 rejects `$props<T>()` type arguments. Use `interface Props` and `let x: Props = $props()`.
 - `vp check`'s anti-slop `no-runtime-typeof` rejects a `typeof` branch on a value union. Coerce at the call (`String(value ?? "")`) or parse at the I/O boundary.
 - Stub `Element.prototype.scrollIntoView`, `HTMLMediaElement.prototype.play` and `pause` in component tests.
-- Run the Vite+ CLI as `vp` from PATH (`vp fmt`, `vp check`). `npx vp` installs an unrelated npm package and exits with an error.
+- In a fresh worktree, run `bun install` in `browser-extension/` as well as the root. Without its `@types/chrome`, `vp check` fails with `Cannot find type definition file for 'chrome'`.
 - After `git checkout` of a watched source file, `touch` it. The Vite watcher can miss the write and keep serving the old transform.
 - After moving a test into `__tests__/`, rewrite its `./` and `../` specifiers, `vi.mock` targets, dynamic `import()` paths, and `import.meta.dirname` paths.
 - Bump `vite`, `vitest`, and the `overrides` pins together with `vite-plus`. Mismatched pins fail `svelte-check` on `vitest.config.ts` with "Excessive stack depth".

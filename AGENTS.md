@@ -1,112 +1,56 @@
 # AGENTS.md
 
-CopySpeech: A lightweight and modern cross-platform AI text-to-speech orchestrator that reads clipboard text aloud when double-copied. Stack: Svelte 5, Tauri 2.
-
-## Current priorities
-
-- Next release: low time-to-first-audio (TTFA) and a small VRAM footprint, so local engines run on low-VRAM GPUs and CPU-only machines.
-- Chatterbox is dropped (2026-10-20): too large, and not coming back. Its WIP lived on `feat/chatterbox`, now deleted. Do not reintroduce it without asking.
-- Judge new engines by TTFA and VRAM footprint before adding them.
+CopySpeech: A lightweight and modern cross-platform AI text-to-speech orchestrator that reads clipboard text aloud when double-copied. Stack: Svelte 5, Tauri 2, Bun, Vite+ (`vp`), Rust crate `copyspeech`.
 
 ## Rules
 
 - Fix causes, not symptoms.
-- Fix stale docs, comments, and default-value claims in the same change. Do not ask first. Grep for every mention, including `docs/`, `docs_internal/`, `README.md`, `PRODUCT.md`, and code comments.
-- Delete dead code without asking: unused locale keys, exports, variables, imports, CSS rules, functions, and registry entries. Verify it is unused first (grep the whole repo, including `__tests__/` and `cfg`-gated blocks).
-- Ask only before behavior changes, new features, commits, pushes, or checks. Stale text and dead code are not questions.
+- Fix stale docs, comments, and default-value claims in the same change, without asking. Grep `docs/`, `docs_internal/`, `README.md`, `PRODUCT.md`, and code comments.
+- Delete dead code without asking. Grep the whole repo first, including `__tests__/` and `cfg`-gated blocks.
+- Ask only before behavior changes, new features, commits, pushes, or checks.
 - Report only adjacent problems you cannot fix safely, and say why.
-- Never stub, loosen, or comment out check to get green. Broken and loud beats silent and wrong.
+- Never stub, loosen, or comment out a check to get green. Broken and loud beats silent and wrong.
 - Unsure or blocked: ask. State assumptions, surface tradeoffs, push back on over-engineering.
 
 ## Plain English
 
-- Use ASD-STE100 style: write active sentences under 20 words. State one action per sentence. Put conditions before commands.
-- Use common verbs: use, fix, show, change, must, can. Avoid utilize, leverage, delve, robust, seamless, crucial, paradigm, should, would, and may.
-- Lead with facts or results. Skip preambles and recaps. After code edits, list changed paths only, one per line, unless asked otherwise.
-- Use spaced en dashes (' – ') for parenthetical dashes. Never use em dashes.
+- Use ASD-STE100 style: active sentences under 20 words, one action per sentence, conditions before commands.
+- Prefer common verbs (use, fix, show, change, must, can). Avoid utilize, leverage, delve, robust, seamless, crucial, paradigm, should, would, and may. Lead with facts. Skip preambles and recaps. After code edits, list changed paths only, one per line. Use spaced en dashes (' – '), never em dashes.
 
 ## Next step
 
-- End with one concrete next step; user approves. Use shape: `If you want, I can do X next. React with ✅ to run it.` Several viable: list up to 3, one line each, best first.
+- End with one concrete next step. Shape: `If you want, I can do X next. React with ✅ to run it.` If several options fit, list up to 3, best first.
 
 ## Workflow
 
-- Use `i-have-adhd` skill: next action first, numbered steps, no preamble.
-- During edits, run focused tests relevant to the change; batch related frontend test files in one invocation. Reserve full gates for the final changes before merging.
-- Run checks (`git diff --check` included) and commits only after explicit confirmation. Ask before concluding task.
-- Run the checks yourself before merging: all three workflows are `workflow_dispatch`, so PRs and `main` pushes trigger no CI.
-- Run `rustfmt` on touched Rust files only; `cargo fmt --all` marks unrelated CRLF-tracked files modified.
-- Check credential presence without printing `.env` values or `%APPDATA%\CopySpeech\config.json` fields; both hold plaintext provider keys, so keep secret files out of command output and read only named non-secret fields.
-- Hand-off prompts carry only what next session can't access: decisions made, dead ends, ongoing states, next steps.
-- Leave visual verification to the user; skip image previews.
-- Commits: [Conventional Commits](https://www.conventionalcommits.org/). Branches: squash-merge into `main`, then delete the branch (local and origin) in the same pass.
-
-Internal docs (untracked): start at `docs_internal/README.md`. Product vocabulary: `docs_internal/GLOSSARY.md`. Product idea: `docs_internal/IDEA.md`. Visual spec: `docs_internal/DESIGN.md`. File tree: `docs_internal/file-structure.txt` (regenerate with `bun run tree`).
+- Use the `i-have-adhd` skill (`~/.claude/skills/i-have-adhd`): next action first, numbered steps, no preamble.
+- Run focused tests during edits, batching related frontend test files. Run full gates only on final changes. Run checks and commits only after explicit confirmation. Ask before concluding a task.
+- Use `vp` from PATH; `npx vp` installs an unrelated npm package. Run `rustfmt --check --edition 2021 <file>` on touched Rust files only. Never run `cargo fmt --all`.
+- Features and architecture changes follow EGM: see `docs_internal/agents/egm.md`.
+- Commits: [Conventional Commits](https://www.conventionalcommits.org/). Branches: squash-merge into `main`, then delete the branch locally and on origin.
+- Hand-off prompts carry only what the next session cannot access. Leave visual verification to the user.
+- `docs_internal/` is gitignored. Start at `docs_internal/README.md`.
 
 ## Test-driven development
 
-- Before merging, run `bun run check && bun run test` (vitest; bare `bun test` fails document-dependent tests) and relevant backend gates. `bun run tauri dev` is already running.
-- Frontend tests live in `__tests__/` beside the folder they test.
-- Keep `src/test-setup.ts` and `src/lib/test-fixtures/` where they are.
-- Run `bun run test` after you move or rename a source file.
-- Keep Rust unit tests inside their module.
-- Move a long Rust test module to a sibling `<name>_tests.rs`. Wire it with `#[cfg(test)] #[path = "<name>_tests.rs"] mod tests;`.
-- Run `rustfmt` on the child file only. `rustfmt` follows child modules, so a parent check fails on unrelated files.
+- Before merging, run `bun run check && bun run test` and the relevant backend gates yourself. Bare `bun test` fails. All three workflows are `workflow_dispatch`, so PRs and `main` pushes start no CI.
+- Frontend tests live in `__tests__/` beside their folder. Keep `src/test-setup.ts` and `src/lib/test-fixtures/` in place. Run `bun run test` after a move or rename.
+- Keep Rust unit tests in their module. A long one moves to `<name>_tests.rs`, wired by `#[cfg(test)] #[path = "<name>_tests.rs"] mod tests;`.
 
 ## Agent skills
 
-- Issues: GitHub Issues. See `docs_internal/agents/issue-tracker.md`.
-- Triage labels: `docs_internal/agents/triage-labels.md`.
-- Domain docs: single context. See `docs_internal/agents/domain.md`.
+- Issues: GitHub Issues (`docs_internal/agents/issue-tracker.md`). Triage labels: `docs_internal/agents/triage-labels.md`. Domain docs: single context; read `docs_internal/GLOSSARY.md` and the ADRs in `docs/adr/` that touch your area (`docs_internal/agents/domain.md`).
 
-### Domain docs
+## Current priorities
 
-Single-context: `docs_internal/GLOSSARY.md` + `docs/adr/`, created lazily. See `docs_internal/agents/domain.md`.
-
-## Design and review (EGM)
-
-EGM is installed as the `egm@egm` Claude Code plugin (user scope). Source: [GitHub repo](https://github.com/google/elephant-goldfish-model).
-
-EGM artifact directory: docs_internal/egm
-
-- Use `/egm:egm-brainstorm` to test an idea and write `concepts_brief.md`.
-- Use `/egm:egm-draft` to turn a brief into a design doc, section by section.
-- Use `/egm:egm-review <draft path>` to run the Goldfish review on a draft.
-- Use `/egm:egm-resolve` to work through review findings.
-- Use `/egm:egm-drift-report` to compare design docs with the current code.
-- Write drafts and reports to `docs_internal/egm`. Ilya approves before any spec moves to `docs/designs/`.
-- Goldfish reviews need fresh subagents. If the harness cannot spawn them, stop the review and say so.
-- Skip EGM for one-line fixes. Use it for features and architecture changes only.
+- Next release: low time-to-first-audio (TTFA) and a small VRAM footprint, so local engines run on low-VRAM GPUs and CPU-only machines. Judge new engines by both.
+- Do not reintroduce Chatterbox without asking (dropped 2026-10-20; see `docs_internal/archive/roadmap.md`).
 
 ## Failure log
 
-Every line exists because it went wrong at least once. On mistake, correction, or undocumented discovery about the codebase, add one imperative line describing correct behaviour: here if every session needs it, else under its area in [`FAILURE_LOG.md`](FAILURE_LOG.md). A workflow fix goes in a skill under `.agents/skills/` instead. Include it in the same commit and mention it in the summary. Periodically shorten this section to save tokens.
+Read an area's section in [`FAILURE_LOG.md`](FAILURE_LOG.md) before editing it. Areas: Settings, Playback, Captions, Engines, Browser companion, History & cache, Text pipeline, Landing page, Linux, Release, i18n, Frontend checks, Icons, Experimental gating, DSH plugin, Hermes plugin, Claude Code plugin.
 
-- In a fresh worktree, run `bun install` in `browser-extension/` as well as the root; without its `@types/chrome`, `vp check` fails with `Cannot find type definition file for 'chrome'`.
-- Use three-way `cfg(target_os = ...)` (windows/macos/linux) for platform seams; `cfg(not(windows))` makes macOS compile Linux-only code (wl-clipboard, gtk-layer-shell) that cannot build or run on darwin.
-- Treat a Windows-green `cargo check` as silent about `cfg(not(windows))` code; grep cfg-gated blocks for a trait's methods before deleting an "unused" import.
-- Verify a subsystem is actually wired before extending it — grep `mod` declarations and component mounts; the parity checklist once described a post-processing enum system that was never compiled or mounted.
-- Feature-detect an optional browser or DOM API with a `!== undefined` guard or `try/catch`; `vp check`'s anti-slop `no-runtime-typeof` rejects `typeof` checks.
-- Treat a `cargo test` link failure `LNK1104` on the test exe as another session's test binary still running: wait for that process, do not add a second target dir.
-
-### Area gotchas
-
-Before editing an area, read its section in [`FAILURE_LOG.md`](FAILURE_LOG.md):
-
-- **Settings**: stacked sections, scroll-spy, row tooltips, Experimental-gated sections
-- **Playback**: webview audio, `pcm-stream.ts`, `TimeStretcher`, effects, streaming, HUD events, ducking
-- **Captions**: word timings, caption metadata, `.captions.json`
-- **Engines**: installers, Python wrappers, daemon protocol, CUDA, adding a `TtsEngine`
-- **Browser companion**: native host, extension protocol, page highlights
-- **History & cache**: history UI, replay, speech cache
-- **Text pipeline**: sanitizer (`tts_normalize.rs`), pagination, non-English text
-- **Landing page**: `static/` asset references, version strings in locales
-- **Linux**: HUD window, Wayland
-- **Release**: version bump, GitHub release workflow
-- **i18n**: locale strings, `$_`
-- **Frontend checks**: component tests, mocks, `vp check`
-- **Icons**: tray artwork and build assets
-- **Experimental gating**: feature gates and saved settings
-- **DSH plugin (`copyspeech-dsh`)**: selection surface, keyed-slot shadowing, interaction dispatch
-- **Hermes plugin (`copyspeech-hermes`)**: turn gating, cross-window claims, caption alignment, junction install
-- **Claude Code plugin (`copyspeech-claude`)**: mod validator rules, press budget, desktop Markdown, `/speak` timeouts
+- Use three-way `cfg(target_os = ...)` (windows/macos/linux) for platform seams. `cfg(not(windows))` compiles Linux-only code on macOS. A Windows-green `cargo check` says nothing about `cfg(not(windows))` code, so grep cfg-gated blocks before deleting an "unused" import.
+- Verify a subsystem is wired before extending it. Grep `mod` declarations and component mounts.
+- Treat a `cargo test` link failure `LNK1104` as another session's test binary still running. Wait for that process. Do not add a second target dir.
+- On a mistake or an undocumented codebase fact, add one imperative line under its area in `FAILURE_LOG.md`. A workflow fix goes in a skill under `.agents/skills/`. Include it in the same commit and mention it in the summary. Shorten this section periodically.
