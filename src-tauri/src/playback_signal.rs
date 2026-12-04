@@ -10,6 +10,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
+use tauri::{AppHandle, Listener};
 
 /// Freshness window for a reported caption snapshot. The webview reports every
 /// 25 ms while playback runs, but a hidden or occluded webview throttles its
@@ -179,6 +180,56 @@ pub fn report_playback_caption(caption: serde_json::Value) {
     remember_caption(caption.to_string());
 }
 
+/// The reading id carried by a playback lifecycle event, or `None` for the
+/// batch path. The store sends `{"reading_id": <number|null>}`: `null`, a
+/// missing field, a zero or a malformed payload leaves the speaker owner
+/// alone, so the batch path keeps its per-fragment claim.
+fn playback_event_reading(payload: &str) -> Option<u64> {
+    let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+    value
+        .get("reading_id")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|reading| *reading != 0)
+}
+
+/// Route the webview's playback events to the control-server waiters and the
+/// speaker claim. Register this before `audio_duck::listen`, so each event
+/// reaches these handlers first.
+pub fn listen(app: &AppHandle) {
+    // Unblock control-server /speak --wait callers when any playback
+    // run reaches its terminal state (natural end or user stop). A
+    // streamed reading also releases the speakers here; the finish
+    // carries the reading that ended, so a waiting request matches
+    // its own playback and ignores every other reading's finish. A
+    // batch path payload without a reading id stays unattributed.
+    app.listen("playback-finished", |event| {
+        let reading = playback_event_reading(event.payload());
+        if let Some(reading) = reading {
+            crate::speak_requests::release_audible(reading);
+        }
+        signal_finished_for(reading);
+    });
+    // A queued batch reading can end while the same playback run continues.
+    app.listen("playback-reading-finished", |event| {
+        if let Some(reading) = playback_event_reading(event.payload()) {
+            signal_finished_for(Some(reading));
+        }
+    });
+    app.listen("playback-started", |event| {
+        // The store reports which reading became audible; that reading
+        // now owns the speakers for scoped /stop and /pause, /resume,
+        // /seek. The batch path sends no reading id and keeps its
+        // per-fragment claim.
+        if let Some(reading) = playback_event_reading(event.payload()) {
+            crate::speak_requests::claim_audible(reading);
+        }
+        // Anchor for start-latency measurement: this line's timestamp is
+        // when the webview first became audible, so the gap from the
+        // audio emit line is the webview's decode and effect cost.
+        log::info!("[Playback] webview playback started");
+    });
+}
+
 /// Playback tests share process-global subscribers and finish signals.
 #[cfg(test)]
 static TEST_LOCK: Mutex<()> = Mutex::new(());
@@ -191,6 +242,15 @@ pub(crate) fn playback_wait_test_lock() -> std::sync::MutexGuard<'static, ()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playback_events_carry_a_reading_only_when_one_is_present() {
+        assert_eq!(playback_event_reading(r#"{"reading_id":7}"#), Some(7));
+        assert_eq!(playback_event_reading(r#"{"reading_id":null}"#), None);
+        assert_eq!(playback_event_reading(r#"{"reading_id":0}"#), None);
+        assert_eq!(playback_event_reading("{}"), None);
+        assert_eq!(playback_event_reading("not json"), None);
+    }
 
     #[tokio::test]
     async fn unscoped_wait_observes_only_finishes_after_subscription() {

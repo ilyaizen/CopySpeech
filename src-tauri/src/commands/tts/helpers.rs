@@ -1,9 +1,9 @@
 // Shared helpers used across TTS command sub-modules.
 
 use crate::config::{ProfileEngineOptions, ProfileTextProcessing, TtsConfig, TtsEngine};
+use crate::tray::JobStatus;
 use crate::tts::cli::CliTtsBackend;
 use crate::tts::TtsBackend;
-use crate::JobStatus;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -30,7 +30,7 @@ impl SynthesisGuard {
             let status = app.state::<JobStatus>();
             status.is_synthesizing.store(true, Ordering::Relaxed);
         }
-        crate::update_tray_icon(app);
+        crate::tray::refresh(app);
         if let Err(e) = app.emit("synthesis-state-change", true) {
             log::warn!("Failed to emit synthesis-state-change: {}", e);
         }
@@ -46,7 +46,7 @@ impl Drop for SynthesisGuard {
             let status = self.app_handle.state::<JobStatus>();
             status.is_synthesizing.store(false, Ordering::Relaxed);
         }
-        crate::update_tray_icon(&self.app_handle);
+        crate::tray::refresh(&self.app_handle);
         if let Err(e) = self.app_handle.emit("synthesis-state-change", false) {
             log::warn!("Failed to emit synthesis-state-change: {}", e);
         }

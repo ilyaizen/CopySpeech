@@ -7,7 +7,7 @@
 //! - **Stop before the speak registers** (the caller's process is still
 //!   booting): the id is tombstoned, and the speak returns cancelled without
 //!   synthesizing when it arrives.
-//! - **Stop while queued or synthesizing**: the request's [`crate::AbortScope`]
+//! - **Stop while queued or synthesizing**: the request's [`crate::abort::AbortScope`]
 //!   reads cancelled, so the synthesis is discarded and nothing it produced is
 //!   emitted to the webview.
 //! - **Stop arriving late**: a request that already finished ignores it, so a
@@ -52,7 +52,7 @@ struct Entry {
     /// events carry. `None` until the reading's [`AbortScope`] begins, so a
     /// stop that arrives earlier owns nothing.
     ///
-    /// [`AbortScope`]: crate::AbortScope
+    /// [`AbortScope`]: crate::abort::AbortScope
     reading: Option<u64>,
     /// The cancel also stopped playback this request owned; the webview's
     /// `playback-finished` for that stop is still in flight.
@@ -149,7 +149,7 @@ impl Registry {
     /// carries its id, so a later scoped stop can name it and drop its held
     /// audio.
     ///
-    /// [`AbortScope`]: crate::AbortScope
+    /// [`AbortScope`]: crate::abort::AbortScope
     pub fn attach_reading(&mut self, seq: u64, reading: u64) {
         if reading == 0 {
             return;

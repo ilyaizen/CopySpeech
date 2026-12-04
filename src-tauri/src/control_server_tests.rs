@@ -416,7 +416,7 @@ async fn stop_during_synthesis_settles_cancelled_without_waiting() {
             assert_ne!(seq, NO_REQUEST);
             started_tx.send(()).expect("signal start");
             release_rx.await.expect("released");
-            assert!(crate::AbortScope::begin_for_request(seq).aborted());
+            assert!(crate::abort::AbortScope::begin_for_request(seq).aborted());
             Ok(())
         },
         never_finishes,
@@ -566,7 +566,7 @@ async fn a_foreign_finish_does_not_satisfy_the_requests_wait() {
         true,
         &lock,
         |seq| async move {
-            crate::AbortScope::begin_reading_for_request(seq);
+            crate::abort::AbortScope::begin_reading_for_request(seq);
             tokio::time::sleep(Duration::from_millis(50)).await;
             Ok(())
         },
@@ -611,7 +611,7 @@ async fn late_stop_spares_the_next_request() {
         |seq| {
             spoken.fetch_add(1, Ordering::SeqCst);
             async move {
-                assert!(!crate::AbortScope::begin_for_request(seq).aborted());
+                assert!(!crate::abort::AbortScope::begin_for_request(seq).aborted());
                 Ok(())
             }
         },

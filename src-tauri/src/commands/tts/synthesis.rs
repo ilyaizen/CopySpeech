@@ -1,6 +1,7 @@
 // TTS synthesis commands — speak_now, speak_queued, speak_history_entry.
 
-use crate::audio::{self, AudioPlayer};
+use crate::abort::AbortScope;
+use crate::audio;
 use crate::browser_bridge::{self, SpeakTrigger, TriggerSource};
 use crate::config::{self, AppConfig, EffectId};
 use crate::fragment_queue::FragmentQueue;
@@ -11,7 +12,6 @@ use crate::telemetry;
 use crate::tts::captions::{read_sidecar, write_sidecar, CaptionAlignment, SpeechAudio};
 use crate::tts::stream::{pcm_to_wav, AudioFormatMeta, ChunkItem, ChunkStream};
 use crate::tts::TtsBackend;
-use crate::AbortScope;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -1160,7 +1160,6 @@ fn replay_saved_audio(
 pub async fn speak_now(
     app: AppHandle,
     config: State<'_, Mutex<AppConfig>>,
-    _player: State<'_, Mutex<AudioPlayer>>,
     history: State<'_, Mutex<HistoryLog>>,
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
     text: Option<String>,
@@ -1172,7 +1171,6 @@ pub async fn speak_now(
     let result = speak_now_internal(
         app.clone(),
         config,
-        _player,
         history,
         telemetry_state,
         text,
@@ -1190,6 +1188,27 @@ pub async fn speak_now(
     result
 }
 
+/// Speak the clipboard for a tray or hotkey press. `trigger` is the hotkey's
+/// browser-companion source, and `None` for the tray.
+pub fn speak_clipboard(app: &AppHandle, trigger: Option<TriggerSource>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let result = speak_now(
+            app.clone(),
+            app.state(),
+            app.state(),
+            app.state(),
+            None,
+            None,
+            trigger,
+        )
+        .await;
+        if let Err(error) = result {
+            log::error!("Failed to speak clipboard: {error}");
+        }
+    });
+}
+
 /// `speak_now` on behalf of a control-server request: `request` is the
 /// sequence `speak_requests::register` handed out for its `request_id`. A
 /// scoped stop for that id ends this reading — before it starts, during
@@ -1197,7 +1216,6 @@ pub async fn speak_now(
 pub async fn speak_now_for_request(
     app: AppHandle,
     config: State<'_, Mutex<AppConfig>>,
-    player: State<'_, Mutex<AudioPlayer>>,
     history: State<'_, Mutex<HistoryLog>>,
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
     text: String,
@@ -1208,7 +1226,6 @@ pub async fn speak_now_for_request(
     speak_now_internal(
         app,
         config,
-        player,
         history,
         telemetry_state,
         Some(text),
@@ -1228,7 +1245,6 @@ pub async fn speak_now_for_request(
 pub async fn regenerate_now(
     app: AppHandle,
     config: State<'_, Mutex<AppConfig>>,
-    player: State<'_, Mutex<AudioPlayer>>,
     history: State<'_, Mutex<HistoryLog>>,
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
     text: String,
@@ -1236,7 +1252,6 @@ pub async fn regenerate_now(
     speak_now_internal(
         app,
         config,
-        player,
         history,
         telemetry_state,
         Some(text),
@@ -1254,7 +1269,6 @@ pub async fn regenerate_now(
 pub async fn speak_now_with_profile(
     app: AppHandle,
     config: State<'_, Mutex<AppConfig>>,
-    player: State<'_, Mutex<AudioPlayer>>,
     history: State<'_, Mutex<HistoryLog>>,
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
     text: Option<String>,
@@ -1263,7 +1277,6 @@ pub async fn speak_now_with_profile(
     speak_now_internal(
         app,
         config,
-        player,
         history,
         telemetry_state,
         text,
@@ -1299,9 +1312,7 @@ mod queue_wait_tests {
     #[tokio::test]
     async fn control_reading_keeps_the_generation_from_before_scope_creation() {
         let lock = tokio::sync::Mutex::new(());
-        let prior = crate::ABORT_GENERATION
-            .load(std::sync::atomic::Ordering::Relaxed)
-            .wrapping_sub(1);
+        let prior = crate::abort::generation().wrapping_sub(1);
         let scope = AbortScope::begin_reading_for_request_at_generation(
             crate::speak_requests::NO_REQUEST,
             prior,
@@ -1360,7 +1371,6 @@ mod queue_wait_tests {
 async fn speak_now_internal(
     app: AppHandle,
     config: State<'_, Mutex<AppConfig>>,
-    _player: State<'_, Mutex<AudioPlayer>>,
     history: State<'_, Mutex<HistoryLog>>,
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
     text: Option<String>,
@@ -2214,7 +2224,6 @@ fn handle_playback_output(
 pub async fn speak_queued(
     app: AppHandle,
     config: State<'_, Mutex<AppConfig>>,
-    _player: State<'_, Mutex<AudioPlayer>>,
     history: State<'_, Mutex<HistoryLog>>,
     queue: State<'_, Mutex<FragmentQueue>>,
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
@@ -2290,7 +2299,7 @@ async fn speak_queued_internal(
     // mode, the default, keeps readings FIFO through the gate instead.
     if on_retrigger == crate::config::RetriggerMode::Interrupt {
         log::info!("[Queue] Interrupt mode: stopping current playback for the new reading");
-        crate::do_abort_synthesis(&app);
+        crate::abort::do_abort_synthesis(&app);
     }
 
     // Aborts issued before this run starts do not reach it. speak_queued takes
@@ -3409,7 +3418,7 @@ mod jit_gate_tests {
     async fn a_flush_request_ends_the_jit_wait_at_once() {
         let started = Instant::now();
         let submitted = wait_for_jit_window(
-            crate::AbortScope::begin(),
+            crate::abort::AbortScope::begin(),
             super::super::jit::JitTarget {
                 fragment_index: 0,
                 duration_ms: 60_000,
@@ -3433,7 +3442,7 @@ mod jit_gate_tests {
     async fn a_seek_fill_ends_the_jit_wait_at_once() {
         let started = Instant::now();
         let submitted = wait_for_jit_window(
-            crate::AbortScope::begin(),
+            crate::abort::AbortScope::begin(),
             super::super::jit::JitTarget {
                 fragment_index: 0,
                 duration_ms: 60_000,

@@ -15,6 +15,7 @@
 
 use crate::config::{HudPosition, HudPresetPosition};
 use gtk_layer_shell::LayerShell;
+use tauri::{App, Manager};
 
 /// Layer-shell margins are logical (pre-scale) pixels; our config margin and
 /// compute_hud_position both work in physical pixels, so divide by the
@@ -98,4 +99,36 @@ pub fn apply_anchors(
     gtk_win.set_layer_shell_margin(Edge::Bottom, margin_logical(v_margin, scale));
 
     Ok(())
+}
+
+/// Configure the HUD as a layer surface before its first map. On Wayland a
+/// toplevel cannot position itself (the compositor owns xdg_toplevel placement,
+/// the (0,0)-clamp bug), so layer-shell anchors replace coordinates entirely.
+/// `position_hud_window` re-applies anchors on every show, so Settings-side
+/// position changes take effect without a restart.
+pub fn configure_at_startup(app: &App) {
+    if let Some(hud_gtk) = app
+        .get_webview_window("hud")
+        .and_then(|w| w.gtk_window().ok())
+    {
+        let (hud_pos, margin_px, scale) = {
+            let state = app.state::<std::sync::Mutex<crate::config::AppConfig>>();
+            let cfg = state.lock().unwrap();
+            let scale = app
+                .primary_monitor()
+                .ok()
+                .flatten()
+                .map(|m| m.scale_factor())
+                .unwrap_or(1.0);
+            (cfg.hud.position.clone(), 16, scale)
+        };
+        match apply_anchors(&hud_gtk, &hud_pos, margin_px, scale) {
+            Ok(()) => {
+                log::info!("[HUD] Wayland layer surface configured (anchors replace set_position)")
+            }
+            Err(e) => {
+                log::warn!("[HUD] layer-shell init failed: {e} — using set_position fallback")
+            }
+        }
+    }
 }

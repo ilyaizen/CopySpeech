@@ -1,10 +1,52 @@
 //! Tray artwork and window lifecycle. Native icons are decoded once, not per reading.
 
 use crate::config::{AppConfig, CloseBehavior};
+use crate::tray_labels;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::image::Image;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::TrayIconBuilder;
+#[cfg(target_os = "windows")]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State};
+
+/// The Windows AppUserModelID. Must match the `identifier` in tauri.conf.json
+/// so the taskbar can tie a pinned button to this process.
+#[cfg(target_os = "windows")]
+const APP_USER_MODEL_ID: &str = "com.copyspeech.tts";
+
+/// Give the process an explicit AppUserModelID on Windows.
+///
+/// Without this the taskbar has no stable identity to attach a pin to, so a
+/// button pinned to the taskbar loses its icon (and stops grouping with running
+/// instances) once the main window hides to the tray. Tauri does not set this
+/// for you. Must match the identifier in tauri.conf.json.
+#[cfg(target_os = "windows")]
+pub fn set_windows_app_user_model_id() {
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+
+    // Bind the HSTRING to a local so the wide buffer outlives the call, then
+    // pass it as a PCWSTR (the form windows-core 0.58 accepts).
+    let app_id = HSTRING::from(APP_USER_MODEL_ID);
+    // SAFETY: `app_id` is a live HSTRING for the whole call, so the PCWSTR
+    // points at valid, null-terminated UTF-16. The function only reads it.
+    let result = unsafe { SetCurrentProcessExplicitAppUserModelID(PCWSTR(app_id.as_ptr())) };
+    match result {
+        Ok(()) => log::info!("[App] AppUserModelID set to {APP_USER_MODEL_ID}"),
+        Err(e) => log::warn!("[App] Failed to set AppUserModelID: {e}"),
+    }
+}
+
+/// No-op on non-Windows platforms (kept call-site unconditional).
+#[cfg(not(target_os = "windows"))]
+pub fn set_windows_app_user_model_id() {}
+
+/// Whether a synthesis is in flight. The tray icon reads it.
+pub struct JobStatus {
+    pub is_synthesizing: AtomicBool,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum IconState {
@@ -157,7 +199,7 @@ pub fn refresh(app: &AppHandle) {
         let mut inner = state.inner.lock().unwrap();
         let listening = handle.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
         let synthesizing = handle
-            .state::<crate::JobStatus>()
+            .state::<JobStatus>()
             .is_synthesizing
             .load(Ordering::Relaxed);
         let icon = icon_state(synthesizing, inner.playing, inner.paused, listening);
@@ -193,6 +235,157 @@ pub fn set_tray_playback_state(
         inner.paused = paused;
     }
     refresh(&app);
+}
+
+/// Store the listening flag, then sync the tray icon and the listening label.
+pub fn set_listening(app: &AppHandle, enabled: bool) {
+    app.state::<Arc<AtomicBool>>()
+        .store(enabled, Ordering::Relaxed);
+    refresh(app);
+    if let Err(error) = crate::tray_labels::apply(app) {
+        log::warn!("[Tray] Could not update listening label: {error}");
+    }
+    log::info!("set_listening: {}", enabled);
+}
+
+/// Build the tray icon and its menu. Returns whether the tray can host the app,
+/// so a failed or hidden tray opens the main window at launch instead.
+pub fn build(app: &AppHandle, show_tray_icon: bool) -> tauri::Result<bool> {
+    app.manage(TrayState::new()?);
+    let version = app.package_info().version.to_string();
+    let version_item = MenuItem::with_id(
+        app,
+        "version",
+        format!("CopySpeech v{version}"),
+        false,
+        None::<&str>,
+    )?;
+    let sep1 = PredefinedMenuItem::separator(app)?;
+    // Labels follow the saved locale; `tray_labels::apply` re-applies them on change.
+    let labels = {
+        let cfg = app.state::<Mutex<AppConfig>>();
+        let locale = cfg.lock().unwrap().general.locale.clone();
+        tray_labels::labels_for(&locale)
+    };
+    let listening = app.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
+    let open_item = MenuItem::with_id(app, "open", &labels.open, true, None::<&str>)?;
+    let stop_item = MenuItem::with_id(app, "stop", &labels.stop, false, None::<&str>)?;
+    let toggle_item = MenuItem::with_id(
+        app,
+        "toggle",
+        if listening {
+            &labels.listening
+        } else {
+            &labels.paused
+        },
+        true,
+        None::<&str>,
+    )?;
+    let speak_item = MenuItem::with_id(app, "speak", labels.speak_clipboard, true, None::<&str>)?;
+    let sep2 = PredefinedMenuItem::separator(app)?;
+    let settings_item = MenuItem::with_id(app, "settings", labels.settings, true, Some("Ctrl+,"))?;
+    let sep3 = PredefinedMenuItem::separator(app)?;
+    let quit_item = MenuItem::with_id(app, "quit", labels.quit, true, Some("Ctrl+Q"))?;
+    app.manage(tray_labels::TrayItems {
+        open: open_item.clone(),
+        stop: stop_item.clone(),
+        toggle: toggle_item.clone(),
+        speak: speak_item.clone(),
+        settings: settings_item.clone(),
+        quit: quit_item.clone(),
+    });
+
+    let menu = Menu::with_items(
+        app,
+        &[
+            &version_item,
+            &sep1,
+            &open_item,
+            &toggle_item,
+            &speak_item,
+            &stop_item,
+            &sep2,
+            &settings_item,
+            &sep3,
+            &quit_item,
+        ],
+    )?;
+
+    let tray_result = TrayIconBuilder::with_id("main")
+        .menu(&menu)
+        .tooltip("CopySpeech")
+        .icon(initial_icon(app))
+        .icon_as_template(false)
+        .show_menu_on_left_click(!cfg!(target_os = "windows"))
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => show_main_window(app),
+            "stop" => crate::abort::do_abort_synthesis(app),
+            "toggle" => {
+                let listening = app.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
+                set_listening(app, !listening);
+            }
+            "speak" => {
+                log::info!("Tray: speak clipboard");
+                crate::commands::speak_clipboard(app, None);
+            }
+            "settings" => show_settings(app),
+            "quit" => {
+                crate::tts::local_daemon::shutdown();
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|icon, event| {
+            // Opening the window must never interrupt a reading.
+            #[cfg(target_os = "windows")]
+            if matches!(
+                event,
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } | TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                }
+            ) {
+                show_main_window(icon.app_handle());
+            }
+            #[cfg(not(target_os = "windows"))]
+            let _ = (icon, event);
+        })
+        .build(app);
+
+    // A failed or disabled tray must not strand a hidden app.
+    Ok(match tray_result {
+        Ok(icon) => match icon.set_visible(show_tray_icon) {
+            Ok(()) => show_tray_icon,
+            Err(error) => {
+                log::warn!("[Tray] Could not apply visibility: {error}");
+                false
+            }
+        },
+        Err(error) => {
+            log::warn!("[Tray] Creation failed; opening main window: {error}");
+            false
+        }
+    })
+}
+
+/// Hide to the tray on close, and redraw the icon when the theme changes.
+pub fn attach_window_events(app: &AppHandle) {
+    let Some(main_window) = app.get_webview_window("main") else {
+        return;
+    };
+    let handle = app.clone();
+    main_window.on_window_event(move |event| match event {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
+            api.prevent_close();
+            close_main_window(&handle);
+        }
+        tauri::WindowEvent::ThemeChanged(_) => refresh(&handle),
+        _ => {}
+    });
 }
 
 pub fn show_main_window(app: &AppHandle) {

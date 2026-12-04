@@ -18,7 +18,7 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 thread_local! {
     static PREVIEW_REQUEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static READING_SCOPE: std::cell::Cell<Option<crate::AbortScope>> = const { std::cell::Cell::new(None) };
+    static READING_SCOPE: std::cell::Cell<Option<crate::abort::AbortScope>> = const { std::cell::Cell::new(None) };
 }
 
 pub(crate) fn with_preview_request<T>(f: impl FnOnce() -> T) -> T {
@@ -35,12 +35,12 @@ pub(crate) fn with_preview_request<T>(f: impl FnOnce() -> T) -> T {
     })
 }
 
-pub(crate) fn with_reading_scope<T>(scope: crate::AbortScope, f: impl FnOnce() -> T) -> T {
+pub(crate) fn with_reading_scope<T>(scope: crate::abort::AbortScope, f: impl FnOnce() -> T) -> T {
     READING_SCOPE.with(|current| {
         let previous = current.replace(Some(scope));
         struct Reset<'a>(
-            &'a std::cell::Cell<Option<crate::AbortScope>>,
-            Option<crate::AbortScope>,
+            &'a std::cell::Cell<Option<crate::abort::AbortScope>>,
+            Option<crate::abort::AbortScope>,
         );
         impl Drop for Reset<'_> {
             fn drop(&mut self) {
@@ -81,8 +81,36 @@ fn track_process_in(slot: &std::sync::atomic::AtomicU32, pid: u32) -> Option<Act
     Some(ActiveProcess { slot, pid })
 }
 
+/// PID of the active CLI TTS process (0 if none).
+static ACTIVE_CLI_PID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 pub(super) fn track_process(pid: u32) -> Option<ActiveProcess<'static>> {
-    track_process_in(&crate::ACTIVE_CLI_PID, pid)
+    track_process_in(&ACTIVE_CLI_PID, pid)
+}
+
+/// Kill the active CLI TTS process, if one runs. The slot clears before the
+/// kill, so a process that registers during the kill keeps its slot.
+pub(crate) fn kill_active_process() {
+    let pid = ACTIVE_CLI_PID.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if pid != 0 {
+        kill_process_tree(pid);
+    }
+}
+
+/// Kill a process tree by PID (used for aborting CLI TTS synthesis).
+#[cfg(windows)]
+fn kill_process_tree(pid: u32) {
+    log::info!("[Abort] Killing process tree for PID {}", pid);
+    let _ = Command::new("taskkill")
+        .args(["/F", "/T", "/PID", &pid.to_string()])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+}
+
+#[cfg(not(windows))]
+fn kill_process_tree(pid: u32) {
+    log::info!("[Abort] Killing process {}", pid);
+    let _ = Command::new("kill").args(["-9", &pid.to_string()]).output();
 }
 
 struct SynthesisFiles(std::path::PathBuf);
@@ -1025,7 +1053,7 @@ mod tests {
             _ => panic!("request id must be available"),
         };
         let _ticket = crate::speak_requests::Ticket::new(sequence);
-        let scope = crate::AbortScope::begin_for_request(sequence);
+        let scope = crate::abort::AbortScope::begin_for_request(sequence);
         let cancelled_script = reading_script.clone();
         let (cancelled_tx, cancelled_rx) = std::sync::mpsc::channel();
         let cancelled = std::thread::spawn(move || {
@@ -1123,7 +1151,8 @@ mod tests {
             vec!["/tmp/input.txt", "/tmp/out.wav", "--voice", "af_heart"]
         );
 
-        let legacy = CliTtsBackend::new("test-tts".into(), vec!["{text}".into(), "{output}".into()]);
+        let legacy =
+            CliTtsBackend::new("test-tts".into(), vec!["{text}".into(), "{output}".into()]);
         assert_eq!(
             legacy.build_args("/tmp/input.txt", "/tmp/out.wav", "af_heart", "hello"),
             vec!["/tmp/input.txt", "/tmp/out.wav"]
@@ -1150,7 +1179,10 @@ mod tests {
             "uv".into(),
             vec!["--speed".into(), "{speed}".into(), "{input}".into()],
         );
-        assert_eq!(speed.build_args("in.txt", "out.wav", "Rosie", "hi"), vec!["in.txt"]);
+        assert_eq!(
+            speed.build_args("in.txt", "out.wav", "Rosie", "hi"),
+            vec!["in.txt"]
+        );
         speed.speed = Some(1.5);
         assert_eq!(
             speed.build_args("in.txt", "out.wav", "Rosie", "hi"),
@@ -1178,7 +1210,10 @@ mod tests {
         let one_shot = backend.build_args("in.txt", "out.wav", "Marcus", "hi");
         assert_eq!(&one_shot[one_shot.len() - 2..], &["--device", "cuda"]);
         let daemon = backend.serve_args("Marcus");
-        assert_eq!(&daemon[daemon.len() - 3..], &["--device", "cuda", "--serve"]);
+        assert_eq!(
+            &daemon[daemon.len() - 3..],
+            &["--device", "cuda", "--serve"]
+        );
     }
 
     #[test]
@@ -1213,10 +1248,19 @@ mod tests {
     #[test]
     fn daemon_eligibility_and_streaming_claims() {
         for (script, expected) in [
-            ("{engine_dir}/piper/scripts/copyspeech-piper.py", Some("piper")),
-            ("{engine_dir}/pocket/scripts/copyspeech-pocket.py", Some("pocket")),
+            (
+                "{engine_dir}/piper/scripts/copyspeech-piper.py",
+                Some("piper"),
+            ),
+            (
+                "{engine_dir}/pocket/scripts/copyspeech-pocket.py",
+                Some("pocket"),
+            ),
             ("{engine_dir}/qwen/scripts/copyspeech-qwen.py", Some("qwen")),
-            ("{engine_dir}/tiny-voca/scripts/copyspeech-tiny-voca.py", Some("tiny-voca")),
+            (
+                "{engine_dir}/tiny-voca/scripts/copyspeech-tiny-voca.py",
+                Some("tiny-voca"),
+            ),
             (
                 "{engine_dir}/tontaube-flash/scripts/copyspeech-tontaube-flash.py",
                 Some("tontaube-flash"),

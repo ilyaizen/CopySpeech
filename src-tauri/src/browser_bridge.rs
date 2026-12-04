@@ -1008,7 +1008,7 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                     // cleared its queue, and each late fragment restarts the
                     // audio the stop just silenced. do_abort_synthesis includes
                     // the playback-stop emit.
-                    crate::do_abort_synthesis(&app);
+                    crate::abort::do_abort_synthesis(&app);
                     // The playback store also reports the cancelled status via
                     // browser_reading_finished; cancel eagerly here so the
                     // session ends even if the webview is unresponsive.
@@ -1109,7 +1109,6 @@ fn start_browser_reading(
     let text_clone = session.spoken_text.clone();
     tauri::async_runtime::spawn(async move {
         let config: State<Mutex<crate::config::AppConfig>> = app_clone.state();
-        let player: State<Mutex<crate::audio::AudioPlayer>> = app_clone.state();
         let history: State<Mutex<crate::history::HistoryLog>> = app_clone.state();
         let queue: State<Mutex<crate::fragment_queue::FragmentQueue>> = app_clone.state();
         let telemetry_state: State<Mutex<crate::telemetry::TelemetryLog>> = app_clone.state();
@@ -1117,7 +1116,6 @@ fn start_browser_reading(
         let result = crate::commands::speak_queued(
             app_clone.clone(),
             config,
-            player,
             history,
             queue,
             telemetry_state,

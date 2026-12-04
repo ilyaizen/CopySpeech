@@ -23,7 +23,7 @@ pub fn abort_synthesis(app: tauri::AppHandle) -> Result<(), String> {
     if crate::logging::is_debug_mode() {
         log::debug!("[IPC] abort_synthesis called");
     }
-    crate::do_abort_synthesis(&app);
+    crate::abort::do_abort_synthesis(&app);
     Ok(())
 }
 

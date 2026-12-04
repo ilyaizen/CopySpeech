@@ -361,8 +361,6 @@ pub struct AudioPlayer {
     tx: Sender<AudioCommand>,
     is_playing: Arc<AtomicBool>,
     is_paused: Arc<AtomicBool>,
-    #[allow(dead_code)]
-    playback_finished: Arc<AtomicBool>,
     currently_playing_entry_id: Arc<std::sync::Mutex<Option<String>>>,
 }
 
@@ -375,11 +373,9 @@ impl AudioPlayer {
         let (tx, rx) = channel::<AudioCommand>();
         let is_playing = Arc::new(AtomicBool::new(false));
         let is_paused = Arc::new(AtomicBool::new(false));
-        let playback_finished = Arc::new(AtomicBool::new(false));
         let currently_playing_entry_id = Arc::new(std::sync::Mutex::new(None));
         let is_playing_clone = is_playing.clone();
         let is_paused_clone = is_paused.clone();
-        let playback_finished_clone = playback_finished.clone();
         let currently_playing_entry_id_clone = currently_playing_entry_id.clone();
 
         thread::spawn(move || {
@@ -394,13 +390,13 @@ impl AudioPlayer {
 
                 // Detect state changes for the tray icon
                 if now_playing != prev_playing {
-                    crate::update_tray_icon(&app_handle);
+                    crate::tray::refresh(&app_handle);
                 }
 
                 // Detect playback finish (true -> false transition)
                 if prev_playing && !now_playing {
                     log::info!("Playback finished");
-                    playback_finished_clone.store(true, Ordering::Relaxed);
+                    crate::hud::hide_hud(&app_handle);
                     // Clear currently playing entry ID when playback finishes
                     if let Ok(mut entry_id) = currently_playing_entry_id_clone.lock() {
                         *entry_id = None;
@@ -461,7 +457,6 @@ impl AudioPlayer {
             tx,
             is_playing,
             is_paused,
-            playback_finished,
             currently_playing_entry_id,
         }
     }
@@ -525,13 +520,6 @@ impl AudioPlayer {
             is_playing: self.is_playing.load(Ordering::Relaxed),
             is_paused: self.is_paused.load(Ordering::Relaxed),
         }
-    }
-
-    /// Check and clear the playback finished flag.
-    /// Returns true if playback finished since the last call, false otherwise.
-    #[allow(dead_code)]
-    pub fn take_playback_finished(&self) -> bool {
-        self.playback_finished.swap(false, Ordering::Relaxed)
     }
 
     /// Set the currently playing history entry ID.

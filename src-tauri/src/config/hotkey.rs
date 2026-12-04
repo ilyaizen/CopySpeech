@@ -27,20 +27,8 @@ impl HotkeyConfig {
             return Err("Hotkey shortcut cannot be empty when enabled".to_string());
         }
 
-        let parts: Vec<&str> = self.shortcut.split('+').map(|s| s.trim()).collect();
-
-        if parts.is_empty() {
-            return Err("Invalid hotkey format".to_string());
-        }
-
-        let has_modifier = parts.iter().any(|p| {
-            matches!(
-                p.to_lowercase().as_str(),
-                "ctrl" | "control" | "alt" | "shift" | "super" | "meta" | "win" | "cmd"
-            )
-        });
-
-        if !has_modifier {
+        let shortcut = crate::hotkey::parse_hotkey(&self.shortcut)?;
+        if shortcut.mods.is_empty() {
             return Err(
                 "Hotkey must include at least one modifier (Ctrl, Alt, Shift, or Win)".to_string(),
             );

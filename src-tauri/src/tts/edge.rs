@@ -181,7 +181,7 @@ impl EdgeTtsBackend {
     /// reading interrupts the waits immediately.
     fn request(&self, text: &str, voice: &str) -> Result<super::captions::SpeechAudio, TtsError> {
         self.refused.store(false, Ordering::Relaxed);
-        let scope = crate::AbortScope::begin();
+        let scope = crate::abort::AbortScope::begin();
         let cancelled = || scope.aborted();
         let started = Instant::now();
         // One Edge request at a time, process-wide: overlapping readings would

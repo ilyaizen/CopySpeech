@@ -14,9 +14,10 @@
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use crate::config::{DuckConfig, DUCK_FADE_MS};
+use crate::config::{AppConfig, DuckConfig, DUCK_FADE_MS};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+use tauri::{AppHandle, Listener, Manager};
 
 /// A session we lowered: its volume before (`original`) and the value we set
 /// (`applied`). Restore only when the live volume still equals `applied`.
@@ -348,6 +349,27 @@ mod win {
             }
         }
     }
+}
+
+/// Duck other apps once audio is audible, and restore them when playback
+/// finishes. Ducking waits for the webview's `playback-started`, not for the
+/// synthesis wait. Config is read at each start, so toggling Duck applies live.
+/// Register after `playback_signal::listen`, so each event reaches the speaker
+/// claim and waiters first.
+pub fn listen(app: &AppHandle) {
+    let app_handle = app.clone();
+    app.listen("playback-started", move |_| {
+        let cfg = app_handle.state::<std::sync::Mutex<AppConfig>>();
+        let duck_config = {
+            let cfg = cfg.lock().unwrap();
+            if !cfg.is_duck_effective() {
+                return;
+            }
+            cfg.playback.duck.clone()
+        };
+        duck(&duck_config);
+    });
+    app.listen("playback-finished", |_| restore());
 }
 
 #[cfg(test)]

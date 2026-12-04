@@ -240,7 +240,7 @@ impl Drop for ResourceLease {
     }
 }
 
-pub(crate) fn acquire_resource(scope: Option<crate::AbortScope>) -> Option<ResourceLease> {
+pub(crate) fn acquire_resource(scope: Option<crate::abort::AbortScope>) -> Option<ResourceLease> {
     let (mutex, wake) = &*RESOURCE;
     let mut busy = mutex.lock().unwrap_or_else(|p| p.into_inner());
     loop {
@@ -784,9 +784,17 @@ mod tests {
         let now = Instant::now();
         assert!(idle_expired(Some(now - Duration::from_secs(700)), now, 600));
         assert!(idle_expired(Some(now - Duration::from_secs(600)), now, 600));
-        assert!(!idle_expired(Some(now - Duration::from_secs(599)), now, 600));
+        assert!(!idle_expired(
+            Some(now - Duration::from_secs(599)),
+            now,
+            600
+        ));
         assert!(!idle_expired(Some(now), now, 600));
-        assert!(!idle_expired(Some(now - Duration::from_secs(86_400)), now, 0));
+        assert!(!idle_expired(
+            Some(now - Duration::from_secs(86_400)),
+            now,
+            0
+        ));
         assert!(!idle_expired(None, now, 600));
         assert!(!idle_expired(
             None,

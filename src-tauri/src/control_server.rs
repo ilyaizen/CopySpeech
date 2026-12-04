@@ -169,7 +169,7 @@ fn handle_connection(
         Ok(ControlRequest::Status) => http_response_cors(200, "OK", &status_body()),
         Ok(ControlRequest::Stop(StopRequest { request_id: None })) => {
             // Abort readings that have not reached playback as well.
-            crate::do_abort_synthesis(&app);
+            crate::abort::do_abort_synthesis(&app);
             http_response(200, "OK", r#"{"ok":true}"#)
         }
         Ok(ControlRequest::Stop(StopRequest {
@@ -304,7 +304,7 @@ async fn handle_speak(
         move || {
             if interrupt {
                 log::info!("[Control] Interrupt mode: stopping current playback for the new speak");
-                crate::do_abort_synthesis(&interrupt_app);
+                crate::abort::do_abort_synthesis(&interrupt_app);
             }
             interrupt
         },
@@ -373,7 +373,7 @@ where
 }
 
 fn abort_generation() -> u64 {
-    crate::ABORT_GENERATION.load(std::sync::atomic::Ordering::Relaxed)
+    crate::abort::generation()
 }
 
 async fn run_speak_with_interrupt<I, S, SF, W, WF>(
@@ -820,14 +820,12 @@ async fn speak(
         }
     };
 
-    let player: State<Mutex<AudioPlayer>> = app.state();
     let history: State<Mutex<HistoryLog>> = app.state();
     let telemetry_state: State<Mutex<telemetry::TelemetryLog>> = app.state();
     // Control-server speaks never surface in pages (no browser trigger).
     crate::commands::speak_now_for_request(
         app.clone(),
         config_state,
-        player,
         history,
         telemetry_state,
         text,

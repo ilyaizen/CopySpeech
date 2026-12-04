@@ -54,7 +54,7 @@ pub fn reset_config(
     *cfg = default_config.clone();
     drop(cfg);
     is_listening.store(default_config.trigger.listen_enabled, Ordering::Relaxed);
-    crate::update_tray_icon(&app);
+    crate::tray::refresh(&app);
     if let Err(error) = crate::tray_labels::apply(&app) {
         log::warn!("[Tray] Could not reset labels: {error}");
     }
@@ -219,8 +219,10 @@ pub async fn list_post_process_models(
 /// The last global-hotkey registration failure, if the current hotkey did not
 /// register (taken by another app). `None` when it registered or is disabled.
 #[tauri::command]
-pub fn get_hotkey_error() -> Option<String> {
-    crate::hotkey_error()
+pub fn get_hotkey_error(
+    hotkey_error: tauri::State<'_, crate::hotkey::HotkeyError>,
+) -> Option<String> {
+    hotkey_error.last()
 }
 
 #[tauri::command]
@@ -366,7 +368,7 @@ pub fn set_config(
             );
             cfg.effective_hotkey()
         };
-        if let Err(e) = crate::register_hotkey(&app, &new_hotkey) {
+        if let Err(e) = crate::hotkey::register(&app, &new_hotkey) {
             log::error!("[Config] Failed to re-register hotkey: {}", e);
         }
     }
@@ -401,7 +403,7 @@ pub fn set_config(
     if let Err(e) = crate::tray_labels::apply(&app) {
         log::error!("Failed to update tray labels: {}", e);
     }
-    crate::update_tray_icon(&app);
+    crate::tray::refresh(&app);
 
     // Emit config-changed event so frontend can react
     let _ = app.emit("config-changed", ());
@@ -442,20 +444,11 @@ pub fn config_exists() -> bool {
 // ── General app state commands ──────────────────────────────────────────────
 
 #[tauri::command]
-pub fn set_listening(
-    app: AppHandle,
-    is_listening: State<'_, Arc<AtomicBool>>,
-    enabled: bool,
-) -> Result<(), String> {
+pub fn set_listening(app: AppHandle, enabled: bool) -> Result<(), String> {
     if crate::logging::is_debug_mode() {
         log::debug!("[IPC] set_listening called (enabled: {})", enabled);
     }
-    is_listening.store(enabled, Ordering::Relaxed);
-    crate::update_tray_icon(&app);
-    if let Err(error) = crate::tray_labels::apply(&app) {
-        log::warn!("[Tray] Could not update listening label: {error}");
-    }
-    log::info!("set_listening: {}", enabled);
+    crate::tray::set_listening(&app, enabled);
     Ok(())
 }
 

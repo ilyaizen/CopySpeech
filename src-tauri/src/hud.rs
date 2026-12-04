@@ -232,6 +232,64 @@ pub fn position_hud_window(app: &AppHandle, hud_window: &WebviewWindow, config: 
     }
 }
 
+/// Park the HUD at startup, click-through and off-screen, before the first show.
+/// Not on macOS: the HUD is still experimental there, so it is not parked.
+#[cfg(not(target_os = "macos"))]
+pub fn park_at_startup(app: &AppHandle) {
+    // The window is created hidden (tauri.conf.json `visible: false`) because
+    // WebView2 paints its default white surface at the OS-chosen position for a
+    // frame before Tauri applies ours — a visible flash. Park first, then show.
+    // From here on it stays shown; show_* reposition it on-screen.
+    if let Some(hud_window) = app.get_webview_window("hud") {
+        #[cfg(target_os = "windows")]
+        {
+            let _ = hud_window.set_ignore_cursor_events(true);
+            move_hud_offscreen(&hud_window);
+            let _ = hud_window.show();
+        }
+        // Linux (tao/GTK): set_ignore_cursor_events on a never-realized
+        // hidden window queues a CursorIgnoreEvents request whose
+        // `window().unwrap()` panics the event loop (tao
+        // event_loop.rs:457) once it dequeues before the GdkWindow
+        // exists. So: show() once to realize the GdkWindow, THEN defer
+        // set_ignore_cursor_events 150ms, THEN hide() again. On Wayland
+        // we do NOT park by position: set_position is clamped to the
+        // workspace (the HUD would sit visible clamped at (0,0) — the
+        // "stuck centered" bug). show_* re-shows it on demand.
+        // Windows (WebView2) is unaffected; keep the old order there.
+        #[cfg(target_os = "linux")]
+        {
+            let _ = hud_window.show();
+            let app_handle = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(150));
+                if let Some(hud) = app_handle.get_webview_window("hud") {
+                    let _ = hud.set_ignore_cursor_events(true);
+                    let _ = hud.hide();
+                }
+            });
+        }
+    }
+}
+
+/// Hide the native HUD when the webview emits `hud:stop`. Linux only: Windows
+/// parks the HUD by position, and macOS has no HUD (experimental).
+/// Linux: playback happens in the webview (WebKitGTK <audio>), so the Rust
+/// AudioPlayer never reports a playing->idle transition here. The frontend
+/// emits a global "hud:stop" when the queue drains or audio ends. Wayland
+/// cannot park by position, so hide() is the park.
+#[cfg(target_os = "linux")]
+pub fn listen_for_stop(app: &AppHandle) {
+    use tauri::Listener;
+    let app_handle = app.clone();
+    app.listen("hud:stop", move |_| {
+        log::info!("[HUD] hud:stop received, hiding window");
+        if let Some(hud) = app_handle.get_webview_window("hud") {
+            let _ = hud.hide();
+        }
+    });
+}
+
 // ponytail: HUD stays visible always; "hidden" = parked off-screen. Avoids the WebView2
 // transparent-window hidden→visible repaint bug; show_* repositions on-screen.
 //

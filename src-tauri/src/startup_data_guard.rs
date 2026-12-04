@@ -58,6 +58,30 @@ pub fn check_startup_data() -> Result<(), StartupDataError> {
     check_startup_data_at(&config::config_path(), &history::history_path())
 }
 
+/// Run the startup check. On failure, show the error in a dialog and exit.
+pub fn exit_on_failure() {
+    if let Err(error) = check_startup_data() {
+        log::error!("{error}");
+        eprintln!("{error}");
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        let _ = rfd::MessageDialog::new()
+            .set_title("CopySpeech could not start")
+            .set_description(error.to_string())
+            .set_level(rfd::MessageLevel::Error)
+            .show();
+        #[cfg(target_os = "windows")]
+        {
+            use windows::core::HSTRING;
+            use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+            let message = HSTRING::from(error.to_string());
+            let title = HSTRING::from("CopySpeech");
+            // SAFETY: both strings remain alive and null-terminated for the call.
+            unsafe { MessageBoxW(None, &message, &title, MB_OK | MB_ICONERROR) };
+        }
+        std::process::exit(1);
+    }
+}
+
 /// Check both files at injected paths. Config is checked first.
 /// Returns the first failure. Missing files pass.
 pub fn check_startup_data_at(

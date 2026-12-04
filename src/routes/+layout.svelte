@@ -212,12 +212,12 @@
       </header>
     </div>
     <main>
-      <MotionWrapper disableMotion class="h-full min-h-0 flex-1 flex flex-col">
+      <MotionWrapper disableMotion class="flex h-full min-h-0 flex-1 flex-col">
         {@render children()}
       </MotionWrapper>
     </main>
   </div>
-  {:else if isHud}
+{:else if isHud}
   {@render children()}
 {:else if isHudWindow}
   <!-- HUD window is navigating to /hud — render nothing during transition -->
