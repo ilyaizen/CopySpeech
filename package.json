@@ -1,0 +1,89 @@
+{
+  "name": "CopySpeech",
+  "version": "0.3.3",
+  "description": "AI text-to-speech orchestrator for Windows, macOS, and Linux",
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "dev:landing": "COPYSPEECH_WEB=1 vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "preview:landing": "COPYSPEECH_WEB=1 vp build && vp preview",
+    "format": "vp fmt .",
+    "format:check": "vp fmt --check .",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && vp check",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "test:ui": "vp test --ui",
+    "tauri": "tauri",
+    "bump": "node ./scripts/version-bumper.mjs patch",
+    "bump:minor": "node ./scripts/version-bumper.mjs minor",
+    "bump:major": "node ./scripts/version-bumper.mjs major",
+    "fix": "powershell -ExecutionPolicy Bypass -File ./scripts/fix-ports.ps1",
+    "tree": "node ./scripts/tree.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/lato": "^5.3.0",
+    "@lucide/svelte": "^1.87.0",
+    "@soundtouchjs/core": "^2.1.1",
+    "@tauri-apps/api": "~2.12.5",
+    "@tauri-apps/plugin-dialog": "~2.8.4",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "clsx": "^2.1.1",
+    "lenis": "1.3.30",
+    "mode-watcher": "^1.1.0",
+    "svelte-i18n": "^4.0.1",
+    "svelte-sonner": "^1.2.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwind-variants": "^4.1.0",
+    "tw-animate-css": "^1.4.0"
+  },
+  "devDependencies": {
+    "@internationalized/date": "^3.12.4",
+    "@oxlint/plugins": "1.96.0",
+    "@playwright/test": "^1.65.2",
+    "@rollup/rollup-linux-x64-gnu": "^4.70.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "~2.12.6",
+    "@testing-library/svelte": "^5.4.2",
+    "@types/bun": "1.4.5",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "@vitest/ui": "5.1.2",
+    "bits-ui": "^2.23.0",
+    "jsdom": "^31.0.1",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vaul-svelte": "^1.0.0-next.7",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0",
+    "vitest": "5.1.2"
+  },
+  "trustedDependencies": [
+    "es5-ext",
+    "esbuild"
+  ],
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "version": "1.4.2",
+      "onFail": "warn"
+    }
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vitest": "5.1.2"
+  }
+}

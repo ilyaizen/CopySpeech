@@ -1,0 +1,77 @@
+[package]
+name = "copyspeech"
+version = "0.3.3"
+edition = "2021"
+description = "CopySpeech - AI text-to-speech orchestrator"
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-global-shortcut = "2"
+rfd = { version = "0.17.2", default-features = false, features = ["gtk3"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rodio = "0.19"
+tokio = { version = "1", features = ["process", "fs", "sync", "time"] }
+dirs = "5"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+log = "0.4"
+flexi_logger = { version = "0.29", features = ["compress"] }
+reqwest = { version = "0.12", features = ["blocking", "json"] }
+base64 = "0.22"
+regex = "1"
+lazy_static = "1"
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+glib = "0.18"
+gtk-layer-shell = { version = "0.8.2", features = ["v0_6"] }
+# Wayland clipboard (wlr-data-control protocol): read/write plus the change
+# listener the double-copy trigger polls.
+wl-clipboard-rs = "0.9"
+
+[dev-dependencies]
+# Features are additive with the main tokio dependency; these enable #[tokio::test].
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[target.'cfg(windows)'.dependencies]
+image = { version = "0.25", default-features = false }
+winreg = "0.52"
+windows = { version = "0.58", features = [
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Console",
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Pipes",
+    "Win32_System_IO",
+    "Win32_Security",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# NSPasteboard access for the mac clipboard transport (read/write + changeCount).
+# objc2-foundation is already in the tree via Tauri; pinning the same majors
+# keeps this at zero extra compile cost.
+objc2-app-kit = { version = "0.3", features = ["NSPasteboard"] }
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

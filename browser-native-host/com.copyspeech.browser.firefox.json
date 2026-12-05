@@ -1,0 +1,7 @@
+{
+  "name": "com.copyspeech.browser",
+  "description": "CopySpeech browser companion native host (Firefox)",
+  "path": "D:\\Projects\\CopySpeech\\browser-native-host\\target\\debug\\copyspeech-browser-host.exe",
+  "type": "stdio",
+  "allowed_extensions": ["copyspeech-companion@ilyaizen.github.io"]
+}

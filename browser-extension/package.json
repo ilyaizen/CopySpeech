@@ -1,0 +1,19 @@
+{
+  "name": "copyspeech-browser-companion",
+  "private": true,
+  "version": "0.3.3",
+  "type": "module",
+  "scripts": {
+    "build": "bun build.mjs chrome",
+    "build:firefox": "bun build.mjs firefox",
+    "check": "tsc --noEmit",
+    "test": "bun test tests/anchor.test.ts tests/protocol.test.ts tests/worker.test.ts tests/glide.test.ts",
+    "test:browser": "bun run build && playwright test --config playwright.config.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.7"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0"
+  }
+}

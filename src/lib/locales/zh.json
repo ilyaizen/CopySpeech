@@ -1,0 +1,900 @@
+{
+  "app": {
+    "title": "CopySpeech",
+    "logoAlt": "CopySpeech 徽标"
+  },
+  "nav": {
+    "play": "播放",
+    "engine": "引擎",
+    "settings": "设置"
+  },
+  "header": {
+    "play": "播放",
+    "voices": "配置文件",
+    "engines": "引擎",
+    "history": "历史记录",
+    "settings": "设置",
+    "tagline": "为剪贴板打造的 AI 文字转语音",
+    "navAria": "主导航"
+  },
+  "common": {
+    "loading": "加载中...",
+    "save": "保存",
+    "cancel": "取消",
+    "reset": "恢复默认",
+    "test": "测试",
+    "close": "关闭",
+    "back": "返回",
+    "next": "下一步",
+    "done": "完成",
+    "yes": "是",
+    "no": "否",
+    "ok": "确定",
+    "error": "错误",
+    "success": "成功",
+    "warning": "警告",
+    "info": "信息",
+    "delete": "删除",
+    "duplicate": "复制",
+    "export": "导出",
+    "import": "导入",
+    "name": "名称",
+    "engine": "引擎",
+    "voice": "语音",
+    "speed": "速度",
+    "pitch": "音调",
+    "effect": "效果",
+    "effects": "效果",
+    "hotkey": "快捷键",
+    "volume": "音量",
+    "toggleTheme": "切换主题",
+    "tryAgain": "重试",
+    "moreInfo": "更多信息"
+  },
+  "settings": {
+    "title": "设置",
+    "tabs": {
+      "general": "常规",
+      "history": "历史记录",
+      "effects": "效果",
+      "advanced": "高级",
+      "misc": "其他",
+      "playback": "播放",
+      "postProcess": "后处理"
+    },
+    "sections": {
+      "general": "常规",
+      "startup": "启动",
+      "appearance": "外观",
+      "playback": "播放",
+      "hud": "HUD 浮层",
+      "history": "历史记录",
+      "triggers": "朗读触发",
+      "hotkeys": "快捷键",
+      "pagination": "文本准备",
+      "sanitization": "文本清理",
+      "postProcess": "LLM 后处理",
+      "effects": "效果",
+      "appInfo": "应用信息",
+      "importExport": "导入 / 导出",
+      "audioDelivery": "音频传输"
+    },
+    "categories": {
+      "general": "常规",
+      "playback": "播放",
+      "triggers": "触发",
+      "pagination": "分段",
+      "sanitization": "文本清理",
+      "history": "历史记录",
+      "hud": "HUD 浮层",
+      "about": "关于"
+    },
+    "descriptions": {
+      "general": "启动行为与窗口控制",
+      "playback": "音量与音频导出设置",
+      "triggers": "复制检测与文本限制",
+      "pagination": "将长文本拆分为片段，逐段进行 TTS 播放",
+      "sanitization": "文本清理与规范化",
+      "history": "生成历史与存储",
+      "hud": "波形显示与位置",
+      "about": "版本信息与致谢"
+    },
+    "actions": {
+      "save": "保存更改",
+      "cancel": "取消",
+      "reset": "恢复默认",
+      "test": "测试",
+      "tryAgain": "重试"
+    },
+    "general": {
+      "showTrayIcon": "显示托盘图标",
+      "showTrayIconTooltip": "在系统托盘中显示 CopySpeech。隐藏图标后，应用会正常打开，关闭窗口将退出应用。",
+      "language": "语言",
+      "languageDescription": "选择界面语言",
+      "systemLanguage": "系统",
+      "launchOnLogin": "登录时启动",
+      "startMinimized": "启动时最小化到托盘",
+      "showNotifications": "显示通知",
+      "closeBehavior": "关闭按钮行为",
+      "appearance": "外观",
+      "debugMode": "调试模式",
+      "updateChecks": "自动检查更新",
+      "autoSave": "自动保存更改",
+      "autoSaveDescription": "在“设置”“引擎”“语音”页面上，最后一次修改 800 毫秒后自动保存——不显示保存/取消栏",
+      "launchOnLoginTooltip": "登录时启动 CopySpeech",
+      "startMinimizedLabel": "启动到托盘",
+      "startMinimizedTooltip": "启用托盘图标时，启动后隐藏窗口。首次设置始终正常打开。",
+      "minimizeToTray": "关闭到托盘",
+      "minimizeToTrayTooltip": "关闭窗口后让 CopySpeech 继续在托盘中运行。关闭此选项后，关闭窗口将退出应用。",
+      "experimental": "实验性功能",
+      "experimentalDescription": "关闭此项将暂停历史记录、后处理和效果，但会保留其设置和已保存的朗读记录。历史记录占用磁盘空间；后处理可能会增加网络使用和延迟。重新开启将恢复保存的选择。",
+      "profileEffects": "效果在“语音”中按语音配置文件进行配置。"
+    },
+    "playback": {
+      "title": "播放设置",
+      "onRetrigger": "新朗读开始时",
+      "onRetriggerDescription": "正在朗读时再次触发 TTS 的处理方式",
+      "volume": "音量",
+      "volumeDescription": "音频播放音量（0-100%）",
+      "streaming": "流式音频",
+      "streamingDescription": "音频到达支持的云端引擎和已就绪的本地引擎时即刻开始播放。关闭时，播放将在合成完成后开始。",
+      "duck": "朗读时压低其他应用",
+      "duckDescription": "CopySpeech 朗读时降低其他应用的音量，结束后恢复。目前仅支持 Windows。",
+      "duckLevel": "朗读时其他应用的音量",
+      "duckLevelDescription": "其他应用降至的音量，按其自身音量的百分比计算",
+      "captionAnimation": "动画显示字幕",
+      "captionAnimationDescription": "朗读时让高亮块在词语之间平滑滑动。关闭后，高亮直接跳到每个词语。",
+      "playbackSpeed": "语速",
+      "playbackSpeedDescription": "播放速度（0.5x - 2x）",
+      "pitch": "音调",
+      "pitchDescription": "音调偏移（0.5x - 2x）",
+      "stopAndRestart": "中断当前朗读",
+      "queueAfterCurrent": "排在当前之后"
+    },
+    "triggers": {
+      "title": "触发设置",
+      "listen": "监听双击复制",
+      "listenDescription": "监视剪贴板中的双击复制事件",
+      "doubleCopyWindow": "双击复制检测窗口（毫秒）",
+      "doubleCopyWindowDescription": "在此时间内再次复制即触发 TTS（100-5000 毫秒）",
+      "maxTextLength": "最大文本长度",
+      "maxTextLengthDescription": "朗读的最大字符数（超出部分将被截断并给出警告）"
+    },
+    "pagination": {
+      "title": "分段设置",
+      "enabled": "分段",
+      "description": "将长文本拆分为片段，逐段进行 TTS 播放",
+      "fragmentSize": "片段大小（字符）",
+      "fragmentSizeDescription": "每个文本片段的最大字符数（100-10000）"
+    },
+    "hud": {
+      "enabledDescription": "播放时显示波形浮层",
+      "overlay": "HUD 浮层",
+      "position": "位置",
+      "positionDescription": "HUD 悬浮窗在屏幕上的显示位置。",
+      "testHud": "测试 HUD 显示",
+      "topLeft": "左上",
+      "topCenter": "顶部居中",
+      "topRight": "右上",
+      "bottomLeft": "左下",
+      "bottomCenter": "底部居中",
+      "bottomRight": "右下"
+    },
+    "history": {
+      "title": "历史记录设置",
+      "enabled": "历史记录",
+      "enabledDescription": "保存支持搜索的朗读记录以供稍后重播。关闭时小型语音缓存仍会生效；已有的历史记录将保留。",
+      "storageMode": "存储模式",
+      "persistent": "永久",
+      "temporary": "临时",
+      "generationsFolder": "生成文件夹",
+      "generationsFolderDescription": "保存 TTS 生成内容的目录。留空则使用默认位置。",
+      "generationsFolderPlaceholder": "默认：Documents/CopySpeech",
+      "autoDeleteTitle": "自动删除生成内容",
+      "autoDeleteKeepLatest": "保留最新",
+      "autoDeleteNever": "从不",
+      "autoDeleteAfterDays": "超过",
+      "days": "天",
+      "manualCleanupTitle": "手动清理",
+      "manualCleanupDescription": "立即清理，删除旧条目和孤立文件",
+      "runCleanup": "立即清理",
+      "cleanupDialog": {
+        "title": "清理历史记录？",
+        "description": "将按当前的自动删除规则执行",
+        "orphanedFiles": "删除历史记录中未引用的孤立音频文件",
+        "cannotUndo": "此操作无法撤销。",
+        "cancel": "取消",
+        "confirm": "开始清理"
+      },
+      "cleanupOrphaned": "清理孤立文件"
+    },
+    "sanitization": {
+      "title": "文本清理设置",
+      "enabled": "文本清理",
+      "enabledDescription": "在 TTS 之前去除剪贴板文本中不需要的格式",
+      "markdown": "去除 Markdown 语法",
+      "markdownDescription": "去除所有 Markdown 格式（标题、粗体、斜体、代码块、链接、列表、引用）",
+      "stripCodeBlocks": "代码块",
+      "stripCodeBlocksDescription": "去除围栏代码块（三个反引号）",
+      "stripInlineCode": "行内代码",
+      "stripInlineCodeDescription": "去除单反引号行内代码——默认关闭，以保留技术文本中的 `术语`",
+      "stripHeaders": "标题",
+      "stripHeadersDescription": "去除 # Markdown 标题，保留文字内容",
+      "stripLinks": "链接",
+      "stripLinksDescription": "去除 Markdown 链接语法，保留链接文字",
+      "stripBoldItalic": "粗体和斜体",
+      "stripBoldItalicDescription": "去除 **粗体** 和 *斜体* 标记 — 默认关闭，以便引擎将其作为重音朗读",
+      "syntaxOptions": "语法选项",
+      "stripLists": "列表",
+      "stripListsDescription": "去除项目符号和编号列表标记",
+      "stripBlockquotes": "引用",
+      "stripBlockquotesDescription": "去除 > 引用前缀",
+      "ttsNormalization": "展开视觉简写",
+      "ttsNormalizationDescription": "将网址、斜杠、缩写、公制单位和符号转换为便于朗读的文本"
+    },
+    "postProcess": {
+      "title": "LLM 后处理",
+      "description": "使用兼容 OpenAI 的 LLM 服务商改写复制的文本，使朗读更简洁、更易听。",
+      "enabled": "文本后处理",
+      "enabledDescription": "在 TTS 之前，将清理后的文本交给当前服务商的聊天模型处理。失败时回退为原文。",
+      "minChars": "最小长度",
+      "minCharsTooltip": "仅处理不少于此字符数的文本；较短的文本按原文朗读。0 表示全部处理。",
+      "requireRequestFlag": "仅在请求时",
+      "requireRequestFlagTooltip": "仅当调用方明确要求时才处理（控制服务器的 post_process 字段或 CLI --post_process）。关闭时：所有符合条件的文本都会处理。",
+      "apiKey": "API 密钥",
+      "apiKeyPlaceholder": "gsk_...",
+      "apiKeyHelp": "在 console.groq.com 创建密钥",
+      "testKey": "测试",
+      "provider": "服务商",
+      "providerTooltip": "任何兼容 OpenAI 的端点均可使用。用 + 按钮添加你自己的服务商。",
+      "name": "名称",
+      "nameTooltip": "此服务商的显示名称。",
+      "baseUrl": "基础 URL",
+      "baseUrlTooltip": "兼容 OpenAI 的 API 根地址，例如 https://api.groq.com/openai/v1",
+      "addProvider": "添加服务商",
+      "refreshModels": "获取模型列表",
+      "modelsEmpty": "端点未返回任何模型。",
+      "model": "模型",
+      "modelTooltip": "较小的模型更快；较大的模型更可靠地遵循指令。",
+      "prompt": "提示词模板",
+      "promptHelp": "在需要插入复制文本的位置使用 ${output}。",
+      "template": "模板",
+      "templateTooltip": "朗读前应用的提示词模板。内置模板可编辑和重置；仅可删除自建模板。",
+      "addTemplate": "添加模板",
+      "deleteTemplate": "删除模板",
+      "templateName": "名称",
+      "templateNameTooltip": "此模板的显示名称。",
+      "templateClass": "类型",
+      "templateClassTooltip": "保留：LLM 只能添加朗读标签——每个单词都保留，且引擎必须能读取情绪标签。改写：LLM 可自由改写措辞；适用于任何引擎。",
+      "classPreserve": "保留原词",
+      "classRewrite": "自由改写",
+      "resetTemplate": "重置为内置"
+    },
+    "effects": {
+      "active": "当前效果",
+      "activeDescription": "应用于每次 TTS 播放的音频效果",
+      "options": {
+        "none": "无",
+        "walkieTalkie": "对讲机",
+        "gameBoy": "8 位 Game Boy",
+        "cyberpunk": "赛博朋克"
+      }
+    },
+    "about": {
+      "version": "版本",
+      "versionDescription": "当前 CopySpeech 版本",
+      "sourceCode": "参与贡献",
+      "sourceCodeDescription": "在 GitHub 上查看 CopySpeech",
+      "website": "网站",
+      "github": "GitHub",
+      "acknowledgments": "致谢",
+      "acknowledgmentsTagline": "感谢这些语音引擎背后的团队。",
+      "madeWith": "用 {heart}、Rust + 机器人制作",
+      "buyMeCoffee": "请我喝杯咖啡",
+      "donate": "表达感谢",
+      "checkUpdates": "检查更新",
+      "checkUpdatesTooltip": "启动时自动检查新版本",
+      "updateStatus": "更新状态",
+      "debugMode": "调试模式",
+      "debugModeTooltip": "启用详细日志和额外的状态信息",
+      "refreshing": "正在刷新...",
+      "noLogs": "没有可用的日志",
+      "updateStatusTooltip": "上次检查更新的结果。"
+    },
+    "importExport": {
+      "tooltip": "导出、导入或重置设置",
+      "exportTitle": "导出设置",
+      "exportDescription": "复制下方的 JSON，或将其下载为文件",
+      "importTitle": "导入设置",
+      "importDescription": "在下方粘贴设置 JSON，或上传文件",
+      "pastePlaceholder": "在此粘贴设置 JSON...",
+      "resetTitle": "重置所有设置？",
+      "resetConfirm": "重置并重新开始设置"
+    },
+    "appearance": {
+      "theme": "主题",
+      "themeTooltip": "选择你喜欢的配色主题",
+      "animations": "动画",
+      "animationsTooltip": "开启或关闭界面淡入过渡效果",
+      "animationsReducedTooltip": "系统的减弱动态效果设置会保持淡入过渡关闭。"
+    },
+    "hotkey": {
+      "enable": "快捷键",
+      "enableTooltip": "在任意应用中触发 TTS",
+      "globalHotkey": "全局快捷键",
+      "globalHotkeyTooltip": "按下组合键进行设置。至少需要一个修饰键（Ctrl、Alt、Shift、Win）。"
+    }
+  },
+  "engine": {
+    "title": "引擎",
+    "selectEngine": "选择 TTS 引擎",
+    "testing": "测试中...",
+    "kind": {
+      "local": "本地",
+      "cloud": "云端"
+    },
+    "kitten": {
+      "title": "Kitten TTS",
+      "description": "四种可选 ONNX 模型（25–80MB），内置 8 种自然语音。针对 CPU 优化，可选 GPU 加速。"
+    },
+    "qwen": {
+      "title": "Qwen3-TTS",
+      "description": "多语言 Qwen3-TTS CustomVoice，内置 9 种语音。首次使用时下载模型。"
+    },
+    "piper": {
+      "title": "Piper TTS",
+      "description": "快速、轻量的神经网络 TTS，提供 20 多种英语语音。完全离线运行——无需账号或网络。"
+    },
+    "kokoro": {
+      "title": "Kokoro TTS",
+      "description": "高质量离线 TTS，语音自然，口音覆盖广。模型常驻内存；支持 GPU 加速。"
+    },
+    "pocket": {
+      "title": "Pocket TTS",
+      "description": "Kyutai Pocket——专为 CPU 打造的 1 亿参数模型，提供六种语言的语音。支持 GPU 加速。"
+    },
+    "tiny-voca": {
+      "title": "tiny-voca",
+      "description": "免费的本地英文 TTS，4.5M 参数，仅使用 CPU，两种声音。只能朗读英文文本。"
+    },
+    "kale": {
+      "title": "Kale TTS",
+      "description": "免费的本地英文 TTS，7.5M 参数，仅使用 CPU，十种美音和英音声音。只能朗读英文文本。"
+    },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "免费的本地英文 TTS，只有一种声音（Marcus），不支持声音克隆。在 CPU 上运行，在 Windows x64 和 Linux x64 上可选用 NVIDIA CUDA GPU 运行时。需要 Windows x64、Linux x64 或 arm64，或搭载 Apple Silicon 的 Mac。只能朗读英文文本。Windows 的 GPU 运行时不支持 RTX 50（Blackwell）GPU。"
+    },
+    "cartesia": {
+      "title": "Cartesia",
+      "description": "由 Sonic 3.6 驱动的低延迟自然 TTS。需要 API 密钥和网络连接。",
+      "apiKey": "API 密钥",
+      "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
+      "check": "检查",
+      "testEngine": "测试引擎"
+    },
+    "fish": {
+      "title": "Fish Audio",
+      "description": "富有表现力的 AI 声音，支持声音克隆。需要 API 密钥和网络连接。",
+      "apiKey": "API 密钥",
+      "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
+      "check": "检查",
+      "testEngine": "测试引擎"
+    },
+    "xai": {
+      "title": "xAI",
+      "description": "Grok 声音，带原生逐词字幕与表现力语音标签。需要 API 密钥和网络连接。",
+      "apiKey": "API 密钥",
+      "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会共享。",
+      "check": "检查",
+      "testEngine": "测试引擎"
+    },
+    "mistral": {
+      "title": "Mistral",
+      "description": "Voxtral 声音，带情感、语速与声音标签。需要 API 密钥和网络连接。",
+      "apiKey": "API 密钥",
+      "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会共享。",
+      "check": "检查",
+      "testEngine": "测试引擎"
+    },
+    "elevenlabs": {
+      "title": "ElevenLabs",
+      "description": "高级 AI 语音合成，情感丰富，拥有 1000 多种语音并支持多语言。",
+      "apiKey": "API 密钥",
+      "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
+      "check": "检查",
+      "testEngine": "测试引擎"
+    },
+    "openai": {
+      "title": "OpenAI",
+      "description": "通过 OpenAI API 提供高质量自然语音。需要 API 密钥和网络连接。",
+      "apiKey": "API 密钥",
+      "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
+      "check": "检查",
+      "testEngine": "测试引擎"
+    },
+    "google": {
+      "title": "Google",
+      "description": "Gemini API 语音生成。需要 Google AI API 密钥。",
+      "apiKey": "API 密钥"
+    },
+    "microsoft": {
+      "title": "Microsoft Foundry",
+      "description": "Microsoft Foundry Speech。需要区域端点和 API 密钥。",
+      "apiKey": "API 密钥",
+      "endpoint": "端点"
+    },
+    "edge": {
+      "title": "Edge TTS",
+      "description": "Microsoft Edge 朗读语音。免费，无需 API 密钥，但需要网络连接。"
+    },
+    "http": {
+      "title": "HTTP",
+      "description": "将合成请求发送到按配置文件设置的自定义 HTTP 端点。"
+    },
+    "setup": {
+      "install": "安装",
+      "installing": "正在安装...",
+      "tryAgain": "重试",
+      "openInstaller": "运行安装程序",
+      "installManage": "安装 / 管理"
+    },
+    "badges": {
+      "active": "使用中",
+      "default": "默认",
+      "offline": "离线",
+      "free": "免费",
+      "cloud": "云端",
+      "paid": "付费",
+      "freemium": "免费增值"
+    },
+    "info": {
+      "engineInformation": "引擎信息"
+    },
+    "loading": "正在加载引擎设置...",
+    "saveBar": {
+      "saving": "正在保存...",
+      "cancel": "取消",
+      "saveChanges": "保存更改"
+    },
+    "testVoice": {
+      "title": "测试语音",
+      "playing": "正在播放...",
+      "description": "用当前引擎播放一句简短的话"
+    },
+    "localEngine": {
+      "voice": "语音",
+      "piperModels": "模型文件（.onnx + .onnx.json）必须放在 {dataDir} 中。下载地址：",
+      "commandPreview": "命令预览",
+      "tempDirectory": "运行时解析为系统临时目录。",
+      "testing": "测试中...",
+      "engineWorking": "引擎工作正常",
+      "engineFailed": "引擎测试失败"
+    },
+    "openaiEngine": {
+      "model": "模型",
+      "modelTooltip": "用于语音合成的 OpenAI TTS 模型",
+      "voice": "语音",
+      "voiceTooltip": "语音合成所用的声音风格"
+    },
+    "cartesiaEngine": {
+      "model": "模型",
+      "modelTooltip": "用于语音合成的 Cartesia Sonic 模型",
+      "manualVoiceId": "手动输入语音 ID",
+      "manualVoiceIdTooltip": "启用后可粘贴自定义 Cartesia 语音 ID，而不是从已知语音中选择。",
+      "voice": "语音",
+      "voiceTooltip": "用于语音合成的已解析 Cartesia 语音名称",
+      "voiceId": "语音 ID",
+      "voiceIdTooltip": "Cartesia 语音 ID。Katie 是默认推荐的美式英语语音。",
+      "format": "格式",
+      "formatTooltip": "音频输出容器"
+    },
+    "elevenlabsEngine": {
+      "manualVoiceId": "手动输入语音 ID",
+      "manualVoiceIdTooltip": "切换为手动输入语音 ID，而不是从列表中选择",
+      "voiceId": "语音 ID",
+      "voiceIdPlaceholder": "例如 21m00Tcm4TlvDq8ikWAM",
+      "verify": "验证",
+      "verified": "已验证",
+      "cached": "已缓存",
+      "findVoices": "查找语音 ID：",
+      "voice": "语音",
+      "voiceTooltip": "从你的 ElevenLabs 语音库中选择",
+      "load": "加载",
+      "setupApiKeyFirst": "请先设置 API 密钥",
+      "clickLoadToFetch": "点击“加载”获取可用语音",
+      "setupApiKeyInSettings": "请先在设置中配置 API 密钥",
+      "model": "模型",
+      "modelTooltip": "用于语音合成的 AI 模型",
+      "format": "格式",
+      "formatTooltip": "音频输出格式",
+      "voiceSettings": "语音设置",
+      "stability": "稳定性",
+      "stabilityTooltip": "值越高语音越稳定，值越低变化越多",
+      "similarity": "相似度",
+      "similarityTooltip": "值越高越接近原始说话人",
+      "style": "风格",
+      "styleTooltip": "值越高语音越富表现力（设为 0 关闭）",
+      "speakerBoost": "说话人增强",
+      "speakerBoostTooltip": "提升语音输出的清晰度和质量"
+    },
+    "apiSetup": {
+      "title": "{engine} API 设置",
+      "description": "输入你的 API 密钥以启用 {engine} 文字转语音。",
+      "apiKey": "API 密钥",
+      "placeholderOpenai": "sk-...",
+      "placeholderElevenlabs": "xi-...",
+      "placeholderCartesia": "sk_car_...",
+      "placeholderFish": "Fish Audio API 密钥",
+      "placeholderXai": "xAI API 密钥",
+      "placeholderMistral": "Mistral API 密钥",
+      "placeholderGoogle": "AIza...",
+      "placeholderMicrosoft": "Microsoft API 密钥",
+      "endpointLabel": "端点",
+      "endpointPlaceholder": "https://<region>.tts.speech.microsoft.com/",
+      "installButton": "安装",
+      "installing": "正在安装...",
+      "checkButton": "检查",
+      "valid": "API 密钥有效",
+      "invalid": "API 密钥检查失败",
+      "testPassed": "引擎测试通过",
+      "testFailed": "引擎测试失败",
+      "cancel": "取消",
+      "save": "保存",
+      "envSentinel": "••••（来自 .env）"
+    },
+    "error": {
+      "loadFailed": "无法加载引擎设置",
+      "loadDescription": "加载引擎配置时出错。"
+    },
+    "envKeyDialog": {
+      "title": ".env 中的密钥已生效",
+      "body": "{engine} 当前正在使用 .env 文件中 {envVar} 提供的 API 密钥。输入的密钥会被保存，但在从 .env 中移除 {envVar} 并重启应用之前不会生效。",
+      "confirm": "仍要保存"
+    }
+  },
+  "engines": {
+    "dashboard": {
+      "title": "引擎配置",
+      "description": "设置云端 API 密钥、管理本地安装并测试各个引擎。 在配置文件中选择声音和模型。",
+      "filter": "筛选引擎",
+      "all": "全部",
+      "availableModels": "可用模型：",
+      "hideKey": "隐藏 API 密钥",
+      "showKey": "显示 API 密钥",
+      "installing": "正在安装",
+      "statusUnknown": "状态不可用",
+      "notInstalled": "未安装",
+      "noKey": "无需密钥",
+      "keySet": "已配置密钥",
+      "keyRequired": "需要配置"
+    },
+    "docs": "文档",
+    "noCredentialNeeded": "无需 API 密钥。",
+    "daemonIdleTimeout": "空闲关闭",
+    "daemonIdleTimeoutHint": "常驻的本地引擎在这段时间内没有朗读时将关闭以释放内存。下次朗读会重新启动它（约为冷启动时间）。",
+    "installCuda": "安装 NVIDIA GPU 运行时",
+    "installCudaHint": "当配置文件使用 GPU 加速时启用。重新安装会更改引擎的运行时。",
+    "installFailed": "安装失败",
+    "saveBeforeTestFailed": "请先保存更改再测试。",
+    "installDone": "安装完成",
+    "retry": "重试",
+    "reinstall": "重新安装",
+    "voiceInstalled": "已安装",
+    "sharedModelHint": "只需下载一个共享模型；包含所列的全部语音。",
+    "installedAllVoices": "已安装——所有语音均可用。",
+    "piperPerVoiceHint": "选择要下载的语音（每个语音都是独立的模型）。",
+    "uninstall": "卸载",
+    "uninstallDone": "已卸载",
+    "uninstallFailed": "卸载失败",
+    "uninstallConfirm": "删除此引擎的文件和程序？已下载的模型将被删除。使用该引擎的配置文件在重新安装前将无法工作。",
+    "binaryHint": "安装一个命令行程序。无需下载模型。",
+    "binaryInstalled": "已安装，可以使用。"
+  },
+  "play": {
+    "title": "播放",
+    "placeholder": "输入或粘贴要生成的文本。",
+    "clear": "清空",
+    "play": "播放",
+    "pause": "暂停",
+    "resume": "继续",
+    "stop": "停止",
+    "replay": "重播",
+    "abort": "中止",
+    "listening": "监听中",
+    "paused": "已暂停",
+    "processing": "处理中...",
+    "history": "最近记录",
+    "noHistory": "暂无历史记录",
+    "truncated": "文本已截断",
+    "truncatedDescription": "文本已从 {original} 个字符截断为 {truncated} 个（上限：{max}）",
+    "characters": "{count} 个字符",
+    "replayTooltip": "重播上一段音频",
+    "playLatestTooltip": "播放历史记录中的最新一条",
+    "playTooltip": "播放",
+    "pauseTooltip": "暂停",
+    "resumeTooltip": "继续",
+    "stopTooltip": "停止",
+    "abortTooltip": "中止合成或播放",
+    "skipBackTooltip": "后退 5 秒",
+    "skipFwdTooltip": "前进 5 秒",
+    "readAloud": "朗读",
+    "nowReadingAria": "正在朗读",
+    "textLabel": "要朗读的文本",
+    "controlsAria": "朗读控制",
+    "restored": "已恢复文本、语音和速度。音调和效果使用当前配置文件。"
+  },
+  "history": {
+    "title": "历史记录",
+    "loading": "加载中...",
+    "empty": "暂无历史记录",
+    "fragments": "{count} 个片段",
+    "playSaved": "播放已保存的音频",
+    "reSynthesize": "重新合成并播放",
+    "reSynthesizeTooltip": "使用当前设置重新合成",
+    "delete": "从历史记录中删除",
+    "deleteAllFragments": "删除所有片段",
+    "playAll": "全部播放",
+    "playAllTooltip": "按顺序播放所有片段",
+    "playThisFragment": "播放此片段",
+    "noAudioFile": "无音频文件",
+    "deleteEntry": "删除此条目？",
+    "deleteBatch": "删除所有片段？",
+    "deleteBatchDescription": "这将永久删除此批次中的所有片段及其音频文件。此操作无法撤销。",
+    "deleteEntryWithFile": "这将永久删除该历史条目及其音频文件。此操作无法撤销。",
+    "deleteEntryOnly": "这将永久删除该历史条目。此操作无法撤销。",
+    "cancel": "取消",
+    "confirmDelete": "删除",
+    "toast": {
+      "playing": "正在播放历史记录中的音频",
+      "playingFragments": "正在播放所有片段",
+      "reSynthesizing": "正在重新合成并播放",
+      "deleted": "已从历史记录中删除",
+      "deletedBatch": "已从历史记录中删除该批次",
+      "failedToPlay": "播放失败",
+      "failedToReSpeak": "重新朗读失败",
+      "failedToDelete": "删除失败"
+    },
+    "deleteEntryTooltip": "删除条目",
+    "confirmDeleteEntry": "删除此历史记录条目？此操作无法撤销。",
+    "meta": {
+      "engine": "引擎：",
+      "voice": "语音：",
+      "duration": "时长：",
+      "length": "长度：",
+      "attempts": "尝试次数：",
+      "app": "应用：",
+      "output": "输出："
+    },
+    "searchPlaceholder": "在文本内容中搜索...",
+    "filters": "筛选",
+    "activeFilters": "当前筛选："
+  },
+  "toast": {
+    "success": {
+      "engineSaved": "引擎已保存",
+      "settingsSaved": "设置已保存",
+      "welcome": "欢迎使用 CopySpeech！",
+      "configSaved": "配置已保存！开始使用吧。",
+      "hudTest": "已触发 HUD 测试",
+      "historyCleanup": "历史记录清理完成",
+      "installerLaunched": "Kitten TTS 安装程序已在新窗口中启动",
+      "settingsCopied": "设置已复制到剪贴板",
+      "settingsDownloaded": "设置已下载",
+      "settingsImported": "设置导入成功",
+      "settingsReset": "设置已重置——重新开始设置",
+      "synthesisAborted": "合成已中止",
+      "voicesSaved": "语音已成功保存"
+    },
+    "error": {
+      "loadSettings": "无法加载设置",
+      "saveSettings": "无法保存设置",
+      "loadConfig": "无法加载配置",
+      "saveConfig": "无法保存设置",
+      "voiceTest": "语音测试失败",
+      "hudTest": "HUD 测试失败",
+      "cleanup": "清理失败",
+      "installer": "无法运行安装程序",
+      "switchEngine": "无法切换引擎",
+      "saveFailed": "保存设置失败：{error}",
+      "cleanupFailed": "清理失败：{error}",
+      "hotkeyRegistration": "快捷键注册失败：{error}",
+      "switchProfile": "切换配置文件失败：{error}",
+      "resetSettings": "重置设置失败：{error}",
+      "copyToClipboard": "复制到剪贴板失败",
+      "voicesSave": "保存失败：{error}",
+      "effectsLoad": "加载效果失败：{error}",
+      "effectSave": "保存效果失败：{error}",
+      "previewFailed": "预览失败：{error}",
+      "engineInstallFailed": "{engine} 安装失败。请选择其他引擎或重试安装。",
+      "engineInstallStart": "{engine} 无法开始安装：{error}"
+    },
+    "info": {
+      "httpEngineRemoved": "HTTP 引擎已移除，已切换到本地引擎。"
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "欢迎使用 CopySpeech",
+      "subtitle": "配置文字转语音引擎即可开始，也可以跳过，稍后再设置。"
+    },
+    "chooseEngine": "选择语音引擎",
+    "switchAnytime": "随时可在设置中更换引擎。",
+    "recommended": "推荐",
+    "noKeyNeeded": "无需 API 密钥",
+    "apiKeyInSettings": "在设置中填写 API 密钥",
+    "engines": {
+      "tinyvoca": {
+        "detail": "在 CPU 上即时生成英文语音。两种声音，约 45 MB，无需密钥。"
+      },
+      "kale": {
+        "detail": "在 CPU 上快速生成英文语音。十种声音，约 29 MB，无需密钥。"
+      },
+      "kokoro": {
+        "detail": "自然语音，完全离线。一次性下载约 335 MB。"
+      },
+      "edge": {
+        "detail": "免费的 Microsoft 语音。无需安装，立即可用。"
+      },
+      "fish": {
+        "detail": "富有表现力的语音，内置免费模型。"
+      }
+    },
+    "otherLocalEngines": "更多本地引擎（Kitten、Qwen、Piper）可稍后在引擎页面安装。",
+    "loading": "正在加载配置...",
+    "installing": "正在安装...",
+    "installFailed": "安装失败。",
+    "installed": "已安装",
+    "complete": "开始使用",
+    "installingUv": "正在安装 uv…",
+    "installUv": "安装 uv",
+    "uvRequired": "本地引擎通过 uv 安装：一个小型命令行安装器（约 30 MB，仅需一次）。",
+    "installingEngine": "正在安装 {engine}（仅一次）",
+    "engineReady": "{engine} 已安装并就绪。",
+    "engineInstallHint": "下载进度会在这里显示。想跳过？Edge-TTS 立即可用。",
+    "installEngineCta": "安装 {engine} 并开始使用"
+  },
+  "effects": {
+    "title": "音频效果",
+    "description": "为 TTS 播放应用后处理效果。效果实时生效，不会修改已保存的音频。",
+    "preview": "试听",
+    "previewing": "试听中...",
+    "activeTooltip": "应用于每次 TTS 播放的效果。即时切换，无需重启。"
+  },
+  "footer": {
+    "listening": "监听中",
+    "paused": "已暂停",
+    "switchEngine": "切换 TTS 引擎。当前引擎：{engine}",
+    "available": "可用",
+    "unavailable": "不可用——请检查配置",
+    "error": "检查可用性时出错",
+    "notChecked": "未检查——点击切换"
+  },
+  "profiles": {
+    "title": "语音配置文件",
+    "sound": "声音",
+    "newFromTemplate": "从模板新建配置文件",
+    "activeProfile": "当前配置文件",
+    "startFrom": "起始于",
+    "voiceTooltip": "来自引擎目录或服务商 API 的已知语音。",
+    "providerDefault": "服务商默认值",
+    "importPlaceholder": "在此粘贴配置文件 JSON...",
+    "toast": {
+      "copied": "已复制到剪贴板",
+      "copyFailed": "复制失败",
+      "downloaded": "已下载",
+      "duplicated": "配置文件已复制",
+      "deleted": "配置文件已删除",
+      "imported": "已导入“{name}”",
+      "created": "已创建“{name}”",
+      "catalogFailed": "无法加载引擎目录：{error}",
+      "voicesLoaded": "已加载语音：{count}",
+      "voiceRefreshFailed": "刷新语音失败：{error}"
+    },
+    "templateTooltip": "从已知引擎预填命令/参数/语音。之后的编辑不会更改模板。"
+  },
+  "voicePicker": {
+    "select": "选择语音…",
+    "search": "搜索语音…",
+    "refresh": "刷新",
+    "refreshFailed": "刷新失败：{error}",
+    "notInList": "不在列表中",
+    "noMatch": "没有与“{query}”匹配的语音。",
+    "title": "选择语音",
+    "count": "{shown} / {total}",
+    "gender": "性别",
+    "language": "语言",
+    "style": "风格",
+    "all": "全部",
+    "allGenders": "全部性别",
+    "allLanguages": "全部语言",
+    "allStyles": "全部风格",
+    "noFilterMatch": "没有符合这些筛选条件的语音。",
+    "previewPlay": "试听",
+    "previewStop": "停止试听",
+    "generatePreview": "生成试听",
+    "generatingPreview": "正在生成试听",
+    "generateCost": "生成试听可能消耗服务商额度。",
+    "previewFailed": "无法播放此试听。",
+    "noPreview": "该语音没有试听。",
+    "showMore": "再显示 {count} 个"
+  },
+  "hotkey": {
+    "set": "设置",
+    "setAria": "设置全局快捷键",
+    "clearAria": "清除快捷键"
+  },
+  "quick": {
+    "doubleCopy": "监听",
+    "doubleCopyTooltip": "监听双击复制",
+    "effectsTooltip": "对 TTS 播放应用音频效果",
+    "postProcess": "后处理",
+    "postProcessTooltip": "朗读前对文本应用当前的后处理模板。若 LLM 失败，则朗读原文。",
+    "postProcessUnsupported": "当前模板保留每个单词，需要能读取情绪标签的语音模型。像 Concise 这样的改写模板适用于任何引擎。"
+  },
+  "recent": {
+    "viewAll": "查看全部历史记录",
+    "allEngines": "所有引擎",
+    "allStatuses": "所有状态",
+    "savedAudio": "已保存的音频",
+    "failed": "失败",
+    "searchAria": "搜索历史记录",
+    "searchPlaceholder": "搜索文本、名称或语音…",
+    "filterEngineAria": "按引擎筛选",
+    "filterStatusAria": "按状态筛选",
+    "selectAllAria": "选择所有可见的朗读记录",
+    "restoreTitle": "恢复文本、语音和速度",
+    "generationFailed": "生成失败",
+    "rename": "重命名",
+    "copyText": "复制文本",
+    "revealFile": "显示文件",
+    "regenerate": "重新生成",
+    "renameTitle": "重命名朗读记录",
+    "renameDescription": "为此朗读记录命名。留空则仅显示其文本。音频文件名保持不变。",
+    "saveName": "保存名称",
+    "deleteSelectedDescription": "删除所选朗读记录及其所有已保存的音频片段？此操作无法撤销。"
+  },
+  "voices": {
+    "loadFailed": "加载失败"
+  },
+  "hud": {
+    "clipboardCopied": "已复制到剪贴板",
+    "processing": "处理中..."
+  },
+  "htmlExport": {
+    "generating": "正在生成 HTML 内容...",
+    "generated": "HTML 生成成功",
+    "preparing": "正在准备下载...",
+    "complete": "导出完成",
+    "failed": "导出失败：{error}",
+    "unknownError": "未知错误"
+  },
+  "update": {
+    "errors": {
+      "unreachable": "无法连接更新服务器",
+      "signature": "更新签名无效",
+      "network": "网络错误",
+      "checkFailed": "检查更新失败",
+      "installFailed": "安装更新失败"
+    },
+    "status": {
+      "disabled": "已禁用更新",
+      "downloading": "正在下载 {percent}%",
+      "installing": "正在安装...",
+      "preparing": "准备中...",
+      "checking": "检查中...",
+      "upToDate": "已是最新",
+      "available": "有可用更新",
+      "check": "检查更新"
+    }
+  },
+  "tray": {
+    "open": "打开 CopySpeech",
+    "stop": "停止朗读",
+    "listening": "● 监听中",
+    "paused": "○ 已暂停",
+    "speakClipboard": "立即朗读剪贴板",
+    "settings": "设置...",
+    "quit": "退出"
+  }
+}

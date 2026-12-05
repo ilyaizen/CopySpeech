@@ -1,0 +1,900 @@
+{
+  "app": {
+    "title": "CopySpeech",
+    "logoAlt": "شعار CopySpeech"
+  },
+  "nav": {
+    "play": "تشغيل",
+    "engine": "المحرك",
+    "settings": "الإعدادات"
+  },
+  "header": {
+    "play": "تشغيل",
+    "voices": "الملفات الشخصية",
+    "engines": "المحركات",
+    "history": "السجل",
+    "settings": "الإعدادات",
+    "tagline": "تحويل النص إلى كلام بالذكاء الاصطناعي لحافظتك",
+    "navAria": "التنقل الرئيسي"
+  },
+  "common": {
+    "loading": "جارٍ التحميل...",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "reset": "استعادة الإعدادات الافتراضية",
+    "test": "اختبار",
+    "close": "إغلاق",
+    "back": "رجوع",
+    "next": "التالي",
+    "done": "تم",
+    "yes": "نعم",
+    "no": "لا",
+    "ok": "موافق",
+    "error": "خطأ",
+    "success": "نجاح",
+    "warning": "تحذير",
+    "info": "معلومات",
+    "delete": "حذف",
+    "duplicate": "تكرار",
+    "export": "تصدير",
+    "import": "استيراد",
+    "name": "الاسم",
+    "engine": "المحرك",
+    "voice": "الصوت",
+    "speed": "السرعة",
+    "pitch": "درجة الصوت",
+    "effect": "التأثير",
+    "effects": "التأثيرات",
+    "hotkey": "اختصار لوحة المفاتيح",
+    "volume": "مستوى الصوت",
+    "toggleTheme": "تبديل المظهر",
+    "tryAgain": "حاول مرة أخرى",
+    "moreInfo": "مزيد من المعلومات"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "tabs": {
+      "general": "عام",
+      "history": "السجل",
+      "effects": "المؤثرات",
+      "advanced": "متقدم",
+      "misc": "متفرقات",
+      "playback": "التشغيل",
+      "postProcess": "المعالجة اللاحقة"
+    },
+    "sections": {
+      "general": "عام",
+      "startup": "بدء التشغيل",
+      "appearance": "المظهر",
+      "playback": "التشغيل",
+      "hud": "طبقة HUD",
+      "history": "السجل",
+      "triggers": "مشغِّلات القراءة",
+      "hotkeys": "اختصارات لوحة المفاتيح",
+      "pagination": "إعداد النص",
+      "sanitization": "تنظيف النص",
+      "postProcess": "المعالجة اللاحقة بنموذج LLM",
+      "effects": "المؤثرات",
+      "appInfo": "معلومات التطبيق",
+      "importExport": "استيراد / تصدير",
+      "audioDelivery": "تسليم الصوت"
+    },
+    "categories": {
+      "general": "عام",
+      "playback": "التشغيل",
+      "triggers": "المشغِّلات",
+      "pagination": "التقسيم",
+      "sanitization": "تنظيف النص",
+      "history": "السجل",
+      "hud": "طبقة HUD",
+      "about": "حول"
+    },
+    "descriptions": {
+      "general": "سلوك بدء التشغيل والتحكم في النافذة",
+      "playback": "إعدادات مستوى الصوت وتصدير الصوت",
+      "triggers": "اكتشاف النسخ وحدود النص",
+      "pagination": "تقسيم النصوص الطويلة إلى أجزاء لتشغيلها تدريجيًا",
+      "sanitization": "تنظيف النص وتوحيده",
+      "history": "سجل التوليد والتخزين",
+      "hud": "عرض الموجة الصوتية وموضعها",
+      "about": "معلومات الإصدار والشكر"
+    },
+    "actions": {
+      "save": "حفظ التغييرات",
+      "cancel": "إلغاء",
+      "reset": "استعادة الإعدادات الافتراضية",
+      "test": "اختبار",
+      "tryAgain": "إعادة المحاولة"
+    },
+    "general": {
+      "showTrayIcon": "إظهار أيقونة علبة النظام",
+      "showTrayIconTooltip": "إظهار CopySpeech في علبة النظام. عند إخفائها، يفتح التطبيق بشكل عادي ويؤدي إغلاق النافذة إلى الخروج.",
+      "language": "اللغة",
+      "languageDescription": "اختر لغتك المفضلة",
+      "systemLanguage": "النظام",
+      "launchOnLogin": "التشغيل عند تسجيل الدخول",
+      "startMinimized": "البدء مصغّرًا في علبة النظام",
+      "showNotifications": "إظهار الإشعارات",
+      "closeBehavior": "سلوك زر الإغلاق",
+      "appearance": "المظهر",
+      "debugMode": "وضع التصحيح",
+      "updateChecks": "التحقق من التحديثات تلقائيًا",
+      "autoSave": "حفظ التغييرات تلقائيًا",
+      "autoSaveDescription": "حفظ التعديلات تلقائيًا بعد 800 مللي ثانية من آخر تغيير في صفحات الإعدادات والمحركات والأصوات — دون شريط حفظ/إلغاء",
+      "launchOnLoginTooltip": "تشغيل CopySpeech عند تسجيل الدخول",
+      "startMinimizedLabel": "البدء في علبة النظام",
+      "startMinimizedTooltip": "بدء التشغيل بنافذة مخفية عند تفعيل أيقونة علبة النظام. يفتح الإعداد الأولي دائماً بشكل عادي.",
+      "minimizeToTray": "الإغلاق إلى علبة النظام",
+      "minimizeToTrayTooltip": "إبقاء CopySpeech قيد التشغيل في علبة النظام عند إغلاق النافذة. عند التعطيل، يؤدي إغلاق النافذة إلى الخروج من التطبيق.",
+      "experimental": "ميزات تجريبية",
+      "experimentalDescription": "يؤدي إيقاف هذا إلى إيقاف السجل والمعالجة اللاحقة والمؤثرات مؤقتًا مع الاحتفاظ بإعداداتها والقراءات المحفوظة. يستهلك السجل مساحة على القرص؛ وقد تزيد المعالجة اللاحقة من استهلاك الشبكة والتأخير. تؤدي إعادة التشغيل إلى استعادة الخيارات المحفوظة.",
+      "profileEffects": "يتم تكوين المؤثرات لكل ملف تعريف صوتي في الأصوات."
+    },
+    "playback": {
+      "title": "إعدادات التشغيل",
+      "onRetrigger": "عند بدء قراءة جديدة",
+      "onRetriggerDescription": "ما يحدث عند تشغيل القراءة أثناء قراءة جارية",
+      "volume": "مستوى الصوت",
+      "volumeDescription": "مستوى صوت التشغيل (0-100%)",
+      "streaming": "بث الصوت",
+      "streamingDescription": "بدء التشغيل بمجرد وصول الصوت على المحركات السحابية المدعومة والمحركات المحلية الجاهزة. عند الإيقاف، ينتظر التشغيل اكتمال التوليف.",
+      "duck": "خفض صوت التطبيقات الأخرى أثناء القراءة",
+      "duckDescription": "يخفض صوت التطبيقات الأخرى أثناء حديث CopySpeech ثم يعيده. على Windows فقط حاليًا.",
+      "duckLevel": "صوت التطبيقات الأخرى أثناء القراءة",
+      "duckLevelDescription": "مستوى الصوت الذي تنخفض إليه التطبيقات الأخرى، كنسبة مئوية من مستواها",
+      "captionAnimation": "تحريك التسميات التوضيحية",
+      "captionAnimationDescription": "يُمرِّر شريط التظليل بسلاسة بين الكلمات المنطوقة أثناء القراءة. عند الإيقاف، يقفز التظليل إلى كل كلمة.",
+      "playbackSpeed": "السرعة",
+      "playbackSpeedDescription": "سرعة التشغيل (0.5x - 2x)",
+      "pitch": "طبقة الصوت",
+      "pitchDescription": "إزاحة طبقة الصوت (0.5x - 2x)",
+      "stopAndRestart": "مقاطعة القراءة الحالية",
+      "queueAfterCurrent": "الإضافة إلى قائمة الانتظار بعد الحالي"
+    },
+    "triggers": {
+      "title": "إعدادات المشغِّلات",
+      "listen": "الاستماع للنسخ المزدوج",
+      "listenDescription": "مراقبة الحافظة لاكتشاف النسخ المزدوج",
+      "doubleCopyWindow": "نافذة اكتشاف النسخ المزدوج (مللي ثانية)",
+      "doubleCopyWindowDescription": "المدة التي يؤدي خلالها النسخ الثاني إلى بدء القراءة (100-5000 مللي ثانية)",
+      "maxTextLength": "الحد الأقصى لطول النص",
+      "maxTextLengthDescription": "الحد الأقصى للأحرف المقروءة (يُقتطع النص الأطول مع تحذير)"
+    },
+    "pagination": {
+      "title": "إعدادات التقسيم",
+      "enabled": "التقسيم",
+      "description": "تقسيم النصوص الطويلة إلى أجزاء لتشغيلها تدريجيًا",
+      "fragmentSize": "حجم الجزء (بالأحرف)",
+      "fragmentSizeDescription": "الحد الأقصى للأحرف في كل جزء (100-10000)"
+    },
+    "hud": {
+      "enabledDescription": "إظهار طبقة الموجة الصوتية أثناء التشغيل",
+      "overlay": "طبقة HUD",
+      "position": "الموضع",
+      "positionDescription": "أين يظهر تراكب HUD على الشاشة.",
+      "testHud": "اختبار عرض HUD",
+      "topLeft": "أعلى اليسار",
+      "topCenter": "أعلى الوسط",
+      "topRight": "أعلى اليمين",
+      "bottomLeft": "أسفل اليسار",
+      "bottomCenter": "أسفل الوسط",
+      "bottomRight": "أسفل اليمين"
+    },
+    "history": {
+      "title": "إعدادات السجل",
+      "enabled": "السجل",
+      "enabledDescription": "حفظ قراءات قابلة للبحث لإعادة تشغيلها لاحقًا. عند الإيقاف، تستمر ذاكرة التخزين المؤقت الصوتية الصغيرة في العمل؛ ويتم الاحتفاظ بالسجل الحالي.",
+      "storageMode": "وضع التخزين",
+      "persistent": "دائم",
+      "temporary": "مؤقت",
+      "generationsFolder": "مجلد التوليدات",
+      "generationsFolderDescription": "المجلد الذي تُحفظ فيه التوليدات الصوتية. اتركه فارغًا لاستخدام الافتراضي.",
+      "generationsFolderPlaceholder": "الافتراضي: Documents/CopySpeech",
+      "autoDeleteTitle": "الحذف التلقائي للتوليدات",
+      "autoDeleteKeepLatest": "الاحتفاظ بالأحدث",
+      "autoDeleteNever": "أبدًا",
+      "autoDeleteAfterDays": "بعد",
+      "days": "أيام",
+      "manualCleanupTitle": "التنظيف اليدوي",
+      "manualCleanupDescription": "تشغيل التنظيف الآن لإزالة الإدخالات القديمة والملفات اليتيمة",
+      "runCleanup": "التنظيف الآن",
+      "cleanupDialog": {
+        "title": "تنظيف السجل؟",
+        "description": "سيؤدي هذا إلى تطبيق قواعد الحذف التلقائي الحالية",
+        "orphanedFiles": "إزالة الملفات الصوتية اليتيمة غير المرتبطة بالسجل",
+        "cannotUndo": "لا يمكن التراجع عن هذا الإجراء.",
+        "cancel": "إلغاء",
+        "confirm": "تنظيف"
+      },
+      "cleanupOrphaned": "تنظيف الملفات اليتيمة"
+    },
+    "sanitization": {
+      "title": "إعدادات التنظيف",
+      "enabled": "التنظيف",
+      "enabledDescription": "إزالة التنسيق غير المرغوب من نص الحافظة قبل القراءة",
+      "markdown": "إزالة صيغة Markdown",
+      "markdownDescription": "إزالة كل تنسيقات Markdown (العناوين، الغامق، المائل، كتل الشيفرة، الروابط، القوائم، الاقتباسات)",
+      "stripCodeBlocks": "كتل الشيفرة",
+      "stripCodeBlocksDescription": "إزالة كتل الشيفرة المسوّرة (ثلاث علامات backtick)",
+      "stripInlineCode": "الشيفرة المضمّنة",
+      "stripInlineCodeDescription": "إزالة الشيفرة المضمّنة بعلامة backtick واحدة — معطّل افتراضيًا للحفاظ على `المصطلحات` في النصوص التقنية",
+      "stripHeaders": "العناوين",
+      "stripHeadersDescription": "إزالة عناوين Markdown بعلامة #، مع الإبقاء على النص",
+      "stripLinks": "الروابط",
+      "stripLinksDescription": "إزالة صيغة روابط Markdown، مع الإبقاء على نص الرابط",
+      "stripBoldItalic": "الغامق والمائل",
+      "stripBoldItalicDescription": "إزالة علامات **الغامق** و*المائل* — معطّل افتراضيًا حتى تتمكن المحركات من لفظها كتركيد",
+      "syntaxOptions": "خيارات بناء الجملة",
+      "stripLists": "القوائم",
+      "stripListsDescription": "إزالة علامات التعداد النقطي والرقمي",
+      "stripBlockquotes": "الاقتباسات",
+      "stripBlockquotesDescription": "إزالة بادئات الاقتباس >",
+      "ttsNormalization": "توسيع الاختصارات المرئية",
+      "ttsNormalizationDescription": "تحويل الروابط والشرطات المائلة والاختصارات والوحدات المترية والرموز إلى نص سهل النطق"
+    },
+    "postProcess": {
+      "title": "المعالجة اللاحقة بنموذج LLM",
+      "description": "إعادة صياغة النص المنسوخ عبر مزوّد LLM متوافق مع OpenAI ليصبح كلامًا موجزًا وسهل الاستماع.",
+      "enabled": "معالجة النص لاحقًا",
+      "enabledDescription": "تمرير النص المنظّف عبر نموذج الدردشة لدى المزوّد النشط قبل القراءة. عند الفشل يُستخدم النص الأصلي.",
+      "minChars": "الحد الأدنى للطول",
+      "minCharsTooltip": "معالجة النص الذي لا يقل عن هذا العدد من الأحرف فقط؛ يُقرأ النص الأقصر كما هو. القيمة 0 يعالج كل شيء.",
+      "requireRequestFlag": "عند الطلب فقط",
+      "requireRequestFlagTooltip": "المعالجة فقط عندما يطلبه المستدعي صراحةً (حقل post_process في خادم التحكم أو CLI --post_process). عند التعطيل: يُعالَج كل نص مؤهَّل.",
+      "apiKey": "مفتاح API",
+      "apiKeyPlaceholder": "gsk_...",
+      "apiKeyHelp": "أنشئ مفتاحًا على console.groq.com",
+      "testKey": "اختبار",
+      "provider": "المزوّد",
+      "providerTooltip": "تعمل أي نقطة نهاية متوافقة مع OpenAI. أضف مزوّدك عبر الزر +.",
+      "name": "الاسم",
+      "nameTooltip": "الاسم المعروض لهذا المزوّد.",
+      "baseUrl": "عنوان URL الأساسي",
+      "baseUrlTooltip": "جذر API متوافق مع OpenAI، مثل https://api.groq.com/openai/v1",
+      "addProvider": "إضافة مزوّد",
+      "refreshModels": "جلب قائمة النماذج",
+      "modelsEmpty": "لم تُرجع نقطة النهاية أي نماذج.",
+      "model": "النموذج",
+      "modelTooltip": "النماذج الأصغر أسرع؛ والأكبر تتبع التعليمات بموثوقية أعلى.",
+      "prompt": "قالب الموجّه",
+      "promptHelp": "استخدم ${output} في الموضع الذي يجب إدراج النص المنسوخ فيه.",
+      "template": "قالب",
+      "templateTooltip": "قالب المطالبة المطبّق قبل النطق. القوالب المدمجة قابلة للتحرير وإعادة التعيين؛ احذف قوالبك الخاصة فقط.",
+      "addTemplate": "إضافة قالب",
+      "deleteTemplate": "حذف القالب",
+      "templateName": "الاسم",
+      "templateNameTooltip": "اسم العرض لهذا القالب.",
+      "templateClass": "الفئة",
+      "templateClassTooltip": "حفظ: لا يمكن لنموذج اللغة إلا إضافة وسوم أداء — تحفظ كل كلمة، ويجب أن يقرأ المحرك الوسوم التعبيرية. إعادة صياغة: يمكن لنموذج اللغة تغيير الكلمات بحرية؛ يعمل مع أي محرك.",
+      "classPreserve": "الحفاظ على الكلمات",
+      "classRewrite": "إعادة صياغة حرة",
+      "resetTemplate": "إعادة التعيين إلى المدمج"
+    },
+    "effects": {
+      "active": "المؤثر النشط",
+      "activeDescription": "المؤثر الصوتي المطبَّق على كل تشغيل",
+      "options": {
+        "none": "بلا",
+        "walkieTalkie": "جهاز لاسلكي",
+        "gameBoy": "Game Boy بدقة 8 بت",
+        "cyberpunk": "سايبربانك"
+      }
+    },
+    "about": {
+      "version": "الإصدار",
+      "versionDescription": "إصدار CopySpeech الحالي",
+      "sourceCode": "المساهمة",
+      "sourceCodeDescription": "عرض CopySpeech على GitHub",
+      "website": "الموقع الإلكتروني",
+      "github": "GitHub",
+      "acknowledgments": "شكر وتقدير",
+      "acknowledgmentsTagline": "شكرًا للفرق التي طورت محركات الكلام هذه.",
+      "madeWith": "صُنع بـ {heart} وRust + الروبوتات",
+      "buyMeCoffee": "اشترِ لي قهوة",
+      "donate": "التقدير",
+      "checkUpdates": "التحقق من التحديثات",
+      "checkUpdatesTooltip": "التحقق تلقائياً من الإصدارات الجديدة عند بدء التشغيل",
+      "updateStatus": "حالة التحديث",
+      "debugMode": "وضع التصحيح",
+      "debugModeTooltip": "تفعيل السجلات التفصيلية ومعلومات الحالة الإضافية",
+      "refreshing": "جارٍ التحديث...",
+      "noLogs": "لا توجد سجلات متاحة",
+      "updateStatusTooltip": "نتيجة آخر تحقق من التحديثات."
+    },
+    "importExport": {
+      "tooltip": "تصدير الإعدادات أو استيرادها أو إعادة تعيينها",
+      "exportTitle": "تصدير الإعدادات",
+      "exportDescription": "انسخ JSON أدناه أو نزّله كملف",
+      "importTitle": "استيراد الإعدادات",
+      "importDescription": "الصق JSON الإعدادات أدناه أو ارفع ملفاً",
+      "pastePlaceholder": "الصق JSON الإعدادات هنا...",
+      "resetTitle": "إعادة تعيين كل الإعدادات؟",
+      "resetConfirm": "إعادة التعيين وإعادة بدء الإعداد"
+    },
+    "appearance": {
+      "theme": "المظهر",
+      "themeTooltip": "اختر نظام الألوان المفضّل لديك",
+      "animations": "الرسوم المتحركة",
+      "animationsTooltip": "تشغيل أو إيقاف انتقالات التلاشي في الواجهة",
+      "animationsReducedTooltip": "إعداد تقليل الحركة في النظام يُبقي انتقالات التلاشي مطفأة."
+    },
+    "hotkey": {
+      "enable": "اختصار",
+      "enableTooltip": "تشغيل TTS من أي تطبيق",
+      "globalHotkey": "الاختصار العام",
+      "globalHotkeyTooltip": "اضغط على مجموعة مفاتيح لتعيينها. يتطلب مفتاح تعديل واحداً على الأقل (Ctrl، Alt، Shift، Win)."
+    }
+  },
+  "engine": {
+    "title": "المحرك",
+    "selectEngine": "اختر محرك TTS",
+    "testing": "جارٍ الاختبار...",
+    "kind": {
+      "local": "محلي",
+      "cloud": "سحابي"
+    },
+    "kitten": {
+      "title": "Kitten TTS",
+      "description": "أربعة نماذج ONNX قابلة للاختيار (25–80 ميغابايت) مع 8 أصوات طبيعية. محسّن للمعالج مع تسريع GPU اختياري."
+    },
+    "qwen": {
+      "title": "Qwen3-TTS",
+      "description": "Qwen3-TTS CustomVoice متعدد اللغات مع 9 أصوات مدمجة. يُنزَّل النموذج عند أول استخدام."
+    },
+    "piper": {
+      "title": "Piper TTS",
+      "description": "TTS عصبي سريع وخفيف بأكثر من 20 صوتًا إنجليزيًا. يعمل دون اتصال بالكامل — بلا حساب أو إنترنت."
+    },
+    "kokoro": {
+      "title": "Kokoro TTS",
+      "description": "TTS عالي الجودة دون اتصال بأصوات طبيعية ولهجات متنوعة. يُبقي نموذجه في الذاكرة؛ ويدعم تسريع GPU."
+    },
+    "pocket": {
+      "title": "Pocket TTS",
+      "description": "Kyutai Pocket — نموذج بـ100 مليون معامل مصمم للمعالج، بأصوات في ست لغات. يدعم تسريع GPU."
+    },
+    "tiny-voca": {
+      "title": "tiny-voca",
+      "description": "نظام تحويل نص إلى كلام محلي ومجاني، باللغة الإنجليزية فقط. 4.5 مليون معامل، يعمل على المعالج فقط، وصوتان. يقرأ النص الإنجليزي فقط."
+    },
+    "kale": {
+      "title": "Kale TTS",
+      "description": "نظام تحويل نص إلى كلام محلي ومجاني، باللغة الإنجليزية فقط. 7.5 مليون معامل، يعمل على المعالج فقط، وعشرة أصوات أمريكية وبريطانية. يقرأ النص الإنجليزي فقط."
+    },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "نظام تحويل نص إلى كلام محلي ومجاني، باللغة الإنجليزية فقط، بصوت واحد (Marcus) ودون استنساخ الصوت. يعمل على المعالج، مع بيئة تشغيل اختيارية لوحدة معالجة الرسومات NVIDIA CUDA على Windows x64 وLinux x64. يتطلب Windows x64 أو Linux x64 أو arm64 أو جهاز Mac بمعالج Apple Silicon. يقرأ النص الإنجليزي فقط. بيئة تشغيل وحدة معالجة الرسومات على Windows لا تدعم وحدات RTX 50 (Blackwell)."
+    },
+    "cartesia": {
+      "title": "Cartesia",
+      "description": "TTS طبيعي منخفض الكمون يعمل بـ Sonic 3.6. يتطلب مفتاح API واتصالًا بالإنترنت.",
+      "apiKey": "مفتاح API",
+      "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا تتم مشاركته أبدًا.",
+      "check": "تحقق",
+      "testEngine": "اختبار المحرك"
+    },
+    "fish": {
+      "title": "Fish Audio",
+      "description": "أصوات ذكاء اصطناعي معبّرة مع استنساخ الصوت. يتطلب مفتاح API واتصالاً بالإنترنت.",
+      "apiKey": "مفتاح API",
+      "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا يُشار أبدًا.",
+      "check": "تحقق",
+      "testEngine": "اختبار المحرك"
+    },
+    "xai": {
+      "title": "xAI",
+      "description": "أصوات Grok مع تسميات الكلمات الأصلية ووسوم نطق معبّرة. يتطلب مفتاح API واتصالاً بالإنترنت.",
+      "apiKey": "مفتاح API",
+      "apiKeyDescription": "يتم تخزين مفتاح API الخاص بك محلياً ولا تتم مشاركته أبداً.",
+      "check": "تحقق",
+      "testEngine": "اختبار المحرك"
+    },
+    "mistral": {
+      "title": "Mistral",
+      "description": "أصوات Voxtral مع وسوم عاطفة وسرعة وأصوات نطق. يتطلب مفتاح API واتصالاً بالإنترنت.",
+      "apiKey": "مفتاح API",
+      "apiKeyDescription": "يتم تخزين مفتاح API الخاص بك محلياً ولا تتم مشاركته أبداً.",
+      "check": "تحقق",
+      "testEngine": "اختبار المحرك"
+    },
+    "elevenlabs": {
+      "title": "ElevenLabs",
+      "description": "توليف صوتي مميز بالذكاء الاصطناعي بنطاق عاطفي واسع وأكثر من 1000 صوت ودعم لغات متعددة.",
+      "apiKey": "مفتاح API",
+      "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا تتم مشاركته أبدًا.",
+      "check": "تحقق",
+      "testEngine": "اختبار المحرك"
+    },
+    "openai": {
+      "title": "OpenAI",
+      "description": "أصوات طبيعية عالية الجودة عبر OpenAI API. يتطلب مفتاح API واتصالًا بالإنترنت.",
+      "apiKey": "مفتاح API",
+      "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا تتم مشاركته أبدًا.",
+      "check": "تحقق",
+      "testEngine": "اختبار المحرك"
+    },
+    "google": {
+      "title": "Google",
+      "description": "توليد الكلام عبر Gemini API. يتطلب مفتاح Google AI API.",
+      "apiKey": "مفتاح API"
+    },
+    "microsoft": {
+      "title": "Microsoft Foundry",
+      "description": "Microsoft Foundry Speech. يتطلب نقطة نهاية إقليمية ومفتاح API.",
+      "apiKey": "مفتاح API",
+      "endpoint": "نقطة النهاية"
+    },
+    "edge": {
+      "title": "Edge TTS",
+      "description": "أصوات القراءة الجهرية في Microsoft Edge. مجاني، بلا مفتاح API، لكنه يتطلب اتصالاً بالإنترنت."
+    },
+    "http": {
+      "title": "HTTP",
+      "description": "إرسال طلبات التوليف إلى نقطة نهاية HTTP مخصصة تُهيَّأ لكل ملف تعريف."
+    },
+    "setup": {
+      "install": "تثبيت",
+      "installing": "جارٍ التثبيت...",
+      "tryAgain": "إعادة المحاولة",
+      "openInstaller": "تشغيل برنامج التثبيت",
+      "installManage": "تثبيت / إدارة"
+    },
+    "badges": {
+      "active": "نشط",
+      "default": "افتراضي",
+      "offline": "دون اتصال",
+      "free": "مجاني",
+      "cloud": "سحابي",
+      "paid": "مدفوع",
+      "freemium": "مجاني جزئيًا"
+    },
+    "info": {
+      "engineInformation": "معلومات المحرك"
+    },
+    "loading": "جارٍ تحميل إعدادات المحرك...",
+    "saveBar": {
+      "saving": "جارٍ الحفظ...",
+      "cancel": "إلغاء",
+      "saveChanges": "حفظ التغييرات"
+    },
+    "testVoice": {
+      "title": "اختبار الصوت",
+      "playing": "جارٍ التشغيل...",
+      "description": "يشغّل عبارة قصيرة بالمحرك الحالي"
+    },
+    "localEngine": {
+      "voice": "الصوت",
+      "piperModels": "يجب وضع ملفات النموذج (.onnx + .onnx.json) في {dataDir}. نزّلها من",
+      "commandPreview": "معاينة الأمر",
+      "tempDirectory": "يُستبدل أثناء التشغيل بمجلد النظام المؤقت.",
+      "testing": "جارٍ الاختبار...",
+      "engineWorking": "المحرك يعمل",
+      "engineFailed": "فشل اختبار المحرك"
+    },
+    "openaiEngine": {
+      "model": "النموذج",
+      "modelTooltip": "نموذج OpenAI TTS المستخدم لتوليف الكلام",
+      "voice": "الصوت",
+      "voiceTooltip": "نمط الصوت لتوليف الكلام"
+    },
+    "cartesiaEngine": {
+      "model": "النموذج",
+      "modelTooltip": "نموذج Cartesia Sonic المستخدم لتوليف الكلام",
+      "manualVoiceId": "معرّف صوت يدوي",
+      "manualVoiceIdTooltip": "فعّل هذا للصق معرّف صوت Cartesia مخصص بدلًا من اختيار صوت معروف.",
+      "voice": "الصوت",
+      "voiceTooltip": "اسم صوت Cartesia المحدد لتوليف الكلام",
+      "voiceId": "معرّف الصوت",
+      "voiceIdTooltip": "معرّف صوت Cartesia. Katie هو الصوت الإنجليزي الأمريكي الافتراضي الموصى به.",
+      "format": "التنسيق",
+      "formatTooltip": "حاوية إخراج الصوت"
+    },
+    "elevenlabsEngine": {
+      "manualVoiceId": "معرّف صوت يدوي",
+      "manualVoiceIdTooltip": "بدّل لإدخال معرّف الصوت يدويًا بدلًا من اختياره من القائمة",
+      "voiceId": "معرّف الصوت",
+      "voiceIdPlaceholder": "مثال: 21m00Tcm4TlvDq8ikWAM",
+      "verify": "تحقق",
+      "verified": "تم التحقق",
+      "cached": "مخزَّن مؤقتًا",
+      "findVoices": "ابحث عن معرّفات الأصوات في",
+      "voice": "الصوت",
+      "voiceTooltip": "اختر من مكتبة أصوات ElevenLabs الخاصة بك",
+      "load": "تحميل",
+      "setupApiKeyFirst": "أعدّ مفتاح API أولًا",
+      "clickLoadToFetch": "انقر على «تحميل» لجلب الأصوات المتاحة",
+      "setupApiKeyInSettings": "أعدّ مفتاح API في الإعدادات أولًا",
+      "model": "النموذج",
+      "modelTooltip": "نموذج الذكاء الاصطناعي لتوليف الكلام",
+      "format": "التنسيق",
+      "formatTooltip": "تنسيق إخراج الصوت",
+      "voiceSettings": "إعدادات الصوت",
+      "stability": "الثبات",
+      "stabilityTooltip": "القيم الأعلى تجعل الصوت أكثر ثباتًا، والأقل أكثر تنوعًا",
+      "similarity": "التشابه",
+      "similarityTooltip": "القيم الأعلى تجعل الصوت أقرب إلى المتحدث الأصلي",
+      "style": "الأسلوب",
+      "styleTooltip": "القيم الأعلى تجعل الصوت أكثر تعبيرًا (0 للتعطيل)",
+      "speakerBoost": "تعزيز المتحدث",
+      "speakerBoostTooltip": "يحسّن وضوح الصوت وجودته"
+    },
+    "apiSetup": {
+      "title": "إعداد واجهة {engine} API",
+      "description": "أدخل مفتاح API لتفعيل تحويل النص إلى كلام عبر {engine}.",
+      "apiKey": "مفتاح API",
+      "placeholderOpenai": "sk-...",
+      "placeholderElevenlabs": "xi-...",
+      "placeholderCartesia": "sk_car_...",
+      "placeholderFish": "مفتاح API الخاص بـ Fish Audio",
+      "placeholderXai": "مفتاح API الخاص بـ xAI",
+      "placeholderMistral": "مفتاح API الخاص بـ Mistral",
+      "placeholderGoogle": "AIza...",
+      "placeholderMicrosoft": "مفتاح API الخاص بـ Microsoft",
+      "endpointLabel": "نقطة النهاية",
+      "endpointPlaceholder": "https://<region>.tts.speech.microsoft.com/",
+      "installButton": "تثبيت",
+      "installing": "جارٍ التثبيت...",
+      "checkButton": "تحقق",
+      "valid": "مفتاح API صالح",
+      "invalid": "فشل التحقق من مفتاح API",
+      "testPassed": "نجح اختبار المحرك",
+      "testFailed": "فشل اختبار المحرك",
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "envSentinel": "•••• (من ‎.env)"
+    },
+    "error": {
+      "loadFailed": "تعذّر تحميل إعدادات المحرك",
+      "loadDescription": "حدث خطأ أثناء تحميل تهيئة المحرك."
+    },
+    "envKeyDialog": {
+      "title": "‎مفتاح من ‎.env نشط",
+      "body": "{engine} يستخدم حاليًا مفتاح API من {envVar} في ملف ‎.env. سيتم حفظ المفتاح الذي كتبته، لكنه لن يعمل حتى تحذف {envVar} من ‎.env وتعيد تشغيل التطبيق.",
+      "confirm": "حفظ على أي حال"
+    }
+  },
+  "engines": {
+    "dashboard": {
+      "title": "إعداد المحركات",
+      "description": "اضبط مفاتيح API السحابية وأدر التثبيتات المحلية واختبر كل محرك. اختر الأصوات والنماذج في الملفات الشخصية.",
+      "filter": "تصفية المحركات",
+      "all": "الكل",
+      "availableModels": "النماذج المتاحة:",
+      "hideKey": "إخفاء مفتاح API",
+      "showKey": "إظهار مفتاح API",
+      "installing": "التثبيت جارٍ",
+      "statusUnknown": "الحالة غير متاحة",
+      "notInstalled": "غير مثبت",
+      "noKey": "لا يلزم مفتاح",
+      "keySet": "تم ضبط المفتاح",
+      "keyRequired": "يلزم الإعداد"
+    },
+    "docs": "التوثيق",
+    "noCredentialNeeded": "لا يلزم مفتاح API.",
+    "daemonIdleTimeout": "الإيقاف عند الخمول",
+    "daemonIdleTimeoutHint": "إيقاف المحرك المحلي المقيم بعد هذه المدة دون قراءة لتحرير ذاكرته. القراءة التالية تعيد تشغيله (~بدء بارد).",
+    "installCuda": "تثبيت بيئة تشغيل NVIDIA GPU",
+    "installCudaHint": "فعّل هذا عندما يستخدم ملف التعريف تسريع GPU. تؤدي إعادة التثبيت إلى تغيير بيئة تشغيل المحرك.",
+    "installFailed": "فشل التثبيت",
+    "saveBeforeTestFailed": "احفظ تغييراتك قبل الاختبار.",
+    "installDone": "اكتمل التثبيت",
+    "retry": "إعادة المحاولة",
+    "reinstall": "إعادة التثبيت",
+    "voiceInstalled": "مثبّت",
+    "sharedModelHint": "تنزيل نموذج مشترك واحد؛ يشمل كل الأصوات المدرجة.",
+    "installedAllVoices": "مثبّت — كل الأصوات متاحة.",
+    "piperPerVoiceHint": "اختر الأصوات المراد تنزيلها (كل صوت نموذج منفصل).",
+    "uninstall": "إلغاء التثبيت",
+    "uninstallDone": "تم إلغاء التثبيت",
+    "uninstallFailed": "فشل إلغاء التثبيت",
+    "uninstallConfirm": "إزالة ملفات هذا المحرك وملفاته التنفيذية؟ ستُحذف النماذج المنزَّلة. ستتوقف ملفات التعريف التي تستخدمه عن العمل حتى تعيد تثبيته.",
+    "binaryHint": "يثبّت ملفًا تنفيذيًا لسطر الأوامر. دون تنزيل نموذج.",
+    "binaryInstalled": "مثبّت وجاهز."
+  },
+  "play": {
+    "title": "تشغيل",
+    "placeholder": "اكتب نصًا أو الصقه لتوليده.",
+    "clear": "مسح",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "stop": "إيقاف",
+    "replay": "إعادة التشغيل",
+    "abort": "إلغاء",
+    "listening": "في وضع الاستماع",
+    "paused": "متوقف مؤقتًا",
+    "processing": "جارٍ المعالجة...",
+    "history": "السجل الأخير",
+    "noHistory": "لا يوجد سجل بعد",
+    "truncated": "تم اقتطاع النص",
+    "truncatedDescription": "تم اقتطاع النص من {original} إلى {truncated} حرفًا (الحد الأقصى: {max})",
+    "characters": "{count} حرف",
+    "replayTooltip": "إعادة تشغيل آخر صوت",
+    "playLatestTooltip": "تشغيل الأحدث من السجل",
+    "playTooltip": "تشغيل",
+    "pauseTooltip": "إيقاف مؤقت",
+    "resumeTooltip": "استئناف",
+    "stopTooltip": "إيقاف",
+    "abortTooltip": "إلغاء التوليف أو التشغيل",
+    "skipBackTooltip": "رجوع 5 ثوانٍ",
+    "skipFwdTooltip": "تقديم 5 ثوانٍ",
+    "readAloud": "القراءة بصوت عالٍ",
+    "nowReadingAria": "يُقرأ الآن",
+    "textLabel": "النص المراد قراءته بصوت عالٍ",
+    "controlsAria": "عناصر التحكم في القراءة",
+    "restored": "تمت استعادة النص والصوت والسرعة. تستخدم درجة الصوت والتأثيرات الملف الشخصي الحالي."
+  },
+  "history": {
+    "title": "السجل",
+    "loading": "جارٍ التحميل...",
+    "empty": "لا توجد عناصر في السجل بعد",
+    "fragments": "{count} أجزاء",
+    "playSaved": "تشغيل الصوت المحفوظ",
+    "reSynthesize": "إعادة التوليف والتشغيل",
+    "reSynthesizeTooltip": "إعادة التوليف بالإعدادات الحالية",
+    "delete": "حذف من السجل",
+    "deleteAllFragments": "حذف كل الأجزاء",
+    "playAll": "تشغيل الكل",
+    "playAllTooltip": "تشغيل كل الأجزاء بالترتيب",
+    "playThisFragment": "تشغيل هذا الجزء",
+    "noAudioFile": "لا يوجد ملف صوتي",
+    "deleteEntry": "حذف الإدخال؟",
+    "deleteBatch": "حذف كل الأجزاء؟",
+    "deleteBatchDescription": "سيؤدي هذا إلى حذف كل أجزاء هذه الدفعة وملفاتها الصوتية نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+    "deleteEntryWithFile": "سيؤدي هذا إلى حذف إدخال السجل وملفه الصوتي نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+    "deleteEntryOnly": "سيؤدي هذا إلى حذف إدخال السجل نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+    "cancel": "إلغاء",
+    "confirmDelete": "حذف",
+    "toast": {
+      "playing": "جارٍ تشغيل صوت من السجل",
+      "playingFragments": "جارٍ تشغيل كل الأجزاء",
+      "reSynthesizing": "جارٍ إعادة التوليف والتشغيل",
+      "deleted": "تم الحذف من السجل",
+      "deletedBatch": "تم حذف الدفعة من السجل",
+      "failedToPlay": "فشل التشغيل",
+      "failedToReSpeak": "فشلت إعادة القراءة",
+      "failedToDelete": "فشل الحذف"
+    },
+    "deleteEntryTooltip": "حذف العنصر",
+    "confirmDeleteEntry": "هل تريد حذف عنصر السجل هذا؟ لا يمكن التراجع عن هذا الإجراء.",
+    "meta": {
+      "engine": "المحرك:",
+      "voice": "الصوت:",
+      "duration": "المدة:",
+      "length": "الطول:",
+      "attempts": "المحاولات:",
+      "app": "التطبيق:",
+      "output": "المخرجات:"
+    },
+    "searchPlaceholder": "ابحث في محتوى النص...",
+    "filters": "عوامل التصفية",
+    "activeFilters": "عوامل التصفية النشطة:"
+  },
+  "toast": {
+    "success": {
+      "engineSaved": "تم حفظ المحرك بنجاح",
+      "settingsSaved": "تم حفظ الإعدادات",
+      "welcome": "مرحبًا بك في CopySpeech!",
+      "configSaved": "تم حفظ التهيئة! لنبدأ.",
+      "hudTest": "تم تشغيل اختبار HUD",
+      "historyCleanup": "اكتمل تنظيف السجل",
+      "installerLaunched": "تم تشغيل برنامج تثبيت Kitten TTS في نافذة جديدة",
+      "settingsCopied": "تم نسخ الإعدادات إلى الحافظة",
+      "settingsDownloaded": "تم تنزيل الإعدادات",
+      "settingsImported": "تم استيراد الإعدادات بنجاح",
+      "settingsReset": "تمت إعادة ضبط الإعدادات — بدء إعداد جديد",
+      "synthesisAborted": "تم إلغاء التوليف",
+      "voicesSaved": "تم حفظ الأصوات بنجاح"
+    },
+    "error": {
+      "loadSettings": "تعذّر تحميل الإعدادات",
+      "saveSettings": "تعذّر حفظ الإعدادات",
+      "loadConfig": "تعذّر تحميل التهيئة",
+      "saveConfig": "تعذّر حفظ الإعدادات",
+      "voiceTest": "فشل اختبار الصوت",
+      "hudTest": "فشل اختبار HUD",
+      "cleanup": "فشل التنظيف",
+      "installer": "تعذّر تشغيل برنامج التثبيت",
+      "switchEngine": "تعذّر تبديل المحرك",
+      "saveFailed": "فشل حفظ الإعدادات: {error}",
+      "cleanupFailed": "فشل التنظيف: {error}",
+      "hotkeyRegistration": "فشل تسجيل الاختصار: {error}",
+      "switchProfile": "فشل تبديل الملف الشخصي: {error}",
+      "resetSettings": "فشلت إعادة تعيين الإعدادات: {error}",
+      "copyToClipboard": "تعذّر النسخ إلى الحافظة",
+      "voicesSave": "فشل الحفظ: {error}",
+      "effectsLoad": "فشل تحميل التأثيرات: {error}",
+      "effectSave": "فشل حفظ التأثير: {error}",
+      "previewFailed": "فشلت المعاينة: {error}",
+      "engineInstallFailed": "فشل تثبيت {engine}. اختر محركًا آخر أو أعد المحاولة.",
+      "engineInstallStart": "تعذّر بدء تثبيت {engine}: {error}"
+    },
+    "info": {
+      "httpEngineRemoved": "تمت إزالة محرك HTTP. تم التبديل إلى المحرك المحلي."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "مرحبًا بك في CopySpeech",
+      "subtitle": "هيّئ محرك تحويل النص إلى كلام للبدء، أو تخطَّ هذه الخطوة وأعدّه لاحقًا."
+    },
+    "chooseEngine": "اختر محرك الصوت",
+    "switchAnytime": "يمكن تغيير المحرك في أي وقت من الإعدادات.",
+    "recommended": "موصى به",
+    "noKeyNeeded": "بدون مفتاح API",
+    "apiKeyInSettings": "مفتاح API في الإعدادات",
+    "engines": {
+      "tinyvoca": {
+        "detail": "أصوات إنجليزية فورية على المعالج. صوتان، نحو 45 ميغابايت، بدون مفتاح."
+      },
+      "kale": {
+        "detail": "أصوات إنجليزية سريعة على المعالج. عشرة أصوات، نحو 29 ميغابايت، بدون مفتاح."
+      },
+      "kokoro": {
+        "detail": "أصوات طبيعية تعمل دون اتصال بالكامل. تنزيل لمرة واحدة بحجم 335 ميغابايت تقريباً."
+      },
+      "edge": {
+        "detail": "أصوات Microsoft مجانية. لا حاجة للتثبيت، وتعمل فوراً."
+      },
+      "fish": {
+        "detail": "أصوات معبرة مع نموذج مجاني مضمّن."
+      }
+    },
+    "otherLocalEngines": "يمكن تثبيت محركات محلية أخرى (Kitten وQwen وPiper) لاحقاً من صفحة المحركات.",
+    "loading": "جارٍ تحميل التهيئة...",
+    "installing": "جارٍ التثبيت...",
+    "installFailed": "فشل التثبيت.",
+    "installed": "تم التثبيت",
+    "complete": "ابدأ",
+    "installingUv": "جارٍ تثبيت uv…",
+    "installUv": "تثبيت uv",
+    "uvRequired": "تُثبَّت المحركات المحلية عبر uv، وهو مثبِّت صغير لسطر الأوامر (نحو 30 ميغابايت، مرة واحدة).",
+    "installingEngine": "جارٍ تثبيت {engine} (مرة واحدة)",
+    "engineReady": "تم تثبيت {engine} وهو جاهز.",
+    "engineInstallHint": "يظهر التنزيل هنا. تفضّل التخطي؟ Edge-TTS يعمل فوراً.",
+    "installEngineCta": "ثبّت {engine} وابدأ"
+  },
+  "effects": {
+    "title": "المؤثرات الصوتية",
+    "description": "تطبيق مؤثر معالجة لاحقة على التشغيل. تُطبَّق المؤثرات في الوقت الفعلي ولا تعدّل الصوت المحفوظ.",
+    "preview": "معاينة",
+    "previewing": "جارٍ المعاينة...",
+    "activeTooltip": "المؤثر المطبَّق على كل تشغيل. يمكن التبديل فورًا دون إعادة التشغيل."
+  },
+  "footer": {
+    "listening": "في وضع الاستماع",
+    "paused": "متوقف مؤقتًا",
+    "switchEngine": "تبديل محرك TTS. المحرك الحالي: {engine}",
+    "available": "متاح",
+    "unavailable": "غير متاح - تحقق من التهيئة",
+    "error": "خطأ في التحقق من التوفر",
+    "notChecked": "لم يُفحص - انقر للتبديل"
+  },
+  "profiles": {
+    "title": "ملفات تعريف الصوت",
+    "sound": "الصوت",
+    "newFromTemplate": "ملف تعريف جديد من قالب",
+    "activeProfile": "الملف النشط",
+    "startFrom": "ابدأ من",
+    "voiceTooltip": "الأصوات المعروفة من كتالوج المحرك أو من واجهة برمجة التطبيقات للمزود.",
+    "providerDefault": "الافتراضي للمزود",
+    "importPlaceholder": "الصق JSON الملف الشخصي هنا...",
+    "toast": {
+      "copied": "تم النسخ إلى الحافظة",
+      "copyFailed": "تعذّر النسخ",
+      "downloaded": "تم التنزيل",
+      "duplicated": "تم تكرار الملف الشخصي",
+      "deleted": "تم حذف الملف الشخصي",
+      "imported": "تم استيراد \"{name}\"",
+      "created": "تم إنشاء \"{name}\"",
+      "catalogFailed": "تعذّر تحميل كتالوج المحرك: {error}",
+      "voicesLoaded": "عدد الأصوات المحمّلة: {count}",
+      "voiceRefreshFailed": "فشل تحديث الأصوات: {error}"
+    },
+    "templateTooltip": "ملء مسبق للأمر والوسائط والصوت من محرك معروف. التعديل لاحقاً لا يغيّر القالب أبداً."
+  },
+  "voicePicker": {
+    "select": "اختر الصوت…",
+    "search": "ابحث عن الأصوات…",
+    "refresh": "تحديث",
+    "refreshFailed": "تعذر التحديث: {error}",
+    "notInList": "غير موجود في القائمة",
+    "noMatch": "لا توجد أصوات تطابق «{query}».",
+    "title": "اختر صوتًا",
+    "count": "{shown} من {total}",
+    "gender": "الجنس",
+    "language": "اللغة",
+    "style": "الأسلوب",
+    "all": "الكل",
+    "allGenders": "كل الأجناس",
+    "allLanguages": "كل اللغات",
+    "allStyles": "كل الأنماط",
+    "noFilterMatch": "لا توجد أصوات تطابق هذه المرشحات.",
+    "previewPlay": "معاينة",
+    "previewStop": "إيقاف المعاينة",
+    "generatePreview": "إنشاء معاينة",
+    "generatingPreview": "جارٍ إنشاء المعاينة",
+    "generateCost": "قد يستهلك إنشاء المعاينات رصيد المزوّد.",
+    "previewFailed": "تعذّر تشغيل هذه المعاينة.",
+    "noPreview": "لا تتوفر معاينة لهذا الصوت.",
+    "showMore": "عرض {count} المزيد"
+  },
+  "hotkey": {
+    "set": "تعيين",
+    "setAria": "تعيين اختصار عام",
+    "clearAria": "مسح الاختصار"
+  },
+  "quick": {
+    "doubleCopy": "الاستماع",
+    "doubleCopyTooltip": "الاستماع للنسخ المزدوج",
+    "effectsTooltip": "تطبيق تأثير صوتي على تشغيل TTS",
+    "postProcess": "معالجة لاحقة",
+    "postProcessTooltip": "يطبّق قالب المعالجة اللاحق النشط على النص قبل النطق. إذا فشل نموذج اللغة، يُنطق النص الأصلي.",
+    "postProcessUnsupported": "يحافظ القالب النشط على كل كلمة ويحتاج إلى نموذج صوت يقرأ الوسوم التعبيرية. قالب إعادة الصياغة مثل Concise يعمل مع أي محرك."
+  },
+  "recent": {
+    "viewAll": "عرض السجل كاملاً",
+    "allEngines": "كل المحركات",
+    "allStatuses": "كل الحالات",
+    "savedAudio": "صوت محفوظ",
+    "failed": "فشل",
+    "searchAria": "البحث في السجل",
+    "searchPlaceholder": "ابحث في النص أو الاسم أو الصوت…",
+    "filterEngineAria": "التصفية حسب المحرك",
+    "filterStatusAria": "التصفية حسب الحالة",
+    "selectAllAria": "تحديد كل القراءات المرئية",
+    "restoreTitle": "استعادة النص والصوت والسرعة",
+    "generationFailed": "فشل الإنشاء",
+    "rename": "إعادة التسمية",
+    "copyText": "نسخ النص",
+    "revealFile": "إظهار الملف",
+    "regenerate": "إعادة الإنشاء",
+    "renameTitle": "إعادة تسمية القراءة",
+    "renameDescription": "أعطِ هذه القراءة اسماً. اتركه فارغاً لعرض نصها فقط. تبقى أسماء ملفات الصوت كما هي.",
+    "saveName": "حفظ الاسم",
+    "deleteSelectedDescription": "هل تريد حذف القراءات المحددة وجميع أجزاء الصوت المحفوظة لها؟ لا يمكن التراجع عن هذا."
+  },
+  "voices": {
+    "loadFailed": "فشل التحميل"
+  },
+  "hud": {
+    "clipboardCopied": "تم نسخ الحافظة",
+    "processing": "جارٍ المعالجة..."
+  },
+  "htmlExport": {
+    "generating": "جارٍ إنشاء محتوى HTML...",
+    "generated": "تم إنشاء HTML بنجاح",
+    "preparing": "جارٍ تجهيز التنزيل...",
+    "complete": "اكتمل التصدير",
+    "failed": "فشل التصدير: {error}",
+    "unknownError": "خطأ غير معروف"
+  },
+  "update": {
+    "errors": {
+      "unreachable": "تعذّر الوصول إلى خادم التحديثات",
+      "signature": "توقيع التحديث غير صالح",
+      "network": "خطأ في الشبكة",
+      "checkFailed": "فشل التحقق من التحديثات",
+      "installFailed": "فشل تثبيت التحديث"
+    },
+    "status": {
+      "disabled": "التحديثات معطلة",
+      "downloading": "جارٍ التنزيل {percent}%",
+      "installing": "جارٍ التثبيت...",
+      "preparing": "جارٍ التحضير...",
+      "checking": "جارٍ التحقق...",
+      "upToDate": "محدّث",
+      "available": "يتوفر تحديث",
+      "check": "التحقق من التحديثات"
+    }
+  },
+  "tray": {
+    "open": "فتح CopySpeech",
+    "stop": "إيقاف القراءة",
+    "listening": "● في وضع الاستماع",
+    "paused": "○ متوقف مؤقتًا",
+    "speakClipboard": "قراءة الحافظة الآن",
+    "settings": "الإعدادات...",
+    "quit": "خروج"
+  }
+}

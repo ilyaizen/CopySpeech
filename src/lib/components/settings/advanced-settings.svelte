@@ -1,0 +1,120 @@
+<script lang="ts">
+  import { SettingRow } from "#lib/components/ui/setting-row/index.js";
+  import { Switch } from "#lib/components/ui/switch/index.js";
+  import { Select } from "#lib/components/ui/select/index.js";
+  import HotkeySettings from "#lib/components/settings/hotkey-settings.svelte";
+  import type { AppConfig, HudPosition } from "#lib/types";
+  import { _ } from "svelte-i18n";
+
+  let {
+    localConfig = $bindable(),
+    errors
+  }: { localConfig: AppConfig; errors: Record<string, string> } = $props();
+
+  const HUD_OPTIONS = [
+    { value: "disabled", label: "Disabled" },
+    { value: "top-left", label: $_("settings.hud.topLeft") },
+    { value: "top-center", label: $_("settings.hud.topCenter") },
+    { value: "top-right", label: $_("settings.hud.topRight") },
+    { value: "bottom-left", label: $_("settings.hud.bottomLeft") },
+    { value: "bottom-center", label: $_("settings.hud.bottomCenter") },
+    { value: "bottom-right", label: $_("settings.hud.bottomRight") }
+  ];
+
+  let hudValue = $derived(localConfig.hud.enabled ? localConfig.hud.position : "disabled");
+
+  function handleHudChange(e: Event) {
+    // SAFETY: this handler is only bound to the HUD <select>, whose target is that element.
+    const target = e.target as HTMLSelectElement;
+    const value = target.value;
+
+    if (value === "disabled") {
+      localConfig.hud.enabled = false;
+    } else {
+      localConfig.hud.enabled = true;
+      // SAFETY: the only non-disabled option values are the HudPosition ids.
+      localConfig.hud.position = value as HudPosition;
+    }
+  }
+</script>
+
+<div>
+  <div>
+    <SettingRow
+      label={`${$_("settings.general.experimental")} (Alpha)`}
+      tooltip={$_("settings.general.experimentalDescription")}
+    >
+      <Switch
+        id="experimental-enabled"
+        aria-label={`${$_("settings.general.experimental")} (Alpha)`}
+        bind:checked={localConfig.general.experimental_enabled}
+      />
+    </SettingRow>
+    {#if localConfig.general.experimental_enabled === true}
+      <div class="border-border mt-3 space-y-3 border-s ps-4">
+        <HotkeySettings bind:localConfig {errors} />
+        <SettingRow label={$_("common.effects")} tooltip={$_("settings.general.profileEffects")}>
+          <Switch
+            id="effects-enabled"
+            aria-label={$_("common.effects")}
+            bind:checked={localConfig.general.effects_enabled}
+          />
+        </SettingRow>
+        <SettingRow
+          label={$_("settings.general.autoSave")}
+          tooltip={$_("settings.general.autoSaveDescription")}
+        >
+          <Switch
+            id="auto-save-profiles"
+            aria-label={$_("settings.general.autoSave")}
+            bind:checked={localConfig.general.auto_save_profiles}
+          />
+        </SettingRow>
+        <SettingRow
+          label={$_("settings.history.enabled")}
+          tooltip={$_("settings.history.enabledDescription")}
+        >
+          <Switch
+            id="history-enabled"
+            aria-label={$_("settings.history.enabled")}
+            bind:checked={localConfig.history.enabled}
+          />
+        </SettingRow>
+        <SettingRow
+          label={$_("settings.postProcess.enabled")}
+          tooltip={$_("settings.postProcess.enabledDescription")}
+        >
+          <Switch
+            id="post-process-enabled"
+            aria-label={$_("settings.postProcess.enabled")}
+            bind:checked={localConfig.post_process.enabled}
+          />
+        </SettingRow>
+        <SettingRow
+          label={$_("settings.hud.overlay")}
+          tooltip={$_("settings.hud.enabledDescription")}
+        >
+          <Switch
+            id="hud-enabled"
+            aria-label={$_("settings.hud.overlay")}
+            bind:checked={localConfig.hud.enabled}
+          />
+        </SettingRow>
+        {#if localConfig.hud.enabled}
+          <SettingRow
+            label={$_("settings.hud.position")}
+            tooltip={$_("settings.hud.positionDescription")}
+          >
+            <Select
+              id="hud-position"
+              options={HUD_OPTIONS}
+              value={hudValue}
+              onchange={handleHudChange}
+              class="w-40"
+            />
+          </SettingRow>
+        {/if}
+      </div>
+    {/if}
+  </div>
+</div>

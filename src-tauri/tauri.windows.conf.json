@@ -1,0 +1,11 @@
+{
+  "build": {
+    "beforeDevCommand": "cargo build --release --manifest-path browser-native-host/Cargo.toml && bun run dev",
+    "beforeBuildCommand": "cargo build --release --manifest-path browser-native-host/Cargo.toml && bun run build"
+  },
+  "bundle": {
+    "resources": {
+      "../browser-native-host/target/release/copyspeech-browser-host.exe": "./"
+    }
+  }
+}

@@ -1,0 +1,900 @@
+{
+  "app": {
+    "title": "CopySpeech",
+    "logoAlt": "Logotipo de CopySpeech"
+  },
+  "nav": {
+    "play": "Reproducir",
+    "engine": "Motor",
+    "settings": "Configuración"
+  },
+  "header": {
+    "play": "Reproducir",
+    "voices": "Perfiles",
+    "engines": "Motores",
+    "history": "Historial",
+    "settings": "Configuración",
+    "tagline": "Texto a voz con IA para tu portapapeles",
+    "navAria": "Navegación principal"
+  },
+  "common": {
+    "loading": "Cargando...",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "reset": "Restablecer valores predeterminados",
+    "test": "Probar",
+    "close": "Cerrar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Listo",
+    "yes": "Sí",
+    "no": "No",
+    "ok": "Aceptar",
+    "error": "Error",
+    "success": "Éxito",
+    "warning": "Advertencia",
+    "info": "Información",
+    "delete": "Eliminar",
+    "duplicate": "Duplicar",
+    "export": "Exportar",
+    "import": "Importar",
+    "name": "Nombre",
+    "engine": "Motor",
+    "voice": "Voz",
+    "speed": "Velocidad",
+    "pitch": "Tono",
+    "effect": "Efecto",
+    "effects": "Efectos",
+    "hotkey": "Atajo de teclado",
+    "volume": "Volumen",
+    "toggleTheme": "Cambiar tema",
+    "tryAgain": "Intentar de nuevo",
+    "moreInfo": "Más información"
+  },
+  "settings": {
+    "title": "Configuración",
+    "tabs": {
+      "general": "General",
+      "history": "Historial",
+      "effects": "Efectos",
+      "advanced": "Avanzado",
+      "misc": "Varios",
+      "playback": "Reproducción",
+      "postProcess": "Posprocesamiento"
+    },
+    "sections": {
+      "general": "General",
+      "startup": "Inicio",
+      "appearance": "Apariencia",
+      "playback": "Reproducción",
+      "hud": "Superposición HUD",
+      "history": "Historial",
+      "triggers": "Desencadenadores de lectura",
+      "hotkeys": "Atajos de teclado",
+      "pagination": "Preparación de texto",
+      "sanitization": "Limpieza de texto",
+      "postProcess": "Posprocesado con LLM",
+      "effects": "Efectos",
+      "appInfo": "Información de la aplicación",
+      "importExport": "Importar / Exportar",
+      "audioDelivery": "Entrega de audio"
+    },
+    "categories": {
+      "general": "General",
+      "playback": "Reproducción",
+      "triggers": "Activadores",
+      "pagination": "Paginación",
+      "sanitization": "Limpieza de texto",
+      "history": "Historial",
+      "hud": "Superposición HUD",
+      "about": "Acerca de"
+    },
+    "descriptions": {
+      "general": "Comportamiento al iniciar y controles de la ventana",
+      "playback": "Ajustes de volumen y exportación de audio",
+      "triggers": "Detección de copias y límites de texto",
+      "pagination": "Divide los textos largos en fragmentos para reproducir el TTS de forma progresiva",
+      "sanitization": "Limpieza y normalización del texto",
+      "history": "Historial de generaciones y almacenamiento",
+      "hud": "Visualización de la forma de onda y posición",
+      "about": "Información de versión y reconocimientos"
+    },
+    "actions": {
+      "save": "Guardar cambios",
+      "cancel": "Cancelar",
+      "reset": "Restablecer valores predeterminados",
+      "test": "Probar",
+      "tryAgain": "Reintentar"
+    },
+    "general": {
+      "showTrayIcon": "Mostrar icono en la bandeja",
+      "showTrayIconTooltip": "Mostrar CopySpeech en la bandeja del sistema. Sin el icono, la aplicación se abre normalmente y se cierra al cerrar la ventana.",
+      "language": "Idioma",
+      "languageDescription": "Selecciona tu idioma preferido",
+      "systemLanguage": "Sistema",
+      "launchOnLogin": "Iniciar con la sesión",
+      "startMinimized": "Iniciar minimizado en la bandeja",
+      "showNotifications": "Mostrar notificaciones",
+      "closeBehavior": "Comportamiento del botón cerrar",
+      "appearance": "Apariencia",
+      "debugMode": "Modo de depuración",
+      "updateChecks": "Buscar actualizaciones automáticamente",
+      "autoSave": "Guardar cambios automáticamente",
+      "autoSaveDescription": "Guarda los cambios automáticamente 800 ms después del último cambio en Configuración, Motores y Voces, sin barra de Guardar/Cancelar",
+      "launchOnLoginTooltip": "Abrir CopySpeech al iniciar sesión",
+      "startMinimizedLabel": "Iniciar en la bandeja",
+      "startMinimizedTooltip": "Iniciar con la ventana oculta cuando el icono de la bandeja está activado. La configuración inicial siempre se abre normalmente.",
+      "minimizeToTray": "Cerrar a la bandeja",
+      "minimizeToTrayTooltip": "Mantener CopySpeech en ejecución en la bandeja al cerrar la ventana. Si se desactiva, cerrar la ventana cierra la aplicación.",
+      "experimental": "Funciones experimentales",
+      "experimentalDescription": "Desactivar esto pausa el Historial, el Posprocesamiento y los Efectos, pero conserva sus ajustes y las lecturas guardadas. El historial ocupa espacio en disco; el posprocesamiento puede aumentar el uso de red y la demora. Volver a activarlo restaura las opciones guardadas.",
+      "profileEffects": "Los efectos se configuran por perfil de voz en Voces."
+    },
+    "playback": {
+      "title": "Ajustes de reproducción",
+      "onRetrigger": "Al iniciar una nueva lectura",
+      "onRetriggerDescription": "Qué ocurre cuando se activa el TTS mientras ya se está reproduciendo",
+      "volume": "Volumen",
+      "volumeDescription": "Volumen de reproducción (0-100 %)",
+      "streaming": "Transmitir audio",
+      "streamingDescription": "Comienza la reproducción a medida que llega el audio en motores en la nube compatibles y motores locales listos. Desactivado, la reproducción espera a que finalice la síntesis.",
+      "duck": "Bajar otras apps al leer",
+      "duckDescription": "Baja el audio de otras aplicaciones mientras CopySpeech habla y luego lo restaura. Por ahora, solo en Windows.",
+      "duckLevel": "Volumen de otras apps al leer",
+      "duckLevelDescription": "Volumen al que bajan las otras aplicaciones, como porcentaje de su nivel propio",
+      "captionAnimation": "Animar los subtítulos",
+      "captionAnimationDescription": "Desliza la pastilla de resaltado entre las palabras leídas durante la lectura. Desactivado, el resaltado salta a cada palabra.",
+      "playbackSpeed": "Velocidad",
+      "playbackSpeedDescription": "Velocidad de reproducción (0,5x - 2x)",
+      "pitch": "Tono",
+      "pitchDescription": "Cambio de tono (0,5x - 2x)",
+      "stopAndRestart": "Interrumpir la lectura actual",
+      "queueAfterCurrent": "Poner en cola tras el actual"
+    },
+    "triggers": {
+      "title": "Ajustes de activadores",
+      "listen": "Escuchar la doble copia",
+      "listenDescription": "Vigila el portapapeles por si hay dobles copias",
+      "doubleCopyWindow": "Ventana de detección de doble copia (ms)",
+      "doubleCopyWindowDescription": "Tiempo en el que una segunda copia activa el TTS (100-5000 ms)",
+      "maxTextLength": "Longitud máxima del texto",
+      "maxTextLengthDescription": "Número máximo de caracteres que se leen (el texto más largo se recorta con una advertencia)"
+    },
+    "pagination": {
+      "title": "Ajustes de paginación",
+      "enabled": "Paginación",
+      "description": "Divide los textos largos en fragmentos para reproducir el TTS de forma progresiva",
+      "fragmentSize": "Tamaño del fragmento (caracteres)",
+      "fragmentSizeDescription": "Número máximo de caracteres por fragmento (100-10.000)"
+    },
+    "hud": {
+      "enabledDescription": "Muestra la superposición de la forma de onda durante la reproducción",
+      "overlay": "Superposición HUD",
+      "position": "Posición",
+      "positionDescription": "Dónde aparece la superposición HUD en pantalla.",
+      "testHud": "Probar la pantalla HUD",
+      "topLeft": "Arriba a la izquierda",
+      "topCenter": "Arriba al centro",
+      "topRight": "Arriba a la derecha",
+      "bottomLeft": "Abajo a la izquierda",
+      "bottomCenter": "Abajo al centro",
+      "bottomRight": "Abajo a la derecha"
+    },
+    "history": {
+      "title": "Ajustes del historial",
+      "enabled": "Historial",
+      "enabledDescription": "Guarda lecturas con opción de búsqueda para reproducirlas después. Desactivado, la pequeña caché de voz sigue funcionando; el historial existente se conserva.",
+      "storageMode": "Modo de almacenamiento",
+      "persistent": "Permanente",
+      "temporary": "Temporal",
+      "generationsFolder": "Carpeta de generaciones",
+      "generationsFolderDescription": "Carpeta donde se guardan las generaciones de TTS. Déjala en blanco para usar la predeterminada.",
+      "generationsFolderPlaceholder": "Predeterminada: Documents/CopySpeech",
+      "autoDeleteTitle": "Eliminar generaciones automáticamente",
+      "autoDeleteKeepLatest": "Mantener las últimas",
+      "autoDeleteNever": "Nunca",
+      "autoDeleteAfterDays": "Después de",
+      "days": "días",
+      "manualCleanupTitle": "Limpieza manual",
+      "manualCleanupDescription": "Ejecuta ahora la limpieza para eliminar entradas antiguas y archivos huérfanos",
+      "runCleanup": "Ejecutar limpieza ahora",
+      "cleanupDialog": {
+        "title": "¿Ejecutar la limpieza del historial?",
+        "description": "Esto aplicará las reglas actuales de eliminación automática",
+        "orphanedFiles": "Eliminar los archivos de audio huérfanos que no aparecen en el historial",
+        "cannotUndo": "Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Ejecutar limpieza"
+      },
+      "cleanupOrphaned": "Limpiar archivos huérfanos"
+    },
+    "sanitization": {
+      "title": "Ajustes de limpieza de texto",
+      "enabled": "Limpieza de texto",
+      "enabledDescription": "Elimina el formato no deseado del texto del portapapeles antes del TTS",
+      "markdown": "Quitar la sintaxis de Markdown",
+      "markdownDescription": "Elimina todo el formato de Markdown (títulos, negrita, cursiva, bloques de código, enlaces, listas y citas)",
+      "stripCodeBlocks": "Bloques de código",
+      "stripCodeBlocksDescription": "Elimina los bloques de código delimitados por tres comillas invertidas",
+      "stripInlineCode": "Código en línea",
+      "stripInlineCodeDescription": "Elimina el código en línea entre una sola comilla invertida; desactivado por defecto para conservar `terms` en textos técnicos",
+      "stripHeaders": "Títulos",
+      "stripHeadersDescription": "Elimina las almohadillas de los títulos de Markdown y conserva el texto",
+      "stripLinks": "Enlaces",
+      "stripLinksDescription": "Quita la sintaxis de los enlaces de Markdown y conserva el texto del enlace",
+      "stripBoldItalic": "Negrita y cursiva",
+      "stripBoldItalicDescription": "Elimina los marcadores **negrita** y *cursiva* — desactivado de forma predeterminada para que los motores los articulen como énfasis",
+      "syntaxOptions": "Opciones de sintaxis",
+      "stripLists": "Listas",
+      "stripListsDescription": "Elimina los marcadores de listas con viñetas y numeradas",
+      "stripBlockquotes": "Citas",
+      "stripBlockquotesDescription": "Elimina el prefijo > de las citas",
+      "ttsNormalization": "Expandir abreviaturas visuales",
+      "ttsNormalizationDescription": "Convierte URL, barras, abreviaturas, unidades métricas y símbolos en texto fácil de leer en voz alta"
+    },
+    "postProcess": {
+      "title": "Posprocesado con LLM",
+      "description": "Reescribe el texto copiado con un proveedor de LLM compatible con OpenAI para que la lectura sea breve y cómoda de escuchar.",
+      "enabled": "Posprocesar texto",
+      "enabledDescription": "Envía el texto saneado por el modelo de chat del proveedor activo antes del TTS. Si falla, se usa el texto original.",
+      "minChars": "Longitud mínima",
+      "minCharsTooltip": "Condensa solo textos de al menos esta cantidad de caracteres; los más cortos se leen tal cual. 0 condensa todo.",
+      "requireRequestFlag": "Solo bajo petición",
+      "requireRequestFlagTooltip": "Condensa solo cuando quien llama lo pide explícitamente (campo post_process del servidor de control o CLI --post_process). Desactivado: se condensa todo texto que cumpla el requisito.",
+      "apiKey": "Clave de API",
+      "apiKeyPlaceholder": "gsk_...",
+      "apiKeyHelp": "Crea una clave en console.groq.com",
+      "testKey": "Probar",
+      "provider": "Proveedor",
+      "providerTooltip": "Funciona cualquier endpoint compatible con OpenAI. Añade el tuyo con el botón +.",
+      "name": "Nombre",
+      "nameTooltip": "Nombre que se muestra para este proveedor.",
+      "baseUrl": "URL base",
+      "baseUrlTooltip": "Raíz de la API compatible con OpenAI, p. ej. https://api.groq.com/openai/v1",
+      "addProvider": "Añadir proveedor",
+      "refreshModels": "Obtener la lista de modelos",
+      "modelsEmpty": "El endpoint no devolvió modelos.",
+      "model": "Modelo",
+      "modelTooltip": "Los modelos pequeños son más rápidos; los grandes siguen las instrucciones con más fiabilidad.",
+      "prompt": "Plantilla de instrucciones",
+      "promptHelp": "Usa ${output} donde debe insertarse el texto copiado.",
+      "template": "Plantilla",
+      "templateTooltip": "La plantilla de prompt que se aplica antes de leer. Las integradas se pueden editar y restablecer; borra solo las tuyas.",
+      "addTemplate": "Añadir plantilla",
+      "deleteTemplate": "Eliminar plantilla",
+      "templateName": "Nombre",
+      "templateNameTooltip": "Nombre visible de esta plantilla.",
+      "templateClass": "Clase",
+      "templateClassTooltip": "Conservar: el LLM solo puede añadir etiquetas de entonación — se conserva cada palabra y el motor debe leer etiquetas de emoción. Reescribir: el LLM puede cambiar las palabras libremente; funciona con cualquier motor.",
+      "classPreserve": "Conservar palabras",
+      "classRewrite": "Reescritura libre",
+      "resetTemplate": "Restablecer a integrada"
+    },
+    "effects": {
+      "active": "Efecto activo",
+      "activeDescription": "Efecto de audio aplicado a cada reproducción del TTS",
+      "options": {
+        "none": "Ninguno",
+        "walkieTalkie": "Walkie-Talkie",
+        "gameBoy": "Game Boy de 8 bits",
+        "cyberpunk": "Cyberpunk"
+      }
+    },
+    "about": {
+      "version": "Versión",
+      "versionDescription": "Versión actual de CopySpeech",
+      "sourceCode": "Contribuir",
+      "sourceCodeDescription": "Consulta CopySpeech en GitHub",
+      "website": "Sitio web",
+      "github": "GitHub",
+      "acknowledgments": "Reconocimientos",
+      "acknowledgmentsTagline": "Gracias a los equipos detrás de estos motores de voz.",
+      "madeWith": "Hecho con {heart}, Rust + robots",
+      "buyMeCoffee": "Invítame a un café",
+      "donate": "Agradecer",
+      "checkUpdates": "Buscar actualizaciones",
+      "checkUpdatesTooltip": "Buscar automáticamente nuevas versiones al iniciar",
+      "updateStatus": "Estado de la actualización",
+      "debugMode": "Modo de depuración",
+      "debugModeTooltip": "Activar registros detallados e información de estado adicional",
+      "refreshing": "actualizando...",
+      "noLogs": "No hay registros disponibles",
+      "updateStatusTooltip": "Resultado de la última comprobación de actualizaciones."
+    },
+    "importExport": {
+      "tooltip": "Exporta, importa o restablece tu configuración",
+      "exportTitle": "Exportar configuración",
+      "exportDescription": "Copia el JSON de abajo o descárgalo como archivo",
+      "importTitle": "Importar configuración",
+      "importDescription": "Pega el JSON de configuración abajo o sube un archivo",
+      "pastePlaceholder": "Pega aquí el JSON de configuración...",
+      "resetTitle": "¿Restablecer toda la configuración?",
+      "resetConfirm": "Restablecer y reiniciar la configuración inicial"
+    },
+    "appearance": {
+      "theme": "Tema",
+      "themeTooltip": "Elige tu esquema de colores preferido",
+      "animations": "Animaciones",
+      "animationsTooltip": "Activa o desactiva las transiciones de fundido de la interfaz",
+      "animationsReducedTooltip": "La preferencia de movimiento reducido del sistema mantiene las transiciones desactivadas."
+    },
+    "hotkey": {
+      "enable": "Atajo",
+      "enableTooltip": "Activar TTS desde cualquier aplicación",
+      "globalHotkey": "Atajo global",
+      "globalHotkeyTooltip": "Pulsa una combinación de teclas para definirla. Requiere al menos un modificador (Ctrl, Alt, Mayús, Win)."
+    }
+  },
+  "engine": {
+    "title": "Motor",
+    "selectEngine": "Seleccionar motor TTS",
+    "testing": "Probando...",
+    "kind": {
+      "local": "Local",
+      "cloud": "Nube"
+    },
+    "kitten": {
+      "title": "Kitten TTS",
+      "description": "Cuatro modelos ONNX a elegir (25–80 MB) con 8 voces naturales. Optimizado para CPU con aceleración GPU opcional."
+    },
+    "qwen": {
+      "title": "Qwen3-TTS",
+      "description": "Qwen3-TTS CustomVoice multilingüe con 9 voces integradas. El modelo se descarga la primera vez que se usa."
+    },
+    "piper": {
+      "title": "Piper TTS",
+      "description": "TTS neuronal rápido y ligero con más de 20 voces en inglés. Funciona completamente sin conexión, sin cuenta ni internet."
+    },
+    "kokoro": {
+      "title": "Kokoro TTS",
+      "description": "TTS sin conexión de alta calidad, con voces naturales y amplia variedad de acentos. Mantiene su modelo en RAM y admite aceleración GPU."
+    },
+    "pocket": {
+      "title": "Pocket TTS",
+      "description": "Kyutai Pocket, un modelo de 100 M de parámetros diseñado para CPU, con voces en seis idiomas. Admite aceleración GPU."
+    },
+    "tiny-voca": {
+      "title": "tiny-voca",
+      "description": "TTS local y gratuita solo en inglés. 4,5 M de parámetros, solo CPU, dos voces. Solo lee texto en inglés."
+    },
+    "kale": {
+      "title": "Kale TTS",
+      "description": "TTS local y gratuita solo en inglés. 7,5 M de parámetros, solo CPU, diez voces de EE. UU. y británicas. Solo lee texto en inglés."
+    },
+    "tontaube-flash": {
+      "title": "Tontaube Flash",
+      "description": "TTS local y gratuita solo en inglés, con una voz (Marcus) y sin clonación de voz. Se ejecuta en la CPU, con un runtime de GPU NVIDIA CUDA opcional en Windows x64 y Linux x64. Requiere Windows x64, Linux x64 o arm64, o un Mac con Apple Silicon. Solo lee texto en inglés. El runtime de GPU para Windows no admite las GPU RTX 50 (Blackwell)."
+    },
+    "cartesia": {
+      "title": "Cartesia",
+      "description": "TTS natural y de baja latencia con Sonic 3.6. Requiere una clave de API y conexión a internet.",
+      "apiKey": "Clave de API",
+      "apiKeyDescription": "Tu clave de API se guarda en local y nunca se comparte.",
+      "check": "Comprobar",
+      "testEngine": "Probar motor"
+    },
+    "fish": {
+      "title": "Fish Audio",
+      "description": "Voces de IA expresivas con clonación de voz. Requiere una clave de API y conexión a internet.",
+      "apiKey": "Clave de API",
+      "apiKeyDescription": "Tu clave de API se almacena localmente y nunca se comparte.",
+      "check": "Comprobar",
+      "testEngine": "Probar motor"
+    },
+    "xai": {
+      "title": "xAI",
+      "description": "Voces Grok con subtítulos de palabras nativos y etiquetas de voz expresivas. Requiere una clave de API y conexión a internet.",
+      "apiKey": "Clave de API",
+      "apiKeyDescription": "Tu clave de API se guarda localmente y nunca se comparte.",
+      "check": "Comprobar",
+      "testEngine": "Probar motor"
+    },
+    "mistral": {
+      "title": "Mistral",
+      "description": "Voces Voxtral con etiquetas de emoción, ritmo y sonido. Requiere una clave de API y conexión a internet.",
+      "apiKey": "Clave de API",
+      "apiKeyDescription": "Tu clave de API se guarda localmente y nunca se comparte.",
+      "check": "Comprobar",
+      "testEngine": "Probar motor"
+    },
+    "elevenlabs": {
+      "title": "ElevenLabs",
+      "description": "Síntesis de voz con IA premium, con amplio rango emocional, más de 1000 voces y soporte multilingüe.",
+      "apiKey": "Clave de API",
+      "apiKeyDescription": "Tu clave de API se guarda en local y nunca se comparte.",
+      "check": "Comprobar",
+      "testEngine": "Probar motor"
+    },
+    "openai": {
+      "title": "OpenAI",
+      "description": "Voces naturales de alta calidad mediante la API de OpenAI. Requiere una clave de API y conexión a internet.",
+      "apiKey": "Clave de API",
+      "apiKeyDescription": "Tu clave de API se guarda en local y nunca se comparte.",
+      "check": "Comprobar",
+      "testEngine": "Probar motor"
+    },
+    "google": {
+      "title": "Google",
+      "description": "Generación de voz con la API de Gemini. Requiere una clave de API de Google AI.",
+      "apiKey": "Clave de API"
+    },
+    "microsoft": {
+      "title": "Microsoft Foundry",
+      "description": "Microsoft Foundry Speech. Requiere un endpoint regional y una clave de API.",
+      "apiKey": "Clave de API",
+      "endpoint": "Endpoint"
+    },
+    "edge": {
+      "title": "Edge TTS",
+      "description": "Voces de lectura en voz alta de Microsoft Edge. Gratis y sin clave de API, pero necesita conexión a internet."
+    },
+    "http": {
+      "title": "HTTP",
+      "description": "Envía las peticiones de síntesis a un endpoint HTTP personalizado configurado por perfil."
+    },
+    "setup": {
+      "install": "Instalar",
+      "installing": "Instalando...",
+      "tryAgain": "Reintentar",
+      "openInstaller": "Ejecutar el instalador",
+      "installManage": "Instalar / Gestionar"
+    },
+    "badges": {
+      "active": "Activo",
+      "default": "Predeterminado",
+      "offline": "Sin conexión",
+      "free": "Gratis",
+      "cloud": "Nube",
+      "paid": "De pago",
+      "freemium": "Freemium"
+    },
+    "info": {
+      "engineInformation": "Información del motor"
+    },
+    "loading": "Cargando los ajustes del motor...",
+    "saveBar": {
+      "saving": "Guardando...",
+      "cancel": "Cancelar",
+      "saveChanges": "Guardar cambios"
+    },
+    "testVoice": {
+      "title": "Probar voz",
+      "playing": "Reproduciendo...",
+      "description": "Reproduce una frase corta con el motor actual"
+    },
+    "localEngine": {
+      "voice": "Voz",
+      "piperModels": "Los archivos del modelo (.onnx + .onnx.json) deben colocarse en {dataDir}. Descárgalos desde",
+      "commandPreview": "Vista previa del comando",
+      "tempDirectory": "se resuelve en la carpeta temporal del sistema durante la ejecución.",
+      "testing": "Probando...",
+      "engineWorking": "El motor funciona",
+      "engineFailed": "La prueba del motor falló"
+    },
+    "openaiEngine": {
+      "model": "Modelo",
+      "modelTooltip": "Modelo de TTS de OpenAI para la síntesis de voz",
+      "voice": "Voz",
+      "voiceTooltip": "Estilo de voz para la síntesis"
+    },
+    "cartesiaEngine": {
+      "model": "Modelo",
+      "modelTooltip": "Modelo Sonic de Cartesia para la síntesis de voz",
+      "manualVoiceId": "ID de voz manual",
+      "manualVoiceIdTooltip": "Actívalo para pegar un ID de voz de Cartesia personalizado en lugar de elegir una conocida.",
+      "voice": "Voz",
+      "voiceTooltip": "Nombre de la voz de Cartesia que se usará para la síntesis",
+      "voiceId": "ID de voz",
+      "voiceIdTooltip": "ID de voz de Cartesia. Katie es la voz recomendada por defecto para inglés americano.",
+      "format": "Formato",
+      "formatTooltip": "Contenedor de salida de audio"
+    },
+    "elevenlabsEngine": {
+      "manualVoiceId": "ID de voz manual",
+      "manualVoiceIdTooltip": "Actívalo para escribir el ID de voz a mano en lugar de elegirlo de la lista",
+      "voiceId": "ID de voz",
+      "voiceIdPlaceholder": "p. ej., 21m00Tcm4TlvDq8ikWAM",
+      "verify": "Verificar",
+      "verified": "Verificado",
+      "cached": "En caché",
+      "findVoices": "Busca los ID de voz en",
+      "voice": "Voz",
+      "voiceTooltip": "Elige una voz de tu biblioteca de ElevenLabs",
+      "load": "Cargar",
+      "setupApiKeyFirst": "Configura primero tu clave de API",
+      "clickLoadToFetch": "Haz clic en «Cargar» para obtener las voces disponibles",
+      "setupApiKeyInSettings": "Configura primero tu clave de API en Configuración",
+      "model": "Modelo",
+      "modelTooltip": "Modelo de IA para la síntesis de voz",
+      "format": "Formato",
+      "formatTooltip": "Formato de salida de audio",
+      "voiceSettings": "Ajustes de voz",
+      "stability": "Estabilidad",
+      "stabilityTooltip": "Valores altos hacen la voz más consistente; valores bajos, más variable",
+      "similarity": "Similitud",
+      "similarityTooltip": "Valores altos hacen la voz más parecida al hablante original",
+      "style": "Estilo",
+      "styleTooltip": "Valores altos hacen la voz más expresiva (0 para desactivar)",
+      "speakerBoost": "Speaker Boost",
+      "speakerBoostTooltip": "Mejora la claridad y la calidad de la voz"
+    },
+    "apiSetup": {
+      "title": "Configuración de la API de {engine}",
+      "description": "Introduce tu clave de API para activar el texto a voz de {engine}.",
+      "apiKey": "Clave de API",
+      "placeholderOpenai": "sk-...",
+      "placeholderElevenlabs": "xi-...",
+      "placeholderCartesia": "sk_car_...",
+      "placeholderFish": "Clave de API de Fish Audio",
+      "placeholderXai": "Clave de API de xAI",
+      "placeholderMistral": "Clave de API de Mistral",
+      "placeholderGoogle": "AIza...",
+      "placeholderMicrosoft": "Clave de API de Microsoft",
+      "endpointLabel": "Endpoint",
+      "endpointPlaceholder": "https://<region>.tts.speech.microsoft.com/",
+      "installButton": "Instalar",
+      "installing": "Instalando...",
+      "checkButton": "Comprobar",
+      "valid": "Clave de API válida",
+      "invalid": "Falló la comprobación de la clave de API",
+      "testPassed": "Prueba del motor superada",
+      "testFailed": "Prueba del motor fallida",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "envSentinel": "•••• (de .env)"
+    },
+    "error": {
+      "loadFailed": "No se pudieron cargar los ajustes del motor",
+      "loadDescription": "Se produjo un error al cargar la configuración del motor."
+    },
+    "envKeyDialog": {
+      "title": "La clave de .env está activa",
+      "body": "{engine} está usando actualmente la clave API de {envVar} en tu archivo .env. La clave escrita se guardará, pero no surtirá efecto hasta que elimines {envVar} de .env y reinicies la app.",
+      "confirm": "Guardar de todos modos"
+    }
+  },
+  "engines": {
+    "dashboard": {
+      "title": "Configuración de motores",
+      "description": "Configura claves API, gestiona instalaciones locales y prueba cada motor. Elige voces y modelos en Perfiles.",
+      "filter": "Filtrar motores",
+      "all": "Todas",
+      "availableModels": "Modelos disponibles:",
+      "hideKey": "Ocultar clave API",
+      "showKey": "Mostrar clave API",
+      "installing": "Instalación en curso",
+      "statusUnknown": "Estado no disponible",
+      "notInstalled": "Sin instalar",
+      "noKey": "No requiere clave",
+      "keySet": "Clave configurada",
+      "keyRequired": "Requiere configuración"
+    },
+    "docs": "Documentación",
+    "noCredentialNeeded": "No requiere clave de API.",
+    "daemonIdleTimeout": "Apagado por inactividad",
+    "daemonIdleTimeoutHint": "Apaga un motor local residente tras este tiempo sin lecturas para liberar su memoria. La siguiente lectura lo reinicia (~arranque en frío).",
+    "installCuda": "Instalar el entorno de ejecución de GPU NVIDIA",
+    "installCudaHint": "Actívalo cuando el perfil use aceleración GPU. Reinstalar cambia el entorno de ejecución del motor.",
+    "installFailed": "La instalación falló",
+    "saveBeforeTestFailed": "Guarda los cambios antes de probar.",
+    "installDone": "Instalación completada",
+    "retry": "Reintentar",
+    "reinstall": "Reinstalar",
+    "voiceInstalled": "Instalada",
+    "sharedModelHint": "Un solo modelo compartido; se incluyen todas las voces de la lista.",
+    "installedAllVoices": "Instalado: todas las voces disponibles.",
+    "piperPerVoiceHint": "Selecciona las voces que quieres descargar (cada una es un modelo distinto).",
+    "uninstall": "Desinstalar",
+    "uninstallDone": "Desinstalado",
+    "uninstallFailed": "La desinstalación falló",
+    "uninstallConfirm": "¿Eliminar los archivos y binarios de este motor? Los modelos descargados se borrarán. Los perfiles que lo usan dejarán de funcionar hasta que lo reinstales.",
+    "binaryHint": "Instala un binario de línea de comandos. No descarga modelos.",
+    "binaryInstalled": "Instalado y listo."
+  },
+  "play": {
+    "title": "Reproducir",
+    "placeholder": "Escribe o pega el texto que quieres generar.",
+    "clear": "Borrar",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "stop": "Detener",
+    "replay": "Repetir",
+    "abort": "Abortar",
+    "listening": "Escuchando",
+    "paused": "En pausa",
+    "processing": "Procesando...",
+    "history": "Historial reciente",
+    "noHistory": "Todavía no hay historial",
+    "truncated": "Texto recortado",
+    "truncatedDescription": "Texto recortado de {original} a {truncated} caracteres (máximo: {max})",
+    "characters": "{count} caracteres",
+    "replayTooltip": "Repetir el último audio",
+    "playLatestTooltip": "Reproducir lo último del historial",
+    "playTooltip": "Reproducir",
+    "pauseTooltip": "Pausar",
+    "resumeTooltip": "Reanudar",
+    "stopTooltip": "Detener",
+    "abortTooltip": "Abortar la síntesis o la reproducción",
+    "skipBackTooltip": "Atrás 5 segundos",
+    "skipFwdTooltip": "Adelante 5 segundos",
+    "readAloud": "Leer en voz alta",
+    "nowReadingAria": "Leyendo ahora",
+    "textLabel": "Texto para leer en voz alta",
+    "controlsAria": "Controles de lectura",
+    "restored": "Texto, voz y velocidad restaurados. El tono y los efectos usan el perfil actual."
+  },
+  "history": {
+    "title": "Historial",
+    "loading": "Cargando...",
+    "empty": "Todavía no hay elementos en el historial",
+    "fragments": "{count} fragmentos",
+    "playSaved": "Reproducir el audio guardado",
+    "reSynthesize": "Volver a sintetizar y reproducir",
+    "reSynthesizeTooltip": "Vuelve a sintetizar con los ajustes actuales",
+    "delete": "Eliminar del historial",
+    "deleteAllFragments": "Eliminar todos los fragmentos",
+    "playAll": "Reproducir todo",
+    "playAllTooltip": "Reproduce todos los fragmentos en orden",
+    "playThisFragment": "Reproducir este fragmento",
+    "noAudioFile": "Sin archivo de audio",
+    "deleteEntry": "¿Eliminar la entrada?",
+    "deleteBatch": "¿Eliminar todos los fragmentos?",
+    "deleteBatchDescription": "Esto eliminará de forma permanente todos los fragmentos de este lote y sus archivos de audio. Esta acción no se puede deshacer.",
+    "deleteEntryWithFile": "Esto eliminará de forma permanente la entrada del historial y su archivo de audio. Esta acción no se puede deshacer.",
+    "deleteEntryOnly": "Esto eliminará de forma permanente la entrada del historial. Esta acción no se puede deshacer.",
+    "cancel": "Cancelar",
+    "confirmDelete": "Eliminar",
+    "toast": {
+      "playing": "Reproduciendo audio del historial",
+      "playingFragments": "Reproduciendo todos los fragmentos",
+      "reSynthesizing": "Volviendo a sintetizar y reproducir",
+      "deleted": "Eliminado del historial",
+      "deletedBatch": "Lote eliminado del historial",
+      "failedToPlay": "No se pudo reproducir",
+      "failedToReSpeak": "No se pudo volver a sintetizar",
+      "failedToDelete": "No se pudo eliminar"
+    },
+    "deleteEntryTooltip": "Eliminar entrada",
+    "confirmDeleteEntry": "¿Eliminar esta entrada del historial? Esta acción no se puede deshacer.",
+    "meta": {
+      "engine": "Motor:",
+      "voice": "Voz:",
+      "duration": "Duración:",
+      "length": "Longitud:",
+      "attempts": "Intentos:",
+      "app": "App:",
+      "output": "Salida:"
+    },
+    "searchPlaceholder": "Buscar en el texto...",
+    "filters": "Filtros",
+    "activeFilters": "Filtros activos:"
+  },
+  "toast": {
+    "success": {
+      "engineSaved": "Motor guardado correctamente",
+      "settingsSaved": "Ajustes guardados",
+      "welcome": "¡Bienvenido a CopySpeech!",
+      "configSaved": "¡Configuración guardada! Empecemos.",
+      "hudTest": "Prueba del HUD iniciada",
+      "historyCleanup": "Limpieza del historial completada",
+      "installerLaunched": "El instalador de Kitten TTS se ha abierto en una ventana nueva",
+      "settingsCopied": "Ajustes copiados al portapapeles",
+      "settingsDownloaded": "Ajustes descargados",
+      "settingsImported": "Ajustes importados correctamente",
+      "settingsReset": "Ajustes restablecidos: empieza la configuración desde cero",
+      "synthesisAborted": "Síntesis abortada",
+      "voicesSaved": "Voces guardadas correctamente"
+    },
+    "error": {
+      "loadSettings": "No se pudieron cargar los ajustes",
+      "saveSettings": "No se pudieron guardar los ajustes",
+      "loadConfig": "No se pudo cargar la configuración",
+      "saveConfig": "No se pudieron guardar los ajustes",
+      "voiceTest": "Falló la prueba de voz",
+      "hudTest": "Falló la prueba del HUD",
+      "cleanup": "La limpieza falló",
+      "installer": "No se pudo ejecutar el instalador",
+      "switchEngine": "No se pudo cambiar de motor",
+      "saveFailed": "Error al guardar la configuración: {error}",
+      "cleanupFailed": "Error en la limpieza: {error}",
+      "hotkeyRegistration": "Error al registrar el atajo: {error}",
+      "switchProfile": "Error al cambiar de perfil: {error}",
+      "resetSettings": "Error al restablecer la configuración: {error}",
+      "copyToClipboard": "Error al copiar al portapapeles",
+      "voicesSave": "Error al guardar: {error}",
+      "effectsLoad": "Error al cargar los efectos: {error}",
+      "effectSave": "Error al guardar el efecto: {error}",
+      "previewFailed": "Error en la vista previa: {error}",
+      "engineInstallFailed": "Falló la instalación de {engine}. Elige otro motor o vuelve a intentarlo.",
+      "engineInstallStart": "No se pudo iniciar la instalación de {engine}: {error}"
+    },
+    "info": {
+      "httpEngineRemoved": "El motor HTTP se ha eliminado. Se ha cambiado al motor local."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Bienvenido a CopySpeech",
+      "subtitle": "Configura tu motor de texto a voz para empezar, o sáltate este paso y configúralo más tarde."
+    },
+    "chooseEngine": "Elige tu motor de voz",
+    "switchAnytime": "Cambia de motor cuando quieras en Configuración.",
+    "recommended": "Recomendado",
+    "noKeyNeeded": "Sin clave de API",
+    "apiKeyInSettings": "Clave de API en Configuración",
+    "engines": {
+      "tinyvoca": {
+        "detail": "Voces en inglés al instante en tu CPU. Dos voces, unos 45 MB, sin clave."
+      },
+      "kale": {
+        "detail": "Voces en inglés rápidas en tu CPU. Diez voces, unos 29 MB, sin clave."
+      },
+      "kokoro": {
+        "detail": "Voces naturales totalmente sin conexión. Descarga única de unos 335 MB."
+      },
+      "edge": {
+        "detail": "Voces gratuitas de Microsoft. Nada que instalar, funciona al instante."
+      },
+      "fish": {
+        "detail": "Voces expresivas con modelo gratuito incluido."
+      }
+    },
+    "otherLocalEngines": "Puedes instalar más motores locales (Kitten, Qwen, Piper) después desde la página de motores.",
+    "loading": "Cargando la configuración...",
+    "installing": "Instalando...",
+    "installFailed": "La instalación falló.",
+    "installed": "Instalado",
+    "complete": "Empezar",
+    "installingUv": "Instalando uv…",
+    "installUv": "Instalar uv",
+    "uvRequired": "Los motores locales se instalan mediante uv, un pequeño instalador de línea de comandos (~30 MB, una sola vez).",
+    "installingEngine": "Instalando {engine} (una vez)",
+    "engineReady": "{engine} está instalado y listo.",
+    "engineInstallHint": "La descarga se muestra aquí. ¿Prefieres saltarla? Edge-TTS funciona al instante.",
+    "installEngineCta": "Instalar {engine} y empezar"
+  },
+  "effects": {
+    "title": "Efectos de audio",
+    "description": "Aplica un efecto de posprocesado a la reproducción del TTS. Los efectos se aplican en tiempo real y no modifican el audio guardado.",
+    "preview": "Vista previa",
+    "previewing": "Reproduciendo vista previa...",
+    "activeTooltip": "El efecto que se aplica a cada reproducción del TTS. Cámbialo al instante sin reiniciar."
+  },
+  "footer": {
+    "listening": "Escuchando",
+    "paused": "En pausa",
+    "switchEngine": "Cambiar de motor TTS. Motor actual: {engine}",
+    "available": "Disponible",
+    "unavailable": "No disponible: revisa la configuración",
+    "error": "Error al comprobar la disponibilidad",
+    "notChecked": "Sin comprobar: haz clic para cambiar"
+  },
+  "profiles": {
+    "title": "Perfiles de voz",
+    "sound": "Sonido",
+    "newFromTemplate": "Nuevo perfil desde plantilla",
+    "activeProfile": "Perfil activo",
+    "startFrom": "Empezar desde",
+    "voiceTooltip": "Voces conocidas del catálogo del motor o de la API del proveedor.",
+    "providerDefault": "predeterminado del proveedor",
+    "importPlaceholder": "Pega aquí el JSON del perfil...",
+    "toast": {
+      "copied": "Copiado al portapapeles",
+      "copyFailed": "Error al copiar",
+      "downloaded": "Descargado",
+      "duplicated": "Perfil duplicado",
+      "deleted": "Perfil eliminado",
+      "imported": "Importado «{name}»",
+      "created": "Creado «{name}»",
+      "catalogFailed": "No se pudo cargar el catálogo del motor: {error}",
+      "voicesLoaded": "Voces cargadas: {count}",
+      "voiceRefreshFailed": "Error al actualizar las voces: {error}"
+    },
+    "templateTooltip": "Rellena el comando, los argumentos y la voz desde un motor conocido. Editarlo después nunca cambia la plantilla."
+  },
+  "voicePicker": {
+    "select": "Seleccionar voz…",
+    "search": "Buscar voces…",
+    "refresh": "Actualizar",
+    "refreshFailed": "No se pudo actualizar: {error}",
+    "notInList": "No está en la lista",
+    "noMatch": "Ninguna voz coincide con «{query}».",
+    "title": "Elegir una voz",
+    "count": "{shown} de {total}",
+    "gender": "Género",
+    "language": "Idioma",
+    "style": "Estilo",
+    "all": "Todas",
+    "allGenders": "Todos los géneros",
+    "allLanguages": "Todos los idiomas",
+    "allStyles": "Todos los estilos",
+    "noFilterMatch": "Ninguna voz coincide con estos filtros.",
+    "previewPlay": "Vista previa",
+    "previewStop": "Detener vista previa",
+    "generatePreview": "Generar vista previa",
+    "generatingPreview": "Generando vista previa",
+    "generateCost": "Las vistas previas generadas pueden consumir créditos del proveedor.",
+    "previewFailed": "No se pudo reproducir esta vista previa.",
+    "noPreview": "Esta voz no tiene vista previa.",
+    "showMore": "Mostrar {count} más"
+  },
+  "hotkey": {
+    "set": "Definir",
+    "setAria": "Definir atajo global",
+    "clearAria": "Borrar atajo"
+  },
+  "quick": {
+    "doubleCopy": "Escuchar",
+    "doubleCopyTooltip": "Escuchar la doble copia",
+    "effectsTooltip": "Aplicar un efecto de audio a la reproducción TTS",
+    "postProcess": "Posprocesamiento",
+    "postProcessTooltip": "Aplica la plantilla de posprocesamiento activa al texto antes de leerlo. Si el LLM falla, lee el texto original.",
+    "postProcessUnsupported": "La plantilla activa conserva cada palabra y necesita un modelo de voz que lea etiquetas de emoción. Una plantilla de reescritura como Concise funciona con cualquier motor."
+  },
+  "recent": {
+    "viewAll": "Ver todo el historial",
+    "allEngines": "Todos los motores",
+    "allStatuses": "Todos los estados",
+    "savedAudio": "Audio guardado",
+    "failed": "Fallido",
+    "searchAria": "Buscar en el historial",
+    "searchPlaceholder": "Buscar texto, nombre o voz…",
+    "filterEngineAria": "Filtrar por motor",
+    "filterStatusAria": "Filtrar por estado",
+    "selectAllAria": "Seleccionar todas las lecturas visibles",
+    "restoreTitle": "Restaurar texto, voz y velocidad",
+    "generationFailed": "Error al generar",
+    "rename": "Renombrar",
+    "copyText": "Copiar texto",
+    "revealFile": "Mostrar archivo",
+    "regenerate": "Regenerar",
+    "renameTitle": "Renombrar lectura",
+    "renameDescription": "Dale un nombre a esta lectura. Déjalo en blanco para mostrar solo su texto. Los nombres de archivo de audio no cambian.",
+    "saveName": "Guardar nombre",
+    "deleteSelectedDescription": "¿Eliminar las lecturas seleccionadas y todas sus partes de audio guardadas? No se puede deshacer."
+  },
+  "voices": {
+    "loadFailed": "Error al cargar"
+  },
+  "hud": {
+    "clipboardCopied": "Portapapeles copiado",
+    "processing": "Procesando..."
+  },
+  "htmlExport": {
+    "generating": "Generando contenido HTML...",
+    "generated": "HTML generado correctamente",
+    "preparing": "Preparando la descarga...",
+    "complete": "Exportación completada",
+    "failed": "Error al exportar: {error}",
+    "unknownError": "Error desconocido"
+  },
+  "update": {
+    "errors": {
+      "unreachable": "No se puede conectar con el servidor de actualizaciones",
+      "signature": "Firma de la actualización no válida",
+      "network": "Error de red",
+      "checkFailed": "Error al buscar actualizaciones",
+      "installFailed": "Error al instalar la actualización"
+    },
+    "status": {
+      "disabled": "Actualizaciones desactivadas",
+      "downloading": "Descargando {percent} %",
+      "installing": "Instalando...",
+      "preparing": "Preparando...",
+      "checking": "Buscando...",
+      "upToDate": "Actualizado",
+      "available": "Actualización disponible",
+      "check": "Buscar actualizaciones"
+    }
+  },
+  "tray": {
+    "open": "Abrir CopySpeech",
+    "stop": "Detener lectura",
+    "listening": "● Escuchando",
+    "paused": "○ En pausa",
+    "speakClipboard": "Leer el portapapeles ahora",
+    "settings": "Configuración...",
+    "quit": "Salir"
+  }
+}

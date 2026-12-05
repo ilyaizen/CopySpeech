@@ -1,0 +1,94 @@
+{
+  "productName": "CopySpeech",
+  "version": "0.3.3",
+  "identifier": "com.copyspeech.tts",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "bun run dev",
+    "beforeBuildCommand": "bun run build"
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "CopySpeech",
+    "shortDescription": "Clipboard text-to-speech tool",
+    "longDescription": "A lightweight tool for quick AI text-to-speech generation.",
+    "category": "Productivity",
+    "resources": {
+      "../scripts/install-*.ps1": "scripts/",
+      "../scripts/install-*.sh": "scripts/",
+      "../scripts/uninstall-*.ps1": "scripts/",
+      "../scripts/uninstall-*.sh": "scripts/",
+      "../scripts/lib/*.ps1": "scripts/lib/",
+      "../scripts/lib/*.sh": "scripts/lib/",
+      "../scripts/piper/*.py": "scripts/piper/",
+      "../scripts/kitten/*.py": "scripts/kitten/",
+      "../scripts/tiny-voca/*.py": "scripts/tiny-voca/",
+      "../scripts/kokoro/*.py": "scripts/kokoro/",
+      "../scripts/pocket/*.py": "scripts/pocket/",
+      "../scripts/qwen/*.py": "scripts/qwen/",
+      "../scripts/kale/*.py": "scripts/kale/",
+      "../scripts/tontaube-flash/*.py": "scripts/tontaube-flash/"
+    },
+    "windows": {
+      "certificateThumbprint": null,
+      "digestAlgorithm": "sha256",
+      "timestampUrl": ""
+    }
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "enableGTKAppId": true,
+    "security": {
+      "devCsp": null
+    },
+    "windows": [
+      {
+        "label": "main",
+        "title": "CopySpeech",
+        "width": 775,
+        "height": 580,
+        "resizable": true,
+        "minWidth": 360,
+        "minHeight": 400,
+        "center": true,
+        "visible": false,
+        "devtools": true
+      },
+      {
+        "label": "hud",
+        "title": "",
+        "url": "/hud",
+        "width": 300,
+        "height": 140,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "backgroundColor": [0, 0, 0, 0],
+        "alwaysOnTop": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "visible": false
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/ilyaizen/CopySpeech/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU5NEU5MjFEMEZBOUQ5MApSV1NRbmZyUUllbVVEbkwrajB5ZjNXbml2U2tuTTZXVmhhektTS2RxM1dYaks5TC9SY0I2alVwRQo=",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

@@ -1,0 +1,801 @@
+/*
+  Landing page (Vercel build). Every rule is scoped to .landing, because the Play UI
+  shares the root layout. Light is the base; .dark .landing (mode-watcher adds .dark
+  to <html>, never .light) overrides it.
+*/
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/landing/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+.landing {
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --sans: Lato, ui-sans-serif, system-ui, sans-serif;
+  --radius: 4px;
+  --background: oklch(0.965 0 0);
+  --lift: oklch(0.93 0 0);
+  --foreground: oklch(0.16 0 0);
+  --card: oklch(0.985 0 0);
+  --muted: oklch(0.905 0 0);
+  --muted-foreground: oklch(0.43 0 0);
+  --primary: oklch(0.42 0.04125 190);
+  --primary-foreground: oklch(0.985 0 0);
+  --accent: color-mix(in srgb, oklch(0.8 0.1005 164) 86%, black);
+  --accent-ink: oklch(0.145 0 0);
+  --border: oklch(0.845 0 0);
+  --ring: oklch(0.45 0 0);
+  position: relative;
+  isolation: isolate;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+  font: 400 14px/21px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.dark .landing {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --lift: oklch(0.175 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.215 0 0);
+  --muted: oklch(0.23 0 0);
+  --muted-foreground: oklch(0.68 0 0);
+  --primary: oklch(0.52 0.04125 190);
+  --primary-foreground: oklch(0.95 0 0);
+  --border: oklch(0.3 0 0);
+  --ring: oklch(0.78 0 0);
+}
+
+/* ground: grayscale texture as a real leaf element. The per-frame --bg-shift write from
+   hero.svelte must restyle one node, not the page, so a pseudo-element on the scrolling
+   root cannot carry it. The contrast/blur filters are baked into the webp assets.
+   air: film grain + vignette (fixed, behind content) */
+.landing::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.landing-bg {
+  position: fixed;
+  inset: -15% 0; /* 130% of the viewport: 15% headroom per edge for the scroll drift */
+  z-index: -2;
+  pointer-events: none;
+  background: url("/landing/bg-white.webp") center top / cover no-repeat;
+  opacity: 0.28;
+  /* --bg-shift is written on this leaf by hero.svelte from the .landing scroll position */
+  transform: translate3d(0, var(--bg-shift, 0px), 0) scale(1.03);
+}
+.dark .landing-bg {
+  background-image: url("/landing/bg-black.webp");
+  opacity: 0.16;
+}
+.landing::after {
+  z-index: -1;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(to bottom, oklch(0.93 0.01125 190 / 0.2), oklch(0.965 0.0075 190 / 0.34));
+  background-size:
+    160px 160px,
+    auto;
+  background-repeat: repeat, no-repeat;
+}
+.dark .landing::after {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.55 0 0 0 0 0.55 0 0 0 0 0.55 0 0 0 0.065 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 18%, transparent 55%, oklch(0.05 0 0 / 0.42) 100%),
+    linear-gradient(to bottom, oklch(0.175 0.015 190 / 0.35), oklch(0.145 0.01125 190 / 0.55));
+  background-size:
+    160px 160px,
+    auto,
+    auto;
+  background-repeat: repeat, no-repeat, no-repeat;
+}
+
+.landing *,
+.landing *::before,
+.landing *::after {
+  box-sizing: border-box;
+}
+.landing ::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.landing a {
+  color: var(--foreground);
+  text-underline-offset: 3px;
+}
+.landing a:hover {
+  color: var(--muted-foreground);
+}
+.landing a:focus-visible,
+.landing button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.landing img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.landing svg {
+  flex: none;
+}
+.landing .icon {
+  width: 16px;
+  height: 16px;
+}
+.landing h2 {
+  margin: 0 0 32px;
+  font: 700 16px/22px var(--mono);
+}
+.landing .label {
+  margin: 0;
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.landing .small {
+  font: 400 12px/18px var(--mono);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.landing .wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.landing main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* header */
+.landing .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+
+/* Height propagation: .landing is h-screen (100vh), header is 56px fixed.
+   The rest must flex down to .win so it fills the viewport. */
+.landing .wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.landing main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.landing .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font: 600 16px/22px var(--mono);
+}
+.landing .brand img {
+  width: 24px;
+  height: 24px;
+}
+.landing .top-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.landing .nav {
+  display: flex;
+}
+.landing .nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 500 12px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+.landing .nav a:hover {
+  color: var(--foreground);
+}
+.landing .nav a[aria-current="page"] {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.landing .theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.landing .theme:hover {
+  background: var(--muted);
+}
+.landing .theme .sun {
+  display: none;
+}
+.dark .landing .theme .sun {
+  display: block;
+}
+.dark .landing .theme .moon {
+  display: none;
+}
+
+/* hero + stage: the static frame of the copy-twice-then-speak illustration */
+.landing .hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100vh - 56px);
+  padding: 48px 0 72px;
+  text-align: center;
+}
+.landing .hero::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 265px;
+  width: min(1060px, 100%);
+  height: 660px;
+  transform: translate(-50%, -50%);
+  /* the old blur(52px) re-rastered during scroll; the wider falloff does the softening */
+  background: radial-gradient(
+    58% 58% at 50% 50%,
+    oklch(0.95 0 0 / 0.15),
+    oklch(0.95 0 0 / 0.06) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+.landing .stage {
+  position: relative;
+  width: 100%;
+  max-width: 840px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 64px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(70% 60% at 50% 36%, oklch(0.95 0 0 / 0.2), transparent 74%);
+  box-shadow: 0 24px 60px oklch(0.16 0 0 / 0.08);
+}
+.dark .landing .stage {
+  box-shadow:
+    0 0 130px oklch(0.95 0 0 / 0.18),
+    0 0 36px oklch(0.95 0 0 / 0.14);
+}
+.landing .win {
+  position: relative;
+  max-width: 750px;
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: start;
+  box-shadow: 0 8px 24px oklch(0.16 0 0 / 0.07);
+}
+.landing .win .copied {
+  margin-top: auto;
+}
+.dark .landing .win {
+  box-shadow: 0 12px 32px oklch(0 0 0 / 0.3);
+}
+.landing .promise {
+  /* containing block for the glide pill, which positions against this heading */
+  position: relative;
+  margin: 0;
+  font: 700 32px/38px var(--mono);
+  letter-spacing: -0.02em;
+  word-spacing: -0.25em;
+  text-align: start;
+  text-wrap: balance;
+}
+.landing .promise .line {
+  display: block;
+}
+.landing .promise .line + .line {
+  margin-top: 10px;
+}
+/* the spoken word is lit by the caption glide pill (caption-glide.ts), not by the word */
+.landing .w {
+  transition: color 0.12s ease-out;
+}
+/* copied selection: CSS Highlight API paints one range; .sel is the fallback */
+.landing .promise.sel .w {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+::highlight(copied) {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.landing .copied {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  margin-top: 24px;
+}
+.landing .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: 600 13px/20px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+.landing .chip .icon {
+  width: 22px;
+  height: 22px;
+}
+.landing .window-bar {
+  flex: 1;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.landing .window-bar i {
+  display: block;
+  width: 47%;
+  height: 100%;
+  background: var(--muted-foreground);
+}
+.landing .stage-label {
+  position: absolute;
+  inset-inline-start: 16px;
+  bottom: 8px;
+  margin: 0;
+}
+.landing .demo-controls {
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: 4px;
+  display: flex;
+  gap: 8px;
+}
+.landing .demo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.landing .demo-toggle .icon {
+  width: 12px;
+  height: 12px;
+}
+.landing .demo-toggle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+/* animated phases, driven by hero.svelte */
+@media (prefers-reduced-motion: no-preference) {
+  .landing .stage[data-phase] .copied {
+    transition: opacity 0.2s ease-out;
+  }
+  /* each copy re-mounts the chip (keyed on its text), so it pops once per copy */
+  .landing .stage[data-phase="copy1"] .chip,
+  .landing .stage[data-phase="copy2"] .chip {
+    animation: landing-pop 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .landing .stage[data-phase="copy2"] .chip {
+    border-color: var(--accent);
+    color: var(--foreground);
+  }
+  .landing .stage[data-phase="idle"] .copied,
+  .landing .stage[data-phase="selected"] .copied,
+  .landing .stage[data-phase="done"] .copied {
+    opacity: 0;
+  }
+  .landing .stage[data-phase="copy1"] .window-bar i,
+  .landing .stage[data-phase="copy2"] .window-bar i,
+  .landing .stage[data-phase="speaking"] .window-bar i {
+    animation: landing-drain 1500ms linear forwards;
+  }
+  .landing .stage[data-phase="idle"] .window-bar i,
+  .landing .stage[data-phase="selected"] .window-bar i,
+  .landing .stage[data-phase="done"] .window-bar i {
+    animation: none;
+    width: 0;
+  }
+  .landing .stage[data-phase="speaking"] .w.unsaid {
+    color: var(--muted-foreground);
+  }
+  .landing .stage.paused .window-bar i {
+    animation-play-state: paused;
+  }
+}
+@keyframes landing-pop {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes landing-drain {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+
+/* actions */
+.landing .lede {
+  max-width: 480px;
+  margin: 32px 0 0;
+}
+.landing .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+.landing .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: oklch(0 0 0 / 0.03);
+  color: var(--foreground);
+  font: 700 14px/21px var(--sans);
+  text-decoration: none;
+}
+.dark .landing .btn:not(.primary) {
+  background: oklch(1 0 0 / 0.04);
+}
+.dark .landing .btn:not(.primary):hover {
+  background: var(--muted);
+}
+.landing .btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.landing .btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.landing .btn.primary:hover {
+  background: oklch(0.36 0.04125 190);
+  border-color: oklch(0.36 0.04125 190);
+  color: var(--primary-foreground);
+}
+.dark .landing .btn.primary:hover {
+  background: oklch(0.46 0.04125 190);
+  border-color: oklch(0.46 0.04125 190);
+}
+.landing .meta {
+  margin: 16px 0 0;
+}
+
+/* Supported engines: two thin marquee rows, the same as the Settings About page. The JS
+   action (#lib/utils/marquee) drives the scroll; these rules only style it. */
+.landing .providers {
+  padding: 72px 0 56px;
+  border-top: 1px solid var(--border);
+}
+/* Same as the Settings About acknowledgments header: a small uppercase label. */
+.landing .providers .ack-title {
+  margin: 0;
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.landing .providers .ack-thanks {
+  margin: 24px 0 0;
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.landing .providers .marquee {
+  width: 100%;
+  max-width: 480px;
+  margin: 20px auto 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 10%,
+    black 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+}
+.landing .providers .marquee:active {
+  cursor: grabbing;
+}
+.landing .providers .track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.landing .providers .provider-list {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 48px;
+  margin: 0;
+  padding: 0 48px 0 0;
+  list-style: none;
+}
+.landing .providers .provider-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: color 150ms;
+}
+.landing .providers .provider-list a:hover,
+.landing .providers .provider-list a:focus-visible {
+  color: var(--foreground);
+}
+.landing .providers .provider-list a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.landing .providers .provider-text-mark {
+  font: 600 16px/16px var(--sans);
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .providers .marquee {
+    overflow-x: auto;
+    cursor: auto;
+    touch-action: auto;
+  }
+  .landing .providers .track {
+    will-change: auto;
+  }
+  .landing .providers .provider-list[aria-hidden="true"] {
+    display: none;
+  }
+}
+/* Provider marks: one SVG per owner, alpha-masked and painted with the text
+   color, so a single file serves both themes (no light/dark variants, no DOM
+   swapping). Explicit sizes reserve layout before the mask loads. */
+.landing .provider-mark {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask-image: var(--mark);
+  mask-image: var(--mark);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.landing .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* features: a single running transcript */
+.landing .section {
+  padding: 72px 0;
+  border-top: 1px solid var(--border);
+}
+.landing .col {
+  max-width: 66ch;
+  margin: 0 auto;
+}
+.landing .feat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 40px;
+}
+.landing .feat:first-of-type {
+  margin-top: 0;
+}
+.landing .feat h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 14px/21px var(--mono);
+}
+.landing .feat p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+/* screenshot */
+.landing .shot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  margin: 0;
+}
+/* Same depth as the hero stage: a large soft shadow, a glow in dark mode. */
+.landing .shot img {
+  width: min(750px, 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 60px oklch(0.16 0 0 / 0.08);
+}
+.dark .landing .shot img {
+  box-shadow:
+    0 0 130px oklch(0.95 0 0 / 0.18),
+    0 0 36px oklch(0.95 0 0 / 0.14);
+}
+.dark .landing .shot .shot-light {
+  display: none;
+}
+.landing .shot .shot-dark {
+  display: none;
+}
+.dark .landing .shot .shot-dark {
+  display: block;
+}
+.landing .shot figcaption {
+  font: 400 12px/18px var(--sans);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+/* close + footer */
+.landing .coda {
+  border-top: 1px solid var(--border);
+  background: linear-gradient(to bottom, var(--background), var(--lift));
+}
+.landing .close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 72px 16px 24px;
+  text-align: center;
+}
+.landing .close .actions {
+  margin-top: 0;
+}
+/* credits: the same block as the app's About page */
+.landing footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 48px 16px 56px;
+  border-top: 1px solid var(--border);
+  background: var(--lift);
+  text-align: center;
+}
+.landing footer a {
+  text-decoration: none;
+}
+.landing footer a:hover {
+  text-decoration: underline;
+}
+.landing footer .credit-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.landing footer .credit-links .btn {
+  height: 32px;
+  padding: 0 12px;
+  font: 500 12px/16px var(--mono);
+}
+.landing footer .credit-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.landing footer .legal {
+  margin: 0;
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.landing footer .heart {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline: 0.1em;
+  vertical-align: -0.12em;
+}
+
+@media (max-width: 767px) {
+  .landing .hero {
+    padding-top: 32px;
+  }
+  .landing .stage {
+    padding: 32px 16px 64px;
+  }
+  .landing .win {
+    padding: 24px 16px;
+  }
+  .landing .promise {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .landing .section {
+    padding: 56px 0;
+  }
+  .landing .providers {
+    padding: 56px 0 40px;
+  }
+  .landing .nav a {
+    padding: 0 8px;
+  }
+}

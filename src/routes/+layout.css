@@ -1,0 +1,390 @@
+@import "tailwindcss";
+
+@import "tw-animate-css";
+
+@import "@fontsource/lato/400.css";
+@import "@fontsource/lato/700.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The app shell sets select-none. Fields still need selectable text. */
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+}
+
+:root {
+  --font-sans: "Lato", "ui-sans-serif", "system-ui", "sans-serif";
+  --radius: 4px;
+  --background: oklch(0.99 0.01 190);
+  --foreground: oklch(0.2 0.01 190);
+  --card: oklch(0.99 0.01 190);
+  --card-foreground: oklch(0.2 0.01 190);
+  --popover: oklch(0.99 0.01 190);
+  --popover-foreground: oklch(0.2 0.01 190);
+  --primary: oklch(0.42 0.055 190);
+  --primary-foreground: oklch(0.99 0.01 0);
+  --secondary: oklch(0.92 0.02 190);
+  --secondary-foreground: oklch(0.2 0.01 190);
+  --muted: oklch(0.93 0.01 190);
+  --muted-foreground: oklch(0.5 0.01 190);
+  --accent: oklch(0.52 0.01 240);
+  --accent-foreground: oklch(0.99 0.01 0);
+  --destructive: oklch(0.62 0.16 27.3);
+  --border: oklch(0.85 0.01 190);
+  --input: oklch(0.85 0.01 190);
+  --ring: oklch(0.58 0.01 190);
+  --sidebar: oklch(0.99 0.01 190);
+  --sidebar-foreground: oklch(0.2 0.01 190);
+  --sidebar-primary: oklch(0.58 0.01 190);
+  --sidebar-primary-foreground: oklch(0.99 0.01 0);
+  --sidebar-accent: oklch(0.92 0.01 190);
+  --sidebar-accent-foreground: oklch(0.2 0.01 190);
+  --sidebar-border: oklch(0.85 0.01 190);
+  --sidebar-ring: oklch(0.58 0.01 190);
+}
+
+.dark {
+  --background: oklch(0.18 0.01 190);
+  --foreground: oklch(0.96 0.01 190);
+  --card: oklch(0.22 0.01 190);
+  --card-foreground: oklch(0.96 0.01 190);
+  --popover: oklch(0.22 0.01 190);
+  --popover-foreground: oklch(0.96 0.01 190);
+  --primary: oklch(0.52 0.055 190);
+  --primary-foreground: oklch(0.96 0.01 190);
+  --secondary: oklch(0.24 0.02 190);
+  --secondary-foreground: oklch(0.96 0.01 190);
+  --muted: oklch(0.24 0.01 190);
+  /* 0.63 measures 4.96:1 on --card and 5.39:1 on --background (WCAG AA body text needs 4.5:1). */
+  --muted-foreground: oklch(0.63 0.01 190);
+  --accent: oklch(0.55 0.01 190);
+  --accent-foreground: oklch(0.96 0.01 190);
+  --destructive: oklch(0.68 0.18 22);
+  --border: oklch(0.4 0.01 190);
+  --input: oklch(0.4 0.01 190);
+  --ring: oklch(0.62 0.01 190);
+  --sidebar: oklch(0.22 0.01 190);
+  --sidebar-foreground: oklch(0.96 0.01 190);
+  --sidebar-primary: oklch(0.62 0.01 190);
+  --sidebar-primary-foreground: oklch(0.18 0.01 190);
+  --sidebar-accent: oklch(0.24 0.01 190);
+  --sidebar-accent-foreground: oklch(0.96 0.01 190);
+  --sidebar-border: oklch(0.4 0.01 190);
+  --sidebar-ring: oklch(0.62 0.01 190);
+}
+
+@theme inline {
+  --radius-sm: 3px;
+  --radius-md: var(--radius);
+  --radius-lg: 6px;
+  --radius-xl: 9px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  *:hover {
+    scrollbar-color: var(--muted-foreground) transparent;
+  }
+  body {
+    @apply text-foreground font-sans;
+    overflow: hidden;
+  }
+  /* Apply bg-background only to the main app window.
+     The HUD window sets [data-hud] on <body> to opt out. */
+  body:not([data-hud]) {
+    @apply bg-background;
+  }
+}
+
+/* Shared settings-card rhythm and inset divider shadow. */
+.settings-card {
+  --settings-card-background: oklch(1 0 0 / 0.55);
+  --settings-divider: oklch(1 0 0);
+  --settings-divider-shadow: oklch(0 0 0 / 0.22);
+  padding: 1rem;
+  background-color: var(--settings-card-background);
+}
+
+.dark .settings-card {
+  --settings-card-background: color-mix(in oklch, var(--card) 55%, transparent);
+  --settings-divider: var(--border);
+  --settings-divider-shadow: color-mix(in oklch, var(--card), black 35%);
+}
+
+.settings-card .settings-row {
+  padding-block: 0.25rem;
+}
+
+.settings-category {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.settings-separator {
+  border-color: var(--settings-divider);
+}
+
+.settings-separator.border-b {
+  box-shadow: 0 1px 0 var(--settings-divider-shadow);
+}
+
+.settings-separator.border-t {
+  position: relative;
+}
+
+.settings-separator.border-t::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--settings-divider-shadow);
+  content: "";
+  pointer-events: none;
+}
+
+.quick-settings.settings-card {
+  padding-block: 0.25rem;
+}
+
+.quick-settings.settings-card > .settings-row {
+  min-height: 3rem;
+  padding-block: 0.75rem;
+}
+
+.quick-settings > .settings-row + .settings-row {
+  border-top: 1px solid var(--settings-divider);
+  box-shadow: inset 0 1px 0 var(--settings-divider-shadow);
+}
+
+/* Separate surfaces keep the bars still while the content ground moves. */
+.app-surface {
+  position: relative;
+  isolation: isolate;
+  background: var(--background);
+}
+
+.app-surface::before,
+.app-surface::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.app-surface::before {
+  z-index: -2;
+  inset: 0;
+  background: url("/landing/bg-white.webp") center top / cover no-repeat;
+  opacity: 0.28;
+  filter: contrast(1.08) blur(0.75px);
+}
+
+.app-content {
+  overflow: hidden;
+}
+
+.app-content::before {
+  inset: -15% 0;
+  transform: translate3d(0, var(--bg-shift, 0px), 0) scale(1.03);
+}
+
+.dark .app-surface::before {
+  background-image: url("/landing/bg-black.webp");
+  opacity: 0.16;
+  filter: contrast(1.05) blur(0.75px);
+}
+
+.app-surface::after {
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    oklch(0.93 0.01125 190 / 0.2),
+    oklch(0.965 0.0075 190 / 0.34)
+  );
+}
+
+:root:not(.dark) .app-surface:not(.app-content)::after {
+  background: oklch(1 0 0 / 0.55);
+}
+
+:root:not(.dark) header.app-surface {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.dark .app-surface::after {
+  background: linear-gradient(
+    to bottom,
+    oklch(0.175 0.015 190 / 0.35),
+    oklch(0.145 0.01125 190 / 0.55)
+  );
+}
+
+.dark .app-content::after {
+  background:
+    radial-gradient(120% 90% at 50% 18%, transparent 55%, oklch(0.05 0 0 / 0.42) 100%),
+    linear-gradient(to bottom, oklch(0.175 0.015 190 / 0.35), oklch(0.145 0.01125 190 / 0.55));
+}
+
+.app-brand,
+.app-nav-link {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.app-nav-link {
+  position: relative;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-nav-link::after {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 8px;
+  left: 0.5rem;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-nav-link:hover::after,
+.app-nav-link:focus-visible::after,
+.app-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-nav-link::after {
+    transition: none;
+  }
+}
+
+.side-nav-label {
+  position: relative;
+}
+
+.side-nav-label::after {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[dir="rtl"] .side-nav-label::after {
+  transform-origin: right;
+}
+
+.side-nav-button:hover .side-nav-label::after,
+.side-nav-button:focus-visible .side-nav-label::after,
+.side-nav-button[aria-current="page"] .side-nav-label::after,
+.side-nav-button[aria-pressed="true"] .side-nav-label::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-nav-label::after {
+    transition: none;
+  }
+}
+
+/* Settings sidebar: same type as .app-nav-link. Hebrew has no case and
+   tracking splits its letters, so RTL drops those and uses the app font. */
+.settings-nav-button {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[dir="rtl"] .settings-nav-button {
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+[dir="rtl"] .app-nav-link {
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Fade the incoming page without moving its layout. */
+.motion-wrapper {
+  animation: motion-wrapper-enter 200ms linear;
+}
+
+.motion-wrapper.motion-disabled {
+  animation-name: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-wrapper {
+    animation-name: none;
+  }
+}
+
+@keyframes motion-wrapper-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* RTL: the play triangle points in the reading direction. */
+[dir="rtl"] .lucide-play {
+  transform: scaleX(-1);
+}
