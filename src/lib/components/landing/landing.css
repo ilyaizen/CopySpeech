@@ -167,12 +167,13 @@
   height: 56px;
 }
 
-/* Height propagation: .landing is h-screen (100vh), header is 56px fixed.
-   The rest must flex down to .win so it fills the viewport. */
+/* .wrap holds the header and <main>. It must size to its content: a fixed 100% height
+   made the flex column shrink the sections, so they overlapped. The hero's min-height
+   (100vh - 56px) fills the first viewport. */
 .landing .wrap {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: auto;
 }
 .landing main {
   flex: 1;

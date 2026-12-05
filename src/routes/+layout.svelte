@@ -210,12 +210,12 @@
           </button>
         </div>
       </header>
+      <main>
+        <MotionWrapper disableMotion class="flex h-full min-h-0 flex-1 flex-col">
+          {@render children()}
+        </MotionWrapper>
+      </main>
     </div>
-    <main>
-      <MotionWrapper disableMotion class="flex h-full min-h-0 flex-1 flex-col">
-        {@render children()}
-      </MotionWrapper>
-    </main>
   </div>
 {:else if isHud}
   {@render children()}
