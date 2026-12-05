@@ -6,16 +6,16 @@
     <figure class="shot">
       <img
         class="shot-light"
-        src="/screen-0.3.1-light.png"
-        width="1158"
-        height="918"
+        src="/screen-0.3.3-light.png"
+        width="1111"
+        height="905"
         alt="CopySpeech Play page with the quick controls"
       />
       <img
         class="shot-dark"
-        src="/screen-0.3.1-dark.png"
-        width="1158"
-        height="918"
+        src="/screen-0.3.3-dark.png"
+        width="1111"
+        height="905"
         alt="CopySpeech Play page with the quick controls"
       />
       <figcaption>

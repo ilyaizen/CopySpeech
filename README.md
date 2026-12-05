@@ -16,8 +16,8 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="static/screen-0.3.1-dark.png">
-  <img alt="CopySpeech screenshot" src="static/screen-0.3.1-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="static/screen-0.3.3-dark.png">
+  <img alt="CopySpeech screenshot" src="static/screen-0.3.3-light.png">
 </picture>
 
 ## Features
