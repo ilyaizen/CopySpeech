@@ -114,11 +114,7 @@ export const ENGINE_MODELS = {
     { id: "gemini-3.8-flash-tts", sourceUrl: GEMINI_FLASH },
     { id: "gemini-3.8-flash-lite-tts", sourceUrl: GEMINI_FLASH_LITE }
   ],
-  mistral: [
-    { id: "voxtral-mini-tts-3-0", sourceUrl: MISTRAL_VOXTRAL_TTS },
-    { id: "voxtral-mini-tts-latest", sourceUrl: MISTRAL_VOXTRAL_TTS },
-    { id: "voxtral-mini-tts-3", sourceUrl: MISTRAL_VOXTRAL_TTS }
-  ],
+  mistral: [{ id: "voxtral-mini-tts-3-0", sourceUrl: MISTRAL_VOXTRAL_TTS }],
   microsoft: [
     { id: "mai-voice-2", sourceUrl: MAI_VOICES_PREVIOUS },
     { id: "mai-voice-2-flash", sourceUrl: MAI_VOICES_PREVIOUS },
