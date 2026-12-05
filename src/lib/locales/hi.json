@@ -335,39 +335,39 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "चुनने योग्य चार ONNX मॉडल (25–80MB), 8 स्वाभाविक आवाज़ों के साथ। CPU के लिए अनुकूलित, वैकल्पिक GPU त्वरण।"
+      "description": "चार चयन योग्य ONNX मॉडल (25–80MB) और 8 प्राकृतिक आवाज़ें।"
     },
     "qwen": {
       "title": "Qwen3-TTS",
-      "description": "9 बिल्ट-इन आवाज़ों वाला बहुभाषी Qwen3-TTS CustomVoice। मॉडल पहली बार उपयोग पर डाउनलोड होता है।"
+      "description": "9 अंतर्निर्मित आवाज़ों वाला Qwen3-TTS CustomVoice। मॉडल पहली बार उपयोग पर डाउनलोड होता है।"
     },
     "piper": {
       "title": "Piper TTS",
-      "description": "20+ अंग्रेज़ी आवाज़ों वाला तेज़, हल्का न्यूरल TTS। पूरी तरह ऑफ़लाइन काम करता है — कोई खाता या इंटरनेट ज़रूरी नहीं।"
+      "description": "20+ अंग्रेज़ी आवाज़ों वाला तेज़ और हल्का न्यूरल TTS। खाते की ज़रूरत नहीं।"
     },
     "kokoro": {
       "title": "Kokoro TTS",
-      "description": "स्वाभाविक आवाज़ों और व्यापक लहजों वाला उच्च गुणवत्ता ऑफ़लाइन TTS। मॉडल RAM में रखता है; GPU त्वरण समर्थित।"
+      "description": "प्राकृतिक आवाज़ों और व्यापक उच्चारण कवरेज वाला उच्च-गुणवत्ता TTS। अपना मॉडल RAM में रखता है।"
     },
     "pocket": {
       "title": "Pocket TTS",
-      "description": "Kyutai Pocket — CPU के लिए बना 10 करोड़ पैरामीटर वाला मॉडल, छह भाषाओं में आवाज़ों के साथ। GPU त्वरण समर्थित।"
+      "description": "Kyutai Pocket — 10 करोड़ पैरामीटर का मॉडल, छह भाषाओं में आवाज़ों के साथ।"
     },
     "tiny-voca": {
       "title": "tiny-voca",
-      "description": "मुफ़्त, स्थानीय अंग्रेज़ी TTS। 4.5 मिलियन पैरामीटर, केवल CPU, दो आवाज़ें। केवल अंग्रेज़ी पाठ पढ़ता है।"
+      "description": "45 लाख पैरामीटर का मॉडल, दो आवाज़ों के साथ।"
     },
     "kale": {
       "title": "Kale TTS",
-      "description": "मुफ़्त, स्थानीय अंग्रेज़ी TTS। 7.5 मिलियन पैरामीटर, केवल CPU, दस अमेरिकी और ब्रिटिश आवाज़ें। केवल अंग्रेज़ी पाठ पढ़ता है।"
+      "description": "75 लाख पैरामीटर का मॉडल, दस US और ब्रिटिश आवाज़ों के साथ।"
     },
     "tontaube-flash": {
       "title": "Tontaube Flash",
-      "description": "मुफ़्त, स्थानीय अंग्रेज़ी TTS, एक आवाज़ (Marcus) के साथ और आवाज़ क्लोनिंग के बिना। CPU पर चलता है, और Windows x64 व Linux x64 पर वैकल्पिक NVIDIA CUDA GPU रनटाइम उपलब्ध है। इसके लिए Windows x64, Linux x64 या arm64, या Apple Silicon वाला Mac चाहिए। केवल अंग्रेज़ी पाठ पढ़ता है। Windows का GPU रनटाइम RTX 50 (Blackwell) GPU को सपोर्ट नहीं करता।"
+      "description": "एक आवाज़ (Marcus), voice cloning के बिना। वैकल्पिक NVIDIA CUDA रनटाइम Windows x64 और Linux x64 पर चलता है; Windows रनटाइम RTX 50 (Blackwell) GPU को सपोर्ट नहीं करता। आवश्यकता: Windows x64, Linux x64 या arm64, या Apple Silicon Mac।"
     },
     "cartesia": {
       "title": "Cartesia",
-      "description": "Sonic 3.6 पर आधारित कम लेटेंसी वाला स्वाभाविक TTS। API कुंजी और इंटरनेट कनेक्शन आवश्यक।",
+      "description": "Sonic 3.6 से संचालित, कम-विलंब और प्राकृतिक TTS।",
       "apiKey": "API कुंजी",
       "apiKeyDescription": "आपकी API कुंजी लोकल रूप से सहेजी जाती है और कभी साझा नहीं की जाती।",
       "check": "जाँचें",
@@ -375,7 +375,7 @@
     },
     "fish": {
       "title": "Fish Audio",
-      "description": "वॉइस क्लोनिंग के साथ अभिव्यक्तिपूर्ण AI आवाज़ें। API कुंजी और इंटरनेट कनेक्शन आवश्यक है।",
+      "description": "अभिव्यंजक AI आवाज़ें।",
       "apiKey": "API कुंजी",
       "apiKeyDescription": "आपकी API कुंजी केवल स्थानीय रूप से संग्रहीत होती है और कभी साझा नहीं की जाती।",
       "check": "जाँचें",
@@ -383,7 +383,7 @@
     },
     "xai": {
       "title": "xAI",
-      "description": "मूल शब्द कैप्शन और अभिव्यक्त वाक् टैग के साथ Grok आवाज़ें। API कुंजी और इंटरनेट कनेक्शन आवश्यक है।",
+      "description": "नेटिव शब्द कैप्शन और अभिव्यंजक भाषण टैग वाली Grok आवाज़ें।",
       "apiKey": "API कुंजी",
       "apiKeyDescription": "आपकी API कुंजी स्थानीय रूप से संग्रहीत होती है और कभी साझा नहीं की जाती।",
       "check": "जाँचें",
@@ -391,7 +391,7 @@
     },
     "mistral": {
       "title": "Mistral",
-      "description": "भावना, गति और ध्वनि टैग के साथ Voxtral आवाज़ें। API कुंजी और इंटरनेट कनेक्शन आवश्यक है।",
+      "description": "भावना, गति और ध्वनि टैग वाली Voxtral आवाज़ें।",
       "apiKey": "API कुंजी",
       "apiKeyDescription": "आपकी API कुंजी स्थानीय रूप से संग्रहीत होती है और कभी साझा नहीं की जाती।",
       "check": "जाँचें",
@@ -399,7 +399,7 @@
     },
     "elevenlabs": {
       "title": "ElevenLabs",
-      "description": "भावनात्मक विविधता, 1000+ आवाज़ों और बहुभाषी समर्थन वाला प्रीमियम AI वॉइस सिंथेसिस।",
+      "description": "भावनात्मक रेंज और 1000+ आवाज़ों वाली प्रीमियम AI वॉइस सिंथेसिस।",
       "apiKey": "API कुंजी",
       "apiKeyDescription": "आपकी API कुंजी लोकल रूप से सहेजी जाती है और कभी साझा नहीं की जाती।",
       "check": "जाँचें",
@@ -407,7 +407,7 @@
     },
     "openai": {
       "title": "OpenAI",
-      "description": "OpenAI API के ज़रिए उच्च गुणवत्ता वाली स्वाभाविक आवाज़ें। API कुंजी और इंटरनेट कनेक्शन आवश्यक।",
+      "description": "OpenAI API के माध्यम से उच्च-गुणवत्ता वाली प्राकृतिक आवाज़ें।",
       "apiKey": "API कुंजी",
       "apiKeyDescription": "आपकी API कुंजी लोकल रूप से सहेजी जाती है और कभी साझा नहीं की जाती।",
       "check": "जाँचें",
@@ -415,18 +415,18 @@
     },
     "google": {
       "title": "Google",
-      "description": "Gemini API से स्पीच जनरेशन। Google AI API कुंजी आवश्यक।",
+      "description": "Gemini API से स्पीच जनरेशन।",
       "apiKey": "API कुंजी"
     },
     "microsoft": {
       "title": "Microsoft Foundry",
-      "description": "Microsoft Foundry Speech। क्षेत्रीय एंडपॉइंट और API कुंजी आवश्यक।",
+      "description": "Microsoft Foundry Speech. क्षेत्रीय endpoint आवश्यक है।",
       "apiKey": "API कुंजी",
       "endpoint": "एंडपॉइंट"
     },
     "edge": {
       "title": "Edge TTS",
-      "description": "Microsoft Edge की पढ़कर सुनाने वाली आवाज़ें। मुफ़्त, बिना API कुंजी, लेकिन इंटरनेट कनेक्शन ज़रूरी है।"
+      "description": "Microsoft Edge की read-aloud आवाज़ें।"
     },
     "http": {
       "title": "HTTP",
@@ -518,6 +518,17 @@
       "speakerBoost": "स्पीकर बूस्ट",
       "speakerBoostTooltip": "आवाज़ की स्पष्टता और गुणवत्ता बढ़ाता है"
     },
+    "traits": {
+      "offline": "ऑफ़लाइन",
+      "free": "मुफ़्त",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "englishOnly": "केवल अंग्रेज़ी",
+      "multilingual": "बहुभाषी",
+      "voiceCloning": "वॉइस क्लोनिंग",
+      "needsInternet": "क्लाउड",
+      "needsApiKey": "API कुंजी चाहिए"
+    },
     "apiSetup": {
       "title": "{engine} API सेटअप",
       "description": "{engine} टेक्स्ट-टू-स्पीच चालू करने के लिए अपनी API कुंजी डालें।",
@@ -560,6 +571,7 @@
       "filter": "इंजन फ़िल्टर करें",
       "all": "सभी",
       "availableModels": "उपलब्ध मॉडल:",
+      "deprecatedNote": "अप्रचलित। {date} को बंद होगा। विकल्प: Realtime API के माध्यम से {replacement}।",
       "hideKey": "API कुंजी छिपाएँ",
       "showKey": "API कुंजी दिखाएँ",
       "installing": "इंस्टॉल जारी है",
@@ -730,14 +742,8 @@
       "kale": {
         "detail": "CPU पर तेज़ अंग्रेज़ी आवाज़ें। दस आवाज़ें, लगभग 29 MB, बिना key के।"
       },
-      "kokoro": {
-        "detail": "प्राकृतिक आवाज़ें, पूरी तरह ऑफ़लाइन। एक बार का ~335 MB डाउनलोड।"
-      },
       "edge": {
         "detail": "Microsoft की मुफ़्त आवाज़ें। इंस्टॉल करने की ज़रूरत नहीं, तुरंत काम करती हैं।"
-      },
-      "fish": {
-        "detail": "अभिव्यंजक आवाज़ें, मुफ़्त मॉडल शामिल है।"
       }
     },
     "otherLocalEngines": "अन्य लोकल इंजन (Kitten, Qwen, Piper) बाद में इंजन पेज से इंस्टॉल किए जा सकते हैं।",

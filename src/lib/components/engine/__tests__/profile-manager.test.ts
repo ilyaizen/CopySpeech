@@ -194,7 +194,7 @@ describe("profile-manager defaults and effects", () => {
     expect(config.tts.profiles[0].effects).toEqual({ enabled: true, active_effect: "cyberpunk" });
   });
 
-  it("offers a Tontaube Flash preset with the Marcus voice", async () => {
+  it("offers only the tiny-voca and Kale presets in the New menu", async () => {
     const config = testConfig();
     config.tts.active_profile_id = "p1";
     config.tts.profiles = [
@@ -215,15 +215,17 @@ describe("profile-manager defaults and effects", () => {
 
     const view = render(ProfileManager, { localConfig: config });
     await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
-    await fireEvent.click(view.getByRole("menuitem", { name: "Tontaube Flash - Marcus" }));
+    const names = view.getAllByRole("menuitem").map((item) => item.textContent?.trim());
+    expect(names).toEqual(["tiny-voca - M2", "Kale - Kenzie"]);
 
+    await fireEvent.click(view.getByRole("menuitem", { name: "Kale - Kenzie" }));
     expect(config.tts.profiles).toHaveLength(2);
     expect(config.tts.profiles[1]).toMatchObject({
-      name: "Tontaube Flash - Marcus",
-      engine: "tontaube-flash",
-      voice: "Marcus",
-      voice_label: "Marcus",
-      engine_options: { engine: "tontaube-flash", cuda: false }
+      name: "Kale - Kenzie",
+      engine: "kale",
+      voice: "Kenzie",
+      voice_label: "Kenzie",
+      engine_options: { engine: "kale" }
     });
   });
 

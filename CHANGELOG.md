@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Claude Code Reader pane hides while CopySpeech is not running** – the pane checks the app before it opens and closes when the check fails. `/copyspeech-settings` says CopySpeech is not running.
 - **Engines dashboard uses one block per engine** – each engine shows its status, its available models, and its configuration in one place at every window width. Full model IDs appear in tooltips.
 - **Engine install log streams in the app** – the install dialog shows the installer log in place of a terminal window. The Engines page shows a uv notice until uv is found.
+- **Engine rows show traits** – each row carries bubbles such as Offline, Free, CPU, GPU, English only, Multilingual, Voice cloning, Cloud, and Needs API key. Model chips show the short name; the full model ID is in the tooltip.
+- **Onboarding offers Kale, tiny-voca, and Edge-TTS** – the Kokoro and Fish Audio cards left onboarding. Both stay in Settings.
+- **New-profile menu offers the tiny-voca and Kale presets** – the menu no longer lists presets for other engines. Those engines stay available in Settings.
+
+### Deprecated
+
+- **OpenAI `tts-1`, `tts-1-hd`, and `gpt-4o-mini-tts` shut down on 2027-01-06** – OpenAI names `gpt-realtime-2.1-mini` as the replacement. It runs on the Realtime API, not the speech endpoint, so it is not a drop-in model swap. The engine row states the date and replacement.
 
 ### Removed
 

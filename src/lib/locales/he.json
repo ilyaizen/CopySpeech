@@ -335,39 +335,39 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "ארבעה דגמי ONNX לבחירה (25–80MB) עם 8 קולות טבעיים. מותאם למעבד, עם האצת GPU אופציונלית."
+      "description": "ארבעה מודלי ONNX לבחירה (25–80MB) עם 8 קולות טבעיים."
     },
     "qwen": {
       "title": "Qwen3-TTS",
-      "description": "Qwen3-TTS רב-לשוני (CustomVoice) עם 9 קולות מובנים. הדגם יורד בשימוש הראשון."
+      "description": "Qwen3-TTS CustomVoice עם 9 קולות מובנים. המודל מורד בשימוש הראשון."
     },
     "piper": {
       "title": "Piper TTS",
-      "description": "TTS נוירוני מהיר וקל עם מעל 20 קולות באנגלית. עובד לחלוטין במצב לא מקוון — ללא חשבון או אינטרנט."
+      "description": "TTS עצבי מהיר וקל עם יותר מ-20 קולות באנגלית. לא נדרש חשבון."
     },
     "kokoro": {
       "title": "Kokoro TTS",
-      "description": "TTS איכותי ללא חיבור עם קולות טבעיים וכיסוי רחב של מבטאים. שומר את הדגם בזיכרון RAM; תומך בהאצת GPU."
+      "description": "TTS באיכות גבוהה עם קולות טבעיים וכיסוי רחב של מבטאים. שומר את המודל ב-RAM."
     },
     "pocket": {
       "title": "Pocket TTS",
-      "description": "Kyutai Pocket — מודל בן 100 מיליון פרמטרים שנבנה למעבד, עם קולות בשש שפות. תומך בהאצת GPU."
+      "description": "Kyutai Pocket – מודל של 100 מיליון פרמטרים עם קולות בשש שפות."
     },
     "tiny-voca": {
       "title": "tiny-voca",
-      "description": "TTS מקומי וחינמי, באנגלית בלבד. 4.5 מיליון פרמטרים, מעבד בלבד, שני קולות. קורא טקסט באנגלית בלבד."
+      "description": "מודל של 4.5 מיליון פרמטרים עם שני קולות."
     },
     "kale": {
       "title": "Kale TTS",
-      "description": "TTS מקומי וחינמי, באנגלית בלבד. 7.5 מיליון פרמטרים, מעבד בלבד, עשרה קולות אמריקאיים ובריטיים. קורא טקסט באנגלית בלבד."
+      "description": "מודל של 7.5 מיליון פרמטרים עם עשרה קולות אמריקאיים ובריטיים."
     },
     "tontaube-flash": {
       "title": "Tontaube Flash",
-      "description": "TTS מקומי וחינמי, באנגלית בלבד, עם קול אחד (Marcus) וללא שכפול קול. פועל על המעבד, עם סביבת הרצה אופציונלית ל-GPU של NVIDIA CUDA ב-Windows x64 וב-Linux x64. דורש Windows x64, Linux x64 או arm64, או Mac עם Apple Silicon. קורא טקסט באנגלית בלבד. סביבת ההרצה ל-GPU ב-Windows אינה תומכת ב-GPU מסדרת RTX 50 (Blackwell)."
+      "description": "קול אחד (Marcus), ללא שכפול קול. זמן הריצה האופציונלי של NVIDIA CUDA תומך ב-Windows x64 וב-Linux x64; זמן הריצה של Windows אינו תומך ב-GPU מסדרה RTX 50 (Blackwell). דורש Windows x64, Linux x64 או arm64, או Mac עם Apple Silicon."
     },
     "cartesia": {
       "title": "Cartesia",
-      "description": "TTS טבעי עם השהיה נמוכה, המופעל על ידי Sonic 3.6. דורש מפתח API וחיבור לאינטרנט.",
+      "description": "TTS טבעי וזמן השהיה נמוך, מבוסס Sonic 3.6.",
       "apiKey": "מפתח API",
       "apiKeyDescription": "מפתח ה-API שלך נשמר מקומית ולעולם אינו משותף.",
       "check": "בדוק",
@@ -375,7 +375,7 @@
     },
     "fish": {
       "title": "Fish Audio",
-      "description": "קולות AI אקספרסיביים עם שיבוט קול. דורש מפתח API וחיבור לאינטרנט.",
+      "description": "קולות AI אקספרסיביים.",
       "apiKey": "מפתח API",
       "apiKeyDescription": "מפתח ה-API שלך מאוחסן מקומית ולעולם אינו משותף.",
       "check": "בדיקה",
@@ -383,7 +383,7 @@
     },
     "xai": {
       "title": "xAI",
-      "description": "קולות Grok עם כתוביות מילים מקוריות ותגי דיבור אקספרסיביים. דורש מפתח API וחיבור לאינטרנט.",
+      "description": "קולות Grok עם כתוביות מילים מובנות ותגיות דיבור אקספרסיביות.",
       "apiKey": "מפתח API",
       "apiKeyDescription": "מפתח ה-API שלך נשמר מקומית ולעולם אינו משותף.",
       "check": "בדיקה",
@@ -391,7 +391,7 @@
     },
     "mistral": {
       "title": "Mistral",
-      "description": "קולות Voxtral עם תגי רגש, קצב וצליל. דורש מפתח API וחיבור לאינטרנט.",
+      "description": "קולות Voxtral עם תגיות רגש, קצב וצליל.",
       "apiKey": "מפתח API",
       "apiKeyDescription": "מפתח ה-API שלך נשמר מקומית ולעולם אינו משותף.",
       "check": "בדיקה",
@@ -399,7 +399,7 @@
     },
     "elevenlabs": {
       "title": "ElevenLabs",
-      "description": "סינתזת קול AI פרימיום עם טווח רגשי, מעל 1000 קולות ותמיכה רב-לשונית.",
+      "description": "סינתזת קול AI פרימיום עם מגוון רגשי רחב ומעל 1000 קולות.",
       "apiKey": "מפתח API",
       "apiKeyDescription": "מפתח ה-API שלך נשמר מקומית ולעולם אינו משותף.",
       "check": "בדוק",
@@ -407,7 +407,7 @@
     },
     "openai": {
       "title": "OpenAI",
-      "description": "קולות טבעיים איכותיים דרך OpenAI API. דורש מפתח API וחיבור לאינטרנט.",
+      "description": "קולות טבעיים באיכות גבוהה דרך ה-API של OpenAI.",
       "apiKey": "מפתח API",
       "apiKeyDescription": "מפתח ה-API שלך נשמר מקומית ולעולם אינו משותף.",
       "check": "בדוק",
@@ -415,18 +415,18 @@
     },
     "google": {
       "title": "Google",
-      "description": "יצירת דיבור באמצעות Gemini API. דורש מפתח Google AI API.",
+      "description": "יצירת דיבור דרך ה-Gemini API.",
       "apiKey": "מפתח API"
     },
     "microsoft": {
       "title": "Microsoft Foundry",
-      "description": "Microsoft Foundry Speech. דורש נקודת קצה אזורית ומפתח API.",
+      "description": "Microsoft Foundry Speech. דורש נקודת קצה אזורית.",
       "apiKey": "מפתח API",
       "endpoint": "נקודת קצה"
     },
     "edge": {
       "title": "Edge TTS",
-      "description": "קולות הקראה של Microsoft Edge. חינם, ללא מפתח API, אך דורש חיבור לאינטרנט."
+      "description": "קולות הקראה של Microsoft Edge."
     },
     "http": {
       "title": "HTTP",
@@ -518,6 +518,17 @@
       "speakerBoost": "הגברת דובר",
       "speakerBoostTooltip": "משפר את הבהירות ואיכות פלט הקול"
     },
+    "traits": {
+      "offline": "לא מקוון",
+      "free": "חינמי",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "englishOnly": "אנגלית בלבד",
+      "multilingual": "רב-לשוני",
+      "voiceCloning": "שכפול קול",
+      "needsInternet": "ענן",
+      "needsApiKey": "דורש מפתח API"
+    },
     "apiSetup": {
       "title": "הגדרת {engine} API",
       "description": "הזן את מפתח ה-API שלך כדי לאפשר המרת טקסט לדיבור של {engine}.",
@@ -560,6 +571,7 @@
       "filter": "סינון מנועים",
       "all": "הכול",
       "availableModels": "מודלים זמינים:",
+      "deprecatedNote": "הוצא משימוש. נכבה ב-{date}. תחליף: {replacement} דרך ה-Realtime API.",
       "hideKey": "הסתרת מפתח API",
       "showKey": "הצגת מפתח API",
       "installing": "התקנה בתהליך",
@@ -730,14 +742,8 @@
       "kale": {
         "detail": "קולות באנגלית מהירים על המעבד. עשרה קולות, כ-29 MB, בלי מפתח."
       },
-      "kokoro": {
-        "detail": "קולות טבעיים ללא חיבור לאינטרנט. הורדה חד-פעמית של כ-335 MB."
-      },
       "edge": {
         "detail": "קולות Microsoft בחינם. בלי התקנה, עובד מיד."
-      },
-      "fish": {
-        "detail": "קולות אקספרסיביים, כולל מודל חינמי."
       }
     },
     "otherLocalEngines": "מנועים מקומיים נוספים (Kitten, Qwen, Piper) אפשר להתקין אחר כך מעמוד המנועים.",

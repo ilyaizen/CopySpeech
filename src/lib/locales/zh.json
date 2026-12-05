@@ -335,39 +335,39 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "四种可选 ONNX 模型（25–80MB），内置 8 种自然语音。针对 CPU 优化，可选 GPU 加速。"
+      "description": "四个可选 ONNX 模型（25–80MB），提供 8 种自然声音。"
     },
     "qwen": {
       "title": "Qwen3-TTS",
-      "description": "多语言 Qwen3-TTS CustomVoice，内置 9 种语音。首次使用时下载模型。"
+      "description": "Qwen3-TTS CustomVoice，内置 9 种声音。模型在首次使用时下载。"
     },
     "piper": {
       "title": "Piper TTS",
-      "description": "快速、轻量的神经网络 TTS，提供 20 多种英语语音。完全离线运行——无需账号或网络。"
+      "description": "快速轻量的神经网络 TTS，提供 20 多种英语声音。无需账户。"
     },
     "kokoro": {
       "title": "Kokoro TTS",
-      "description": "高质量离线 TTS，语音自然，口音覆盖广。模型常驻内存；支持 GPU 加速。"
+      "description": "高质量 TTS，声音自然，口音覆盖广。模型常驻内存。"
     },
     "pocket": {
       "title": "Pocket TTS",
-      "description": "Kyutai Pocket——专为 CPU 打造的 1 亿参数模型，提供六种语言的语音。支持 GPU 加速。"
+      "description": "Kyutai Pocket：1 亿参数模型，提供六种语言的声音。"
     },
     "tiny-voca": {
       "title": "tiny-voca",
-      "description": "免费的本地英文 TTS，4.5M 参数，仅使用 CPU，两种声音。只能朗读英文文本。"
+      "description": "450 万参数模型，提供两种声音。"
     },
     "kale": {
       "title": "Kale TTS",
-      "description": "免费的本地英文 TTS，7.5M 参数，仅使用 CPU，十种美音和英音声音。只能朗读英文文本。"
+      "description": "750 万参数模型，提供十种美式和英式声音。"
     },
     "tontaube-flash": {
       "title": "Tontaube Flash",
-      "description": "免费的本地英文 TTS，只有一种声音（Marcus），不支持声音克隆。在 CPU 上运行，在 Windows x64 和 Linux x64 上可选用 NVIDIA CUDA GPU 运行时。需要 Windows x64、Linux x64 或 arm64，或搭载 Apple Silicon 的 Mac。只能朗读英文文本。Windows 的 GPU 运行时不支持 RTX 50（Blackwell）GPU。"
+      "description": "一种声音（Marcus），不支持语音克隆。可选的 NVIDIA CUDA 运行时支持 Windows x64 和 Linux x64；Windows 运行时不支持 RTX 50（Blackwell）GPU。需要 Windows x64、Linux x64 或 arm64，或 Apple Silicon Mac。"
     },
     "cartesia": {
       "title": "Cartesia",
-      "description": "由 Sonic 3.6 驱动的低延迟自然 TTS。需要 API 密钥和网络连接。",
+      "description": "由 Sonic 3.6 驱动的低延迟自然 TTS。",
       "apiKey": "API 密钥",
       "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
       "check": "检查",
@@ -375,7 +375,7 @@
     },
     "fish": {
       "title": "Fish Audio",
-      "description": "富有表现力的 AI 声音，支持声音克隆。需要 API 密钥和网络连接。",
+      "description": "富有表现力的 AI 声音。",
       "apiKey": "API 密钥",
       "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
       "check": "检查",
@@ -383,7 +383,7 @@
     },
     "xai": {
       "title": "xAI",
-      "description": "Grok 声音，带原生逐词字幕与表现力语音标签。需要 API 密钥和网络连接。",
+      "description": "Grok 声音，支持原生逐词字幕和富有表现力的语音标签。",
       "apiKey": "API 密钥",
       "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会共享。",
       "check": "检查",
@@ -391,7 +391,7 @@
     },
     "mistral": {
       "title": "Mistral",
-      "description": "Voxtral 声音，带情感、语速与声音标签。需要 API 密钥和网络连接。",
+      "description": "Voxtral 声音，支持情绪、语速和音效标签。",
       "apiKey": "API 密钥",
       "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会共享。",
       "check": "检查",
@@ -399,7 +399,7 @@
     },
     "elevenlabs": {
       "title": "ElevenLabs",
-      "description": "高级 AI 语音合成，情感丰富，拥有 1000 多种语音并支持多语言。",
+      "description": "高级 AI 语音合成，情感范围广，提供 1000 多种声音。",
       "apiKey": "API 密钥",
       "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
       "check": "检查",
@@ -407,7 +407,7 @@
     },
     "openai": {
       "title": "OpenAI",
-      "description": "通过 OpenAI API 提供高质量自然语音。需要 API 密钥和网络连接。",
+      "description": "通过 OpenAI API 提供的高质量自然声音。",
       "apiKey": "API 密钥",
       "apiKeyDescription": "你的 API 密钥仅存储在本地，绝不会被分享。",
       "check": "检查",
@@ -415,18 +415,18 @@
     },
     "google": {
       "title": "Google",
-      "description": "Gemini API 语音生成。需要 Google AI API 密钥。",
+      "description": "通过 Gemini API 生成语音。",
       "apiKey": "API 密钥"
     },
     "microsoft": {
       "title": "Microsoft Foundry",
-      "description": "Microsoft Foundry Speech。需要区域端点和 API 密钥。",
+      "description": "Microsoft Foundry Speech。需要区域终结点。",
       "apiKey": "API 密钥",
       "endpoint": "端点"
     },
     "edge": {
       "title": "Edge TTS",
-      "description": "Microsoft Edge 朗读语音。免费，无需 API 密钥，但需要网络连接。"
+      "description": "Microsoft Edge 朗读声音。"
     },
     "http": {
       "title": "HTTP",
@@ -518,6 +518,17 @@
       "speakerBoost": "说话人增强",
       "speakerBoostTooltip": "提升语音输出的清晰度和质量"
     },
+    "traits": {
+      "offline": "离线",
+      "free": "免费",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "englishOnly": "仅英文",
+      "multilingual": "多语言",
+      "voiceCloning": "语音克隆",
+      "needsInternet": "云端",
+      "needsApiKey": "需要 API 密钥"
+    },
     "apiSetup": {
       "title": "{engine} API 设置",
       "description": "输入你的 API 密钥以启用 {engine} 文字转语音。",
@@ -560,6 +571,7 @@
       "filter": "筛选引擎",
       "all": "全部",
       "availableModels": "可用模型：",
+      "deprecatedNote": "已弃用，将于 {date} 停止服务。替代方案：通过 Realtime API 使用 {replacement}。",
       "hideKey": "隐藏 API 密钥",
       "showKey": "显示 API 密钥",
       "installing": "正在安装",
@@ -730,14 +742,8 @@
       "kale": {
         "detail": "在 CPU 上快速生成英文语音。十种声音，约 29 MB，无需密钥。"
       },
-      "kokoro": {
-        "detail": "自然语音，完全离线。一次性下载约 335 MB。"
-      },
       "edge": {
         "detail": "免费的 Microsoft 语音。无需安装，立即可用。"
-      },
-      "fish": {
-        "detail": "富有表现力的语音，内置免费模型。"
       }
     },
     "otherLocalEngines": "更多本地引擎（Kitten、Qwen、Piper）可稍后在引擎页面安装。",

@@ -335,39 +335,39 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "Quatre modèles ONNX au choix (25–80 Mo) avec 8 voix naturelles. Optimisé pour le CPU avec accélération GPU en option."
+      "description": "Quatre modèles ONNX au choix (25–80 Mo) avec 8 voix naturelles."
     },
     "qwen": {
       "title": "Qwen3-TTS",
-      "description": "Qwen3-TTS CustomVoice multilingue avec 9 voix intégrées. Le modèle est téléchargé à la première utilisation."
+      "description": "Qwen3-TTS CustomVoice avec 9 voix intégrées. Le modèle se télécharge à la première utilisation."
     },
     "piper": {
       "title": "Piper TTS",
-      "description": "TTS neuronale rapide et légère avec plus de 20 voix anglaises. Fonctionne entièrement hors ligne — sans compte ni connexion Internet."
+      "description": "TTS neuronal rapide et léger avec plus de 20 voix anglaises. Aucun compte requis."
     },
     "kokoro": {
       "title": "Kokoro TTS",
-      "description": "TTS hors ligne de haute qualité aux voix naturelles et aux nombreux accents. Garde son modèle en RAM ; prend en charge l'accélération GPU."
+      "description": "TTS haute qualité avec des voix naturelles et une large couverture d'accents. Garde son modèle en RAM."
     },
     "pocket": {
       "title": "Pocket TTS",
-      "description": "Kyutai Pocket — un modèle de 100 M de paramètres conçu pour le CPU, avec des voix en six langues. Prend en charge l'accélération GPU."
+      "description": "Kyutai Pocket : un modèle de 100 M de paramètres avec des voix en six langues."
     },
     "tiny-voca": {
       "title": "tiny-voca",
-      "description": "TTS locale gratuite, en anglais uniquement. 4,5 M de paramètres, CPU uniquement, deux voix. Lit uniquement le texte anglais."
+      "description": "Un modèle de 4,5 M de paramètres avec deux voix."
     },
     "kale": {
       "title": "Kale TTS",
-      "description": "TTS locale gratuite, en anglais uniquement. 7,5 M de paramètres, CPU uniquement, dix voix américaines et britanniques. Lit uniquement le texte anglais."
+      "description": "Un modèle de 7,5 M de paramètres avec dix voix américaines et britanniques."
     },
     "tontaube-flash": {
       "title": "Tontaube Flash",
-      "description": "TTS locale gratuite, en anglais uniquement, avec une voix (Marcus) et sans clonage de voix. Fonctionne sur le CPU, avec un runtime GPU NVIDIA CUDA facultatif sous Windows x64 et Linux x64. Nécessite Windows x64, Linux x64 ou arm64, ou un Mac Apple Silicon. Lit uniquement le texte anglais. Le runtime GPU pour Windows ne prend pas en charge les GPU RTX 50 (Blackwell)."
+      "description": "Une voix (Marcus), sans clonage vocal. Le runtime NVIDIA CUDA optionnel couvre Windows x64 et Linux x64 ; le runtime Windows exclut les GPU RTX 50 (Blackwell). Nécessite Windows x64, Linux x64 ou arm64, ou un Mac Apple Silicon."
     },
     "cartesia": {
       "title": "Cartesia",
-      "description": "TTS naturelle à faible latence reposant sur Sonic 3.6. Nécessite une clé API et une connexion Internet.",
+      "description": "TTS naturel à faible latence, propulsé par Sonic 3.6.",
       "apiKey": "Clé API",
       "apiKeyDescription": "Votre clé API est stockée localement et n'est jamais partagée.",
       "check": "Vérifier",
@@ -375,7 +375,7 @@
     },
     "fish": {
       "title": "Fish Audio",
-      "description": "Voix IA expressives avec clonage vocal. Nécessite une clé API et une connexion internet.",
+      "description": "Voix IA expressives.",
       "apiKey": "Clé API",
       "apiKeyDescription": "Votre clé API est stockée localement et n'est jamais partagée.",
       "check": "Vérifier",
@@ -383,7 +383,7 @@
     },
     "xai": {
       "title": "xAI",
-      "description": "Voix Grok avec sous-titres de mots natifs et balises vocales expressives. Nécessite une clé API et une connexion internet.",
+      "description": "Voix Grok avec sous-titres de mots natifs et balises de parole expressives.",
       "apiKey": "Clé API",
       "apiKeyDescription": "Votre clé API est stockée localement et jamais partagée.",
       "check": "Vérifier",
@@ -391,7 +391,7 @@
     },
     "mistral": {
       "title": "Mistral",
-      "description": "Voix Voxtral avec balises d'émotion, de rythme et sonores. Nécessite une clé API et une connexion internet.",
+      "description": "Voix Voxtral avec balises d'émotion, de rythme et de son.",
       "apiKey": "Clé API",
       "apiKeyDescription": "Votre clé API est stockée localement et jamais partagée.",
       "check": "Vérifier",
@@ -399,7 +399,7 @@
     },
     "elevenlabs": {
       "title": "ElevenLabs",
-      "description": "Synthèse vocale IA premium avec palette émotionnelle, plus de 1000 voix et prise en charge multilingue.",
+      "description": "Synthèse vocale IA premium avec une large palette émotionnelle et plus de 1000 voix.",
       "apiKey": "Clé API",
       "apiKeyDescription": "Votre clé API est stockée localement et n'est jamais partagée.",
       "check": "Vérifier",
@@ -407,7 +407,7 @@
     },
     "openai": {
       "title": "OpenAI",
-      "description": "Voix naturelles de haute qualité via l'API OpenAI. Nécessite une clé API et une connexion Internet.",
+      "description": "Voix naturelles de haute qualité via l'API OpenAI.",
       "apiKey": "Clé API",
       "apiKeyDescription": "Votre clé API est stockée localement et n'est jamais partagée.",
       "check": "Vérifier",
@@ -415,18 +415,18 @@
     },
     "google": {
       "title": "Google",
-      "description": "Génération vocale via l'API Gemini. Nécessite une clé API Google AI.",
+      "description": "Génération de parole via l'API Gemini.",
       "apiKey": "Clé API"
     },
     "microsoft": {
       "title": "Microsoft Foundry",
-      "description": "Microsoft Foundry Speech. Nécessite un point de terminaison régional et une clé API.",
+      "description": "Microsoft Foundry Speech. Nécessite un point de terminaison régional.",
       "apiKey": "Clé API",
       "endpoint": "Point de terminaison"
     },
     "edge": {
       "title": "Edge TTS",
-      "description": "Voix de lecture à voix haute de Microsoft Edge. Gratuit, sans clé API, mais nécessite une connexion Internet."
+      "description": "Voix de lecture à voix haute de Microsoft Edge."
     },
     "http": {
       "title": "HTTP",
@@ -518,6 +518,17 @@
       "speakerBoost": "Renforcement du locuteur",
       "speakerBoostTooltip": "Améliore la clarté et la qualité de la voix"
     },
+    "traits": {
+      "offline": "Hors ligne",
+      "free": "Gratuit",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "englishOnly": "Anglais uniquement",
+      "multilingual": "Multilingue",
+      "voiceCloning": "Clonage vocal",
+      "needsInternet": "Cloud",
+      "needsApiKey": "Nécessite une clé API"
+    },
     "apiSetup": {
       "title": "Configuration de l'API {engine}",
       "description": "Saisissez votre clé API pour activer la synthèse vocale {engine}.",
@@ -560,6 +571,7 @@
       "filter": "Filtrer les moteurs",
       "all": "Tous",
       "availableModels": "Modèles disponibles:",
+      "deprecatedNote": "Obsolète. Arrêt le {date}. Remplacement : {replacement} via l'API Realtime.",
       "hideKey": "Masquer la clé API",
       "showKey": "Afficher la clé API",
       "installing": "Installation en cours",
@@ -730,14 +742,8 @@
       "kale": {
         "detail": "Voix anglaises rapides sur votre processeur. Dix voix, environ 29 Mo, sans clé."
       },
-      "kokoro": {
-        "detail": "Voix naturelles 100 % hors ligne. Téléchargement unique d'environ 335 Mo."
-      },
       "edge": {
         "detail": "Voix Microsoft gratuites. Rien à installer, fonctionne immédiatement."
-      },
-      "fish": {
-        "detail": "Voix expressives avec modèle gratuit inclus."
       }
     },
     "otherLocalEngines": "D'autres moteurs locaux (Kitten, Qwen, Piper) s'installent plus tard depuis la page des moteurs.",

@@ -15,19 +15,6 @@ export type EngineChoice = {
   detailKey: string;
 };
 
-// Shared-model engine: one download covers every voice. Mirrors the default
-// set the installer records in manifest.json (Settings path passes the same).
-const KOKORO_VOICES = [
-  "af_heart",
-  "af_bella",
-  "af_nicole",
-  "af_sarah",
-  "am_adam",
-  "am_michael",
-  "bf_emma",
-  "bm_george"
-];
-
 export const ENGINE_CHOICES: EngineChoice[] = [
   {
     id: "kale",
@@ -60,15 +47,6 @@ export const ENGINE_CHOICES: EngineChoice[] = [
     detailKey: "onboarding.engines.tinyvoca.detail"
   },
   {
-    id: "kokoro",
-    name: "Kokoro",
-    keyless: true,
-    installer: "kokoro",
-    installVoices: KOKORO_VOICES,
-    platforms: null,
-    detailKey: "onboarding.engines.kokoro.detail"
-  },
-  {
     id: "edge",
     name: "Edge-TTS",
     keyless: true,
@@ -76,15 +54,6 @@ export const ENGINE_CHOICES: EngineChoice[] = [
     installVoices: [],
     platforms: null,
     detailKey: "onboarding.engines.edge.detail"
-  },
-  {
-    id: "fish",
-    name: "Fish Audio",
-    keyless: false,
-    installer: null,
-    installVoices: [],
-    platforms: null,
-    detailKey: "onboarding.engines.fish.detail"
   }
 ];
 

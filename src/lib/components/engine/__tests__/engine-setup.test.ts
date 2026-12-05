@@ -235,7 +235,6 @@ describe("tontaube-flash engine", () => {
     expect(engineModels("tontaube-flash")).toEqual([
       {
         id: "TontaubeAI/TontaubeV1.1-Flash",
-        label: "V1.1 Flash",
         sourceUrl: "https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash"
       }
     ]);

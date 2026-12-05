@@ -115,13 +115,6 @@
     engineOptions: Record<string, EngineOptionValue>;
   }[] = [
     {
-      name: "Kitten TTS - Rosie",
-      engine: "kitten",
-      voice: "Rosie",
-      voiceLabel: "Rosie",
-      engineOptions: { engine: "kitten" }
-    },
-    {
       name: "tiny-voca - M2",
       engine: "tiny-voca",
       voice: "M2",
@@ -134,66 +127,6 @@
       voice: "Kenzie",
       voiceLabel: "Kenzie",
       engineOptions: { engine: "kale" }
-    },
-    {
-      name: "Tontaube Flash - Marcus",
-      engine: "tontaube-flash",
-      voice: "Marcus",
-      voiceLabel: "Marcus",
-      engineOptions: { engine: "tontaube-flash", cuda: false }
-    },
-    {
-      name: "Qwen3-TTS - Aiden",
-      engine: "qwen",
-      voice: "Aiden",
-      voiceLabel: "Aiden",
-      engineOptions: {
-        engine: "qwen",
-        model: "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
-        cuda: false
-      }
-    },
-    {
-      name: "Piper - Amy",
-      engine: "piper",
-      voice: "en_US-amy-medium",
-      voiceLabel: "Amy",
-      engineOptions: { engine: "piper" }
-    },
-    {
-      name: "Kokoro - Heart",
-      engine: "kokoro",
-      voice: "af_heart",
-      voiceLabel: "Heart",
-      engineOptions: { engine: "kokoro" }
-    },
-    {
-      name: "Pocket - Alba",
-      engine: "pocket",
-      voice: "alba",
-      voiceLabel: "Alba",
-      engineOptions: { engine: "pocket" }
-    },
-    {
-      name: "Fish Audio - Default Voice",
-      engine: "fish",
-      voice: "",
-      voiceLabel: "Fish default voice",
-      engineOptions: { engine: "fish", model: "s2.1-pro-free", format: "wav" }
-    },
-    {
-      name: "xAI - Eve",
-      engine: "xai",
-      voice: "eve",
-      voiceLabel: "Eve",
-      engineOptions: { engine: "xai" }
-    },
-    {
-      name: "Mistral - Sheila",
-      engine: "mistral",
-      voice: "voice_478",
-      voiceLabel: "Sheila",
-      engineOptions: { engine: "mistral" }
     }
   ];
 

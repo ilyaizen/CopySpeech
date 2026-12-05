@@ -11,7 +11,7 @@
   import { openExternal } from "#lib/utils/external-link";
   import type { AppConfig } from "#lib/types";
   import type { EngineSetupEntry, RuntimeStatus, TestState } from "./engine-meta";
-  import { engineModels } from "./engine-models";
+  import { engineModels, modelChipLabel } from "./engine-models";
 
   // Show this many model chips; the rest expand on demand.
   const MODEL_PREVIEW_COUNT = 3;
@@ -50,6 +50,7 @@
 
   const installRunning = $derived(installStore.isRunning(entry.installerId ?? entry.id));
   const models = $derived(engineModels(entry.id));
+  const traits = $derived(entry.traits);
   const visibleModels = $derived(modelsExpanded ? models : models.slice(0, MODEL_PREVIEW_COUNT));
 
   function openDocs() {
@@ -128,7 +129,7 @@
 <Tooltip.Provider delayDuration={100}>
   <li class="border-border border-b px-4 py-3 last:border-b-0">
     <div class="space-y-2.5">
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <span class="font-medium">{entry.menuLabel ?? $_(`engine.${entry.id}.title`)}</span>
         <span
           role="status"
@@ -136,6 +137,13 @@
           class="size-2 shrink-0 rounded-full {statusDotTone} {statusBusy ? 'animate-pulse' : ''}"
         ></span>
         <InfoTooltip text={$_(`engine.${entry.id}.description`)} detail={statusDetail} />
+        {#each traits as trait (trait)}
+          <span
+            class="border-border text-muted-foreground inline-flex items-center rounded-full border px-2 py-px text-xs whitespace-nowrap"
+          >
+            {$_(`engine.traits.${trait}`)}
+          </span>
+        {/each}
       </div>
 
       {#if models.length > 0}
@@ -150,10 +158,20 @@
                 aria-label={model.id}
                 onclick={() => openExternal(model.sourceUrl)}
               >
-                <span class="truncate text-xs">{model.label}</span>
+                <span class="truncate text-xs">{modelChipLabel(model.id)}</span>
               </Tooltip.Trigger>
               <Tooltip.Content>
                 <code class="text-xs">{model.id}</code>
+                {#if model.deprecation}
+                  <p class="mt-1 text-xs">
+                    {$_("engines.dashboard.deprecatedNote", {
+                      values: {
+                        date: model.deprecation.shutdown,
+                        replacement: model.deprecation.replacement
+                      }
+                    })}
+                  </p>
+                {/if}
               </Tooltip.Content>
             </Tooltip.Root>
           {/each}

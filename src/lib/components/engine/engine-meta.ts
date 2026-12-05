@@ -35,6 +35,21 @@ export interface RuntimeStatus {
  */
 export type VoiceMode = "per-voice" | "shared" | "none";
 
+/**
+ * Categorical facts shown as bubbles on an engine row. Prose and numbers stay
+ * in the info tooltip. Labels live under `engine.traits.<trait>` in the locales.
+ */
+export type EngineTrait =
+  | "offline"
+  | "free"
+  | "cpu"
+  | "gpu"
+  | "englishOnly"
+  | "multilingual"
+  | "voiceCloning"
+  | "needsInternet"
+  | "needsApiKey";
+
 export interface EngineSetupEntry {
   /** Unique id; also the i18n key suffix under `engine.<id>.title/description`. */
   id: string;
@@ -56,12 +71,15 @@ export interface EngineSetupEntry {
   /** i18n key under `engine.apiSetup.<placeholderKey>` for the API key placeholder. */
   placeholderKey?: string;
   docsUrl: string;
+  /** Bubbles on the engine row. Every entry states its traits, even when empty. */
+  traits: EngineTrait[];
 }
 
 // Cloud engines: API-key (or none). Each can be tested via test_tts_engine_config.
 export const CLOUD_ENGINES: EngineSetupEntry[] = [
   {
     id: "edge",
+    traits: ["free", "needsInternet"],
     menuLabel: "Edge",
     kind: "cloud",
     // Cloud endpoint, reached through the local pinned `edge-tts` client
@@ -72,6 +90,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "openai",
+    traits: ["needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "openai",
@@ -80,6 +99,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "elevenlabs",
+    traits: ["multilingual", "needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "elevenlabs",
@@ -88,6 +108,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "fish",
+    traits: ["voiceCloning", "needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "fish",
@@ -96,6 +117,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "cartesia",
+    traits: ["needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "cartesia",
@@ -104,6 +126,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "xai",
+    traits: ["needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "xai",
@@ -112,6 +135,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "mistral",
+    traits: ["needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "mistral",
@@ -120,6 +144,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "google",
+    traits: ["needsApiKey", "needsInternet"],
     kind: "cloud",
     credential: "api_key",
     credentialTarget: "google",
@@ -128,6 +153,7 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "microsoft",
+    traits: ["needsApiKey", "needsInternet"],
     menuLabel: "Microsoft",
     kind: "cloud",
     credential: "api_key_endpoint",
@@ -137,11 +163,12 @@ export const CLOUD_ENGINES: EngineSetupEntry[] = [
   }
 ];
 
-// Local engines use the install dialog and one-shot synthesis tests. The first
-// three (kale, tiny-voca, kokoro) are the local cards onboarding shows first.
+// Local engines use the install dialog and one-shot synthesis tests. Kale and
+// tiny-voca are the local cards onboarding shows (see onboarding/engine-choices.ts).
 export const LOCAL_ENGINES: EngineSetupEntry[] = [
   {
     id: "kale",
+    traits: ["free", "cpu", "englishOnly"],
     menuLabel: "Kale",
     kind: "local",
     installerId: "kale",
@@ -153,6 +180,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "tiny-voca",
+    traits: ["free", "cpu", "englishOnly"],
     menuLabel: "tiny-voca",
     kind: "local",
     installerId: "tiny-voca",
@@ -164,6 +192,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "kokoro",
+    traits: ["offline", "gpu"],
     menuLabel: "Kokoro",
     kind: "local",
     installerId: "kokoro",
@@ -174,6 +203,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "kitten",
+    traits: ["cpu", "gpu"],
     menuLabel: "Kitten",
     kind: "local",
     installerId: "kitten",
@@ -184,6 +214,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "qwen",
+    traits: ["multilingual"],
     menuLabel: "Qwen3",
     kind: "local",
     installerId: "qwen",
@@ -194,6 +225,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "piper",
+    traits: ["offline"],
     menuLabel: "Piper",
     kind: "local",
     installerId: "piper",
@@ -204,6 +236,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "pocket",
+    traits: ["cpu", "gpu", "multilingual"],
     menuLabel: "Pocket",
     kind: "local",
     installerId: "pocket",
@@ -215,6 +248,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   },
   {
     id: "tontaube-flash",
+    traits: ["free", "cpu", "gpu", "englishOnly"],
     menuLabel: "Tontaube Flash",
     kind: "local",
     installerId: "tontaube-flash",

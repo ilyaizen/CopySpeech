@@ -505,7 +505,7 @@ pub fn list_engines() -> Vec<EngineCatalogEntry> {
                 select_option(
                     "model",
                     "Model",
-                    "Speech model. tts-1 and tts-1-hd are deprecated and removed 2027-01-06.",
+                    "Speech model. tts-1, tts-1-hd and gpt-4o-mini-tts are deprecated and removed 2027-01-06.",
                     serde_json::json!("gpt-4o-mini-tts"),
                     vec!["gpt-4o-mini-tts", "tts-1", "tts-1-hd"],
                 ),

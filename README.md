@@ -26,7 +26,7 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
 - **17 built-in engines.** Run them locally or in the cloud. Add any CLI tool or HTTP endpoint. See [docs/engines.md](docs/engines.md).
   - Local: Kale (default on Windows, English text only), tiny-voca (English text only), Tontaube Flash (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket.
   - Cloud: Edge-TTS (no API key), OpenAI, ElevenLabs, Cartesia, Fish Audio, xAI, Mistral, Google Gemini, Microsoft Azure.
-- **One-click local installs.** Kokoro installs from onboarding, with optional CUDA.
+- **One-click local installs.** Kale (Windows) and tiny-voca install from onboarding.
 - **Live captions.** Words highlight as they play. Captions need an engine that reports timings.
 - **Streaming playback.** Local engines start speaking after the first audio window.
 - **Speed, pitch, and volume.** Voice profiles save each combination per engine.
@@ -56,6 +56,8 @@ On first launch, onboarding asks you to pick an engine and a voice. Kale is the 
 2. Extract the companion zip.
 3. Open `chrome://extensions`, turn on **Developer mode**, and click **Load unpacked**. Select the extracted folder.
 4. Grant per-site access in the extension settings.
+
+**From source:** `browser-extension/dist/` does not exist until you build it. Run `bun run build` in `browser-extension/`, then select `browser-extension/dist/` instead of the zip folder.
 
 Installed Windows builds register the Chrome host at launch. Edge, Firefox, Linux, and macOS need manual setup. See [BROWSER_EXTENSION.md](BROWSER_EXTENSION.md).
 

@@ -335,39 +335,39 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "أربعة نماذج ONNX قابلة للاختيار (25–80 ميغابايت) مع 8 أصوات طبيعية. محسّن للمعالج مع تسريع GPU اختياري."
+      "description": "أربعة نماذج ONNX قابلة للاختيار (25–80 ميغابايت) مع 8 أصوات طبيعية."
     },
     "qwen": {
       "title": "Qwen3-TTS",
-      "description": "Qwen3-TTS CustomVoice متعدد اللغات مع 9 أصوات مدمجة. يُنزَّل النموذج عند أول استخدام."
+      "description": "Qwen3-TTS CustomVoice مع 9 أصوات مدمجة. يُنزَّل النموذج عند أول استخدام."
     },
     "piper": {
       "title": "Piper TTS",
-      "description": "TTS عصبي سريع وخفيف بأكثر من 20 صوتًا إنجليزيًا. يعمل دون اتصال بالكامل — بلا حساب أو إنترنت."
+      "description": "محرك تحويل نص إلى كلام عصبي سريع وخفيف مع أكثر من 20 صوتًا إنجليزيًا. لا يحتاج إلى حساب."
     },
     "kokoro": {
       "title": "Kokoro TTS",
-      "description": "TTS عالي الجودة دون اتصال بأصوات طبيعية ولهجات متنوعة. يُبقي نموذجه في الذاكرة؛ ويدعم تسريع GPU."
+      "description": "تحويل نص إلى كلام عالي الجودة بأصوات طبيعية وتغطية واسعة للهجات. يحتفظ بنموذجه في الذاكرة RAM."
     },
     "pocket": {
       "title": "Pocket TTS",
-      "description": "Kyutai Pocket — نموذج بـ100 مليون معامل مصمم للمعالج، بأصوات في ست لغات. يدعم تسريع GPU."
+      "description": "Kyutai Pocket — نموذج بحجم 100 مليون معامل مع أصوات بست لغات."
     },
     "tiny-voca": {
       "title": "tiny-voca",
-      "description": "نظام تحويل نص إلى كلام محلي ومجاني، باللغة الإنجليزية فقط. 4.5 مليون معامل، يعمل على المعالج فقط، وصوتان. يقرأ النص الإنجليزي فقط."
+      "description": "نموذج بحجم 4.5 مليون معامل مع صوتين."
     },
     "kale": {
       "title": "Kale TTS",
-      "description": "نظام تحويل نص إلى كلام محلي ومجاني، باللغة الإنجليزية فقط. 7.5 مليون معامل، يعمل على المعالج فقط، وعشرة أصوات أمريكية وبريطانية. يقرأ النص الإنجليزي فقط."
+      "description": "نموذج بحجم 7.5 مليون معامل مع عشرة أصوات أمريكية وبريطانية."
     },
     "tontaube-flash": {
       "title": "Tontaube Flash",
-      "description": "نظام تحويل نص إلى كلام محلي ومجاني، باللغة الإنجليزية فقط، بصوت واحد (Marcus) ودون استنساخ الصوت. يعمل على المعالج، مع بيئة تشغيل اختيارية لوحدة معالجة الرسومات NVIDIA CUDA على Windows x64 وLinux x64. يتطلب Windows x64 أو Linux x64 أو arm64 أو جهاز Mac بمعالج Apple Silicon. يقرأ النص الإنجليزي فقط. بيئة تشغيل وحدة معالجة الرسومات على Windows لا تدعم وحدات RTX 50 (Blackwell)."
+      "description": "صوت واحد (Marcus) بدون استنساخ صوت. يعمل وقت تشغيل NVIDIA CUDA الاختياري على Windows x64 وLinux x64، ولا يدعم وقت تشغيل Windows وحدات RTX 50 (Blackwell). يتطلب Windows x64 أو Linux x64 أو arm64 أو جهاز Mac بمعالج Apple Silicon."
     },
     "cartesia": {
       "title": "Cartesia",
-      "description": "TTS طبيعي منخفض الكمون يعمل بـ Sonic 3.6. يتطلب مفتاح API واتصالًا بالإنترنت.",
+      "description": "تحويل نص إلى كلام طبيعي منخفض الكمون مدعوم بـ Sonic 3.6.",
       "apiKey": "مفتاح API",
       "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا تتم مشاركته أبدًا.",
       "check": "تحقق",
@@ -375,7 +375,7 @@
     },
     "fish": {
       "title": "Fish Audio",
-      "description": "أصوات ذكاء اصطناعي معبّرة مع استنساخ الصوت. يتطلب مفتاح API واتصالاً بالإنترنت.",
+      "description": "أصوات ذكاء اصطناعي معبّرة.",
       "apiKey": "مفتاح API",
       "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا يُشار أبدًا.",
       "check": "تحقق",
@@ -383,7 +383,7 @@
     },
     "xai": {
       "title": "xAI",
-      "description": "أصوات Grok مع تسميات الكلمات الأصلية ووسوم نطق معبّرة. يتطلب مفتاح API واتصالاً بالإنترنت.",
+      "description": "أصوات Grok مع تسميات كلمات مدمجة وعلامات كلام معبّرة.",
       "apiKey": "مفتاح API",
       "apiKeyDescription": "يتم تخزين مفتاح API الخاص بك محلياً ولا تتم مشاركته أبداً.",
       "check": "تحقق",
@@ -391,7 +391,7 @@
     },
     "mistral": {
       "title": "Mistral",
-      "description": "أصوات Voxtral مع وسوم عاطفة وسرعة وأصوات نطق. يتطلب مفتاح API واتصالاً بالإنترنت.",
+      "description": "أصوات Voxtral مع علامات للعاطفة والإيقاع والصوت.",
       "apiKey": "مفتاح API",
       "apiKeyDescription": "يتم تخزين مفتاح API الخاص بك محلياً ولا تتم مشاركته أبداً.",
       "check": "تحقق",
@@ -399,7 +399,7 @@
     },
     "elevenlabs": {
       "title": "ElevenLabs",
-      "description": "توليف صوتي مميز بالذكاء الاصطناعي بنطاق عاطفي واسع وأكثر من 1000 صوت ودعم لغات متعددة.",
+      "description": "تركيب صوت ذكاء اصطناعي متميز بمدى عاطفي واسع وأكثر من 1000 صوت.",
       "apiKey": "مفتاح API",
       "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا تتم مشاركته أبدًا.",
       "check": "تحقق",
@@ -407,7 +407,7 @@
     },
     "openai": {
       "title": "OpenAI",
-      "description": "أصوات طبيعية عالية الجودة عبر OpenAI API. يتطلب مفتاح API واتصالًا بالإنترنت.",
+      "description": "أصوات طبيعية عالية الجودة عبر واجهة OpenAI البرمجية.",
       "apiKey": "مفتاح API",
       "apiKeyDescription": "يُخزَّن مفتاح API محليًا ولا تتم مشاركته أبدًا.",
       "check": "تحقق",
@@ -415,18 +415,18 @@
     },
     "google": {
       "title": "Google",
-      "description": "توليد الكلام عبر Gemini API. يتطلب مفتاح Google AI API.",
+      "description": "توليد الكلام عبر واجهة Gemini البرمجية.",
       "apiKey": "مفتاح API"
     },
     "microsoft": {
       "title": "Microsoft Foundry",
-      "description": "Microsoft Foundry Speech. يتطلب نقطة نهاية إقليمية ومفتاح API.",
+      "description": "Microsoft Foundry Speech. يتطلب نقطة نهاية إقليمية.",
       "apiKey": "مفتاح API",
       "endpoint": "نقطة النهاية"
     },
     "edge": {
       "title": "Edge TTS",
-      "description": "أصوات القراءة الجهرية في Microsoft Edge. مجاني، بلا مفتاح API، لكنه يتطلب اتصالاً بالإنترنت."
+      "description": "أصوات القراءة بصوت عالٍ من Microsoft Edge."
     },
     "http": {
       "title": "HTTP",
@@ -518,6 +518,17 @@
       "speakerBoost": "تعزيز المتحدث",
       "speakerBoostTooltip": "يحسّن وضوح الصوت وجودته"
     },
+    "traits": {
+      "offline": "بدون اتصال",
+      "free": "مجاني",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "englishOnly": "الإنجليزية فقط",
+      "multilingual": "متعدد اللغات",
+      "voiceCloning": "استنساخ الصوت",
+      "needsInternet": "سحابي",
+      "needsApiKey": "يتطلب مفتاح API"
+    },
     "apiSetup": {
       "title": "إعداد واجهة {engine} API",
       "description": "أدخل مفتاح API لتفعيل تحويل النص إلى كلام عبر {engine}.",
@@ -560,6 +571,7 @@
       "filter": "تصفية المحركات",
       "all": "الكل",
       "availableModels": "النماذج المتاحة:",
+      "deprecatedNote": "مهمل. يتوقف في {date}. البديل: {replacement} عبر واجهة Realtime.",
       "hideKey": "إخفاء مفتاح API",
       "showKey": "إظهار مفتاح API",
       "installing": "التثبيت جارٍ",
@@ -730,14 +742,8 @@
       "kale": {
         "detail": "أصوات إنجليزية سريعة على المعالج. عشرة أصوات، نحو 29 ميغابايت، بدون مفتاح."
       },
-      "kokoro": {
-        "detail": "أصوات طبيعية تعمل دون اتصال بالكامل. تنزيل لمرة واحدة بحجم 335 ميغابايت تقريباً."
-      },
       "edge": {
         "detail": "أصوات Microsoft مجانية. لا حاجة للتثبيت، وتعمل فوراً."
-      },
-      "fish": {
-        "detail": "أصوات معبرة مع نموذج مجاني مضمّن."
       }
     },
     "otherLocalEngines": "يمكن تثبيت محركات محلية أخرى (Kitten وQwen وPiper) لاحقاً من صفحة المحركات.",
