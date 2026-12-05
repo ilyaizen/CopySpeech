@@ -125,7 +125,7 @@ function checkAreaParity() {
   const headings = read("FAILURE_LOG.md")
     .split("\n")
     .flatMap((l, i) =>
-      /^## /.test(l)
+      l.startsWith("## ")
         ? [
             {
               name: l
