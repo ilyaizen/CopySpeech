@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-05
+
 ### Added
 
 - **Tontaube Flash engine** – a local English voice named Marcus. It runs on the CPU, with optional NVIDIA CUDA on Windows x64 and Linux x64. The model does not provide word captions. The Windows CUDA path was tested; Linux and macOS installs remain unverified.
@@ -17,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - In the desktop app, a **Read aloud with CopySpeech** row in the right-click menu reads only the selected text. Needs Claude Code 2.1.326 or later.
   - **Stop** and `/copyspeech-stop` stop CopySpeech and cancel every queued and running synthesis. `/copyspeech-autoread` turns automatic reads of new replies on or off.
   - Options: auto-read (off), skip bullet points and sections (on), and read only the top and bottom paragraphs (on, 2 + 2, 1 to 20 each).
+- **Browser companion Read aloud bubble** – an opt-in **Read aloud** pill appears above a text selection on allowed sites. The companion can also read an article without a selection.
+- **Click the page to seek** – in a browser reading, a click moves playback to that spot. Local engines synthesize up to the target first, so a far click does not wait for the audio in between.
 
 ### Changed
 
@@ -24,11 +28,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Kale is the default engine on Windows** – fresh Windows installs start on Kale (voice Kenzie); macOS and Linux keep tiny-voca until the Kale installer passes a clean-install check there. Existing settings keep their current engine. Onboarding lists Kale first on Windows; tiny-voca stays the first card everywhere else.
 - **Claude Code plugin captions move to a pane** – replies keep Claude Code's own Markdown look while CopySpeech reads. A **CopySpeech companion** pane shows the reading's replies as plain text, puts a reverse-video chip on the spoken word, and scrolls to it. The pane opens when a reading starts and stays open after it. The pane shows only the latest reading, and a new **Read aloud** replaces it. Its settings sit at the bottom behind **Settings ▸**, and `/copyspeech-settings` opens the pane. Hover a paragraph for a small **▶** that reads only that paragraph.
 - **Claude Code plugin play button names what it reads** – it says **Read excerpt** while skipped sections or a partial reading is on (both on by default), and **Read aloud** when both are off. The reading itself does not change.
+- **Claude Code Reader pane hides while CopySpeech is not running** – the pane checks the app before it opens and closes when the check fails. `/copyspeech-settings` says CopySpeech is not running.
+- **Engines dashboard uses one block per engine** – each engine shows its status, its available models, and its configuration in one place at every window width. Full model IDs appear in tooltips.
+- **Engine install log streams in the app** – the install dialog shows the installer log in place of a terminal window. The Engines page shows a uv notice until uv is found.
+
+### Removed
+
+- **Google `gemini-2.5-flash-preview-tts`** – the preview model is gone from the Google catalog. Choose another Google voice model if a profile still uses it.
 
 ### Fixed
 
+- **Browser Stop cancels synthesis** – Stop in a browser reading kept playing the article's remaining fragments. Stop now cancels every queued synthesis, as the tray and hotkey stops do.
+- **No silent seams between batch fragments** – the next fragment renders while the current one plays. Measured on Kale, the gap between fragments fell from 0.3–0.6 s to 3–4 ms.
+- **Slow cloud fragments stop leaving long gaps** – the lookahead tracks the slowest recent fragment, so one slow fragment no longer leaves a 12–16 s silence. Cloud providers bill per fragment, so a reading that stops early can now cost one extra fragment.
+- **Claude Code plugin ends a reading on time** – a reading ended about 2 s late because the plugin waited for an idle timeout after CopySpeech reported the end.
+- **History replay keeps the profile's engine options** – replay used only the global config, so options such as Tontaube CUDA were lost. It now uses the active profile.
+- **Currency with thousands separators reads in full** – `$1,000` used to read only up to the comma. It now reads as "1,000 dollars".
 - **Claude Code plugin captions stay on the spoken words** – with skipped sections or a partial reading on, captions matched the whole reply, so a skipped list or a left-out paragraph could lose their place.
 - **`/speak` with `wait: false` answers once the reading is audible** – a long, paginated reading used to hold the response until its last fragment was queued. Clients with a fixed timeout, such as Claude Code plugins (30 s), failed mid-reading. The rest of the reading still runs and can still be stopped. Requests with `wait: true` are unchanged.
+
+### Security
+
+- **Credentials stay out of frontend logs** – IPC logs printed full command payloads and errors, and those can carry API keys. The app now logs command names only.
 
 ## [0.3.2] - 2026-11-19
 
@@ -1037,7 +1058,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **SSML support removed** — SSML markup passthrough feature removed
 - **Streaming TTS mode removed** — Simplified to paginated synthesis only
 
-[Unreleased]: https://github.com/ilyaizen/CopySpeech/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/ilyaizen/CopySpeech/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/ilyaizen/CopySpeech/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/ilyaizen/CopySpeech/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ilyaizen/CopySpeech/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ilyaizen/CopySpeech/compare/v0.2.16...v0.3.0
