@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-06
+
+### Added
+
+- **Edge - Ava, Kale - Magnus, and tiny-voca - M2 presets** – new entries in the voice preset menu. The Kale and tiny-voca presets use speed 1.25, pitch 0.78, and walkie-talkie on.
+- **Installer console on Windows** – engine installs open a console window that shows the install output. The window stays open after the install ends.
+
+### Changed
+
+- **Messages appear inline** – Errors and status messages show in a status line, not in toast pop-ups. Success messages clear after 4 seconds. Errors and notices clear after 15 seconds. Playback messages show in the footer.
+- **Footer lists every voice profile** – The footer shows all profiles, sorted by name. It no longer shows the voice label.
+- **New defaults on fresh install** – Animations start off. Retrigger starts on Interrupt. Experimental features and effects start on. Existing configs keep their current values.
+- **Kale starts with the Magnus voice** – Fresh Windows installs use Magnus instead of Kenzie.
+- **Engine installers consolidated** – The per-engine install scripts are replaced by `scripts/install-engine.ps1`, `scripts/install-engine.sh`, `scripts/install-extra-engines.ps1`, and `scripts/install-extra-engines.sh`.
+- **Toast library removed** – svelte-sonner is no longer a dependency. Its messages moved to the inline status line.
+
 ## [0.3.3] - 2026-12-05
 
 ### Added

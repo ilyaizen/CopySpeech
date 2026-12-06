@@ -1,6 +1,6 @@
 {
   "name": "CopySpeech",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "AI text-to-speech orchestrator for Windows, macOS, and Linux",
   "type": "module",
   "imports": {
