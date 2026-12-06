@@ -267,7 +267,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
 
 // uv is NOT a setup entry: it is a prerequisite for every local installer.
 // The Engines page shows a uv notice above the table while uv is missing.
-// `install_engine` handles id "uv" via install-uv.ps1. uninstall_engine refuses it.
+// `install_engine` handles id "uv" via install-engine.ps1. uninstall_engine refuses it.
 
 // Engines page order: local first, then cloud.
 export const ALL_SETUP_ENTRIES: EngineSetupEntry[] = [...LOCAL_ENGINES, ...CLOUD_ENGINES];

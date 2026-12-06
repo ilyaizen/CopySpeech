@@ -11,17 +11,22 @@ import { isTauri } from "#lib/services/tauri.js";
 
 export type VoiceStatus = "pending" | "installing" | "done" | "failed";
 
+/** Where `install_engine` shows raw output. `console`: a visible console window
+ *  shows it, so the app shows status only. `streamed`: the app shows it. */
+export type InstallOutput = "console" | "streamed";
+
 export interface InstallRun {
   lines: string[];
   voiceStatus: Record<string, VoiceStatus>;
   running: boolean;
   exitCode: number | null;
+  output: InstallOutput;
 }
 
 function newRun(voices: string[]): InstallRun {
   const voiceStatus: Record<string, VoiceStatus> = {};
   for (const v of voices) voiceStatus[v] = "pending";
-  return { lines: [], voiceStatus, running: true, exitCode: null };
+  return { lines: [], voiceStatus, running: true, exitCode: null, output: "streamed" };
 }
 
 class InstallStore {
@@ -59,6 +64,12 @@ class InstallStore {
     run.running = false;
     run.exitCode = -1;
     this._runs[engine] = run;
+  }
+
+  /** Record where the run's output shows. Call with the `install_engine` result. */
+  setOutput(engine: string, output: InstallOutput) {
+    const run = this._runs[engine];
+    if (run) run.output = output;
   }
 
   /** Re-queue a single failed voice without disturbing the rest of a run. */

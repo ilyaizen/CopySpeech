@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the tiny-voca ONNX model and phonemizer data (used by install-tiny-voca.ps1).
+"""Download the tiny-voca ONNX model and phonemizer data (used by install-engine.ps1).
 
 Fetches onnx/model.onnx and phonemizer/* from the public n4ze3m/tiny-voca repo
 into --dest. The token is disabled before huggingface_hub loads: a stale

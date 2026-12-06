@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Download kale-tts-1-nano weights, G2P data, and runtime files
-(used by install-kale.ps1 and install-kale.sh).
+(used by install-engine.ps1 and install-engine.sh).
 
 Fetches from the public KaleComputer/kale-tts-1-nano repo (Apache-2.0) into
 --dest:

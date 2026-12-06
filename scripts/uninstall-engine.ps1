@@ -34,12 +34,14 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet("kitten", "qwen", "piper", "kokoro", "pocket", "tiny-voca", "kale", "tontaube-flash", "edge")]
     [string]$Engine,
-    [switch]$KeepModels
+    [switch]$KeepModels,
+    [switch]$PauseOnExit
 )
 
 $ErrorActionPreference = "Stop"
 
 . "$PSScriptRoot/lib/copyspeech-engine-install.ps1"
+Add-UvToPath
 
 # What each engine leaves behind. Dir is relative to the CopySpeech engine root;
 # Tool is the `uv tool` name (engines installed as project deps have none).
@@ -113,9 +115,14 @@ if ($layout.Dir) {
 }
 
 Write-Host ""
+$exitCode = if ($failed) { 1 } else { 0 }
 if ($failed) {
     Write-Host "  $($layout.Title) uninstall incomplete." -ForegroundColor Red
-    exit 1
+} else {
+    Write-Host "  $($layout.Title) uninstalled." -ForegroundColor Green
+    Write-Host "  Remove any CopySpeech profile that pointed at it from the Voices page." -ForegroundColor Gray
 }
-Write-Host "  $($layout.Title) uninstalled." -ForegroundColor Green
-Write-Host "  Remove any CopySpeech profile that pointed at it from the Voices page." -ForegroundColor Gray
+if ($PauseOnExit -or ($env:COPYSPEECH_PAUSE_ON_EXIT -eq "1")) {
+    Invoke-PauseOnExit -ExitCode $exitCode
+}
+exit $exitCode

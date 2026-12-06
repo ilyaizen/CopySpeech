@@ -214,11 +214,11 @@ def main() -> int:
         return 0
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
-        command = "./scripts/install-qwen.sh --force --smoke-test"
+        command = "./scripts/install-extra-engines.sh --engine qwen --force --smoke-test"
         if sys.platform != "linux":
-            command = "./scripts/install-qwen.ps1 -Force" + (" -Cuda -SmokeTest" if args.device == "cuda" else "")
+            command = "./scripts/install-extra-engines.ps1 -Engine qwen -Force" + (" -Cuda -SmokeTest" if args.device == "cuda" else "")
         elif args.device == "cuda":
-            command = "./scripts/install-qwen.sh --force --cuda --smoke-test"
+            command = "./scripts/install-extra-engines.sh --engine qwen --force --cuda --smoke-test"
         print(f"Reinstall with: {command}", file=sys.stderr)
         return 1
 

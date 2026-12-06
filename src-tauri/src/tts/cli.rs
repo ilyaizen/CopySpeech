@@ -155,10 +155,29 @@ pub(crate) fn get_expanded_path() -> String {
     let mut seen: HashSet<String> = paths.iter().cloned().collect();
 
     let home = dirs::home_dir();
+    let local_app_data = dirs::data_local_dir();
 
     let extra_paths: Vec<String> = vec![
         home.as_ref()
             .map(|h| h.join(".local").join("bin").to_string_lossy().into_owned()),
+        home.as_ref()
+            .map(|h| h.join("scoop").join("shims").to_string_lossy().into_owned()),
+        env::var_os("SCOOP").map(|s| {
+            std::path::PathBuf::from(s)
+                .join("shims")
+                .to_string_lossy()
+                .into_owned()
+        }),
+        local_app_data.as_ref().map(|l| {
+            l.join("Microsoft")
+                .join("WinGet")
+                .join("Links")
+                .to_string_lossy()
+                .into_owned()
+        }),
+        local_app_data
+            .as_ref()
+            .map(|l| l.join("Programs").join("uv").to_string_lossy().into_owned()),
         home.as_ref().map(|h| {
             h.join("AppData")
                 .join("Roaming")

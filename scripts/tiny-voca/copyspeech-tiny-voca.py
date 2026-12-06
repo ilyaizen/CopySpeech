@@ -24,7 +24,7 @@ Text is converted to phonemes with dizione (English only). A sentence with
 nothing to pronounce is skipped. If no sentence can be read, the request fails
 with an error saying so; the wrapper never returns silent audio.
 
-Weights live in <engine_dir>/weights (fetched by install-tiny-voca.ps1):
+Weights live in <engine_dir>/weights (fetched by install-engine.ps1):
     weights/onnx/model.onnx   the model (ONNX Runtime, CPU)
     weights/phonemizer/       dizione data, read through DIZIONE_DATA
 """
@@ -158,10 +158,10 @@ def load_engine(weights_dir: Path):
     """
     model_path = weights_dir / "onnx" / "model.onnx"
     if not model_path.is_file():
-        raise RuntimeError(f"model not found: {model_path}; re-run install-tiny-voca.ps1")
+        raise RuntimeError(f"model not found: {model_path}; re-run install-engine.ps1 -Engine tiny-voca")
     phonemizer_dir = weights_dir / "phonemizer"
     if not phonemizer_dir.is_dir():
-        raise RuntimeError(f"phonemizer data not found: {phonemizer_dir}; re-run install-tiny-voca.ps1")
+        raise RuntimeError(f"phonemizer data not found: {phonemizer_dir}; re-run install-engine.ps1 -Engine tiny-voca")
     os.environ["DIZIONE_DATA"] = str(phonemizer_dir)
 
     # Model load and any library output must never precede the daemon

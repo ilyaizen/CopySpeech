@@ -11,26 +11,26 @@ pitch + effect as one swappable unit.
 
 ## Engine matrix
 
-| Engine             | Type   | API key        | Offline | Live captions   | Installer                            | Setup test               |
-| ------------------ | ------ | -------------- | ------- | --------------- | ------------------------------------ | ------------------------ |
-| Edge-TTS           | cloud  | no             | no      | yes             | — (uv runs the pinned client)        | `test_tts_engine_config` |
-| Cartesia (Sonic)   | cloud  | yes            | no      | yes             | —                                    | `test_tts_engine_config` |
-| ElevenLabs         | cloud  | yes            | no      | yes             | —                                    | `test_tts_engine_config` |
-| Fish Audio         | cloud  | yes            | no      | yes (estimated) | —                                    | `test_tts_engine_config` |
-| xAI                | cloud  | yes            | no      | yes             | —                                    | `test_tts_engine_config` |
-| Mistral            | cloud  | yes            | no      | no              | —                                    | `test_tts_engine_config` |
-| OpenAI             | cloud  | yes            | no      | no              | —                                    | `test_tts_engine_config` |
-| Google Gemini TTS  | cloud  | yes            | no      | no              | —                                    | `test_tts_engine_config` |
-| Microsoft / Azure  | cloud  | yes + endpoint | no      | no              | —                                    | `test_tts_engine_config` |
-| Kitten TTS         | local  | no             | yes     | yes             | `install-kittentts.ps1` / `.sh`      | installer smoke test     |
-| Piper (piper1-gpl) | local  | no             | yes     | yes             | `install-piper.ps1` / `.sh`          | installer smoke test     |
-| Kokoro TTS         | local  | no             | yes     | yes             | `install-kokoro.ps1` / `.sh`         | installer smoke test     |
-| Pocket TTS         | local  | no             | yes     | no              | `install-pocket.ps1` / `.sh`         | installer smoke test     |
-| tiny-voca          | local  | no             | yes     | yes (estimated) | `install-tiny-voca.ps1` / `.sh`      | installer smoke test     |
-| Kale TTS           | local  | no             | yes     | yes (estimated) | `install-kale.ps1` / `.sh`           | installer smoke test     |
-| Tontaube Flash     | local  | no             | yes     | no              | `install-tontaube-flash.ps1` / `.sh` | installer smoke test     |
-| Qwen3-TTS          | local  | no             | yes     | yes             | `install-qwen.ps1` / `.sh`           | installer smoke test     |
-| HTTP server        | either | varies         | varies  | no              | — (configure in profile)             | —                        |
+| Engine             | Type   | API key        | Offline | Live captions   | Installer                                              | Setup test               |
+| ------------------ | ------ | -------------- | ------- | --------------- | ------------------------------------------------------ | ------------------------ |
+| Edge-TTS           | cloud  | no             | no      | yes             | — (uv runs the pinned client)                          | `test_tts_engine_config` |
+| Cartesia (Sonic)   | cloud  | yes            | no      | yes             | —                                                      | `test_tts_engine_config` |
+| ElevenLabs         | cloud  | yes            | no      | yes             | —                                                      | `test_tts_engine_config` |
+| Fish Audio         | cloud  | yes            | no      | yes (estimated) | —                                                      | `test_tts_engine_config` |
+| xAI                | cloud  | yes            | no      | yes             | —                                                      | `test_tts_engine_config` |
+| Mistral            | cloud  | yes            | no      | no              | —                                                      | `test_tts_engine_config` |
+| OpenAI             | cloud  | yes            | no      | no              | —                                                      | `test_tts_engine_config` |
+| Google Gemini TTS  | cloud  | yes            | no      | no              | —                                                      | `test_tts_engine_config` |
+| Microsoft / Azure  | cloud  | yes + endpoint | no      | no              | —                                                      | `test_tts_engine_config` |
+| Kitten TTS         | local  | no             | yes     | yes             | `install-extra-engines.ps1` / `.sh` (`kitten`)         | installer smoke test     |
+| Piper (piper1-gpl) | local  | no             | yes     | yes             | `install-extra-engines.ps1` / `.sh` (`piper`)          | installer smoke test     |
+| Kokoro TTS         | local  | no             | yes     | yes             | `install-extra-engines.ps1` / `.sh` (`kokoro`)         | installer smoke test     |
+| Pocket TTS         | local  | no             | yes     | no              | `install-extra-engines.ps1` / `.sh` (`pocket`)         | installer smoke test     |
+| tiny-voca          | local  | no             | yes     | yes (estimated) | `install-engine.ps1` / `.sh` (`tiny-voca`)             | installer smoke test     |
+| Kale TTS           | local  | no             | yes     | yes (estimated) | `install-engine.ps1` / `.sh` (`kale`)                  | installer smoke test     |
+| Tontaube Flash     | local  | no             | yes     | no              | `install-extra-engines.ps1` / `.sh` (`tontaube-flash`) | installer smoke test     |
+| Qwen3-TTS          | local  | no             | yes     | yes             | `install-extra-engines.ps1` / `.sh` (`qwen`)           | installer smoke test     |
+| HTTP server        | either | varies         | varies  | no              | — (configure in profile)                               | —                        |
 
 ## Cloud engines
 
@@ -59,32 +59,28 @@ chosen per profile — they are not set on the Engine page.
 ## Local engines (uv-based installers)
 
 All local engines are managed by [`uv`](https://docs.astral.sh/uv/). The
-**Install** button on each local engine tab opens the install dialog and streams the installer log (PowerShell
-on Windows, a shell script on Linux). The dialog runs the matching installer
-automatically — every installer ships as `.ps1` and `.sh`. If `uv` is missing,
-the Engines page shows a notice with an **Install uv** button. The notice hides once uv is found.
+**Install** button on each local engine tab opens the install dialog and runs the matching installer (`install-engine.ps1` / `.sh` for primary engines Kale, tiny-voca, and uv; `install-extra-engines.ps1` / `.sh` for extra local engines). On Windows, the installer opens its own console window. The console shows all installer output and waits for a key press when the install ends. The dialog shows status only, and a console run stops after 2 hours. On Linux and macOS, the dialog streams the output and stops a run that prints nothing for 20 minutes or runs past 2 hours.
 
 Engines install into `%LOCALAPPDATA%\CopySpeech\engines\<engine>`. Each installer:
 
-1. Requires `uv` (fails fast with a pointer to `install-uv.ps1` otherwise).
-2. Creates a uv project (`uv tool install` for console-script engines, a uv
-   project + wrapper for module-based engines).
+1. Auto-installs `uv` if missing (Astral installer first, `winget` fallback on Windows).
+2. Creates a uv project (`uv init --bare`) with a stable Python pin when needed (3.12 for Kale, tiny-voca, and Tontaube Flash).
 3. Optionally runs a smoke test (`-SmokeTest`).
 4. Prints a ready-to-paste profile snippet.
 
-Common flags: `-Force` (reinstall), `-SmokeTest` (synthesize one clip),
+Common flags: `-Engine <id>`, `-Force` (reinstall), `-SmokeTest` (synthesize one clip),
 `-Cuda` (GPU acceleration, see below).
 
-| Engine         | Installer                    | Size                | Notes                                                                                                                                                                                                                                                                              |
-| -------------- | ---------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kitten TTS     | `install-kittentts.ps1`      | 25-80MB             | 8 voices, CPU ONNX. Model downloads on first use.                                                                                                                                                                                                                                  |
-| Piper          | `install-piper.ps1`          | ~20–100MB/voice     | Drop `.onnx` + `.onnx.json` into `engines/piper/voices/`.                                                                                                                                                                                                                          |
-| Kokoro TTS     | `install-kokoro.ps1`         | ~335MB              | Natural voices, broad accent coverage. Shared model.                                                                                                                                                                                                                               |
-| Pocket TTS     | `install-pocket.ps1`         | 100M params         | Kyutai Pocket; 14 voices in 6 languages. CPU-first.                                                                                                                                                                                                                                |
-| tiny-voca      | `install-tiny-voca.ps1`      | ~45MB               | English text only; 2 voices (F2, M2); CPU-only ONNX. Captions are estimated.                                                                                                                                                                                                       |
-| Kale TTS       | `install-kale.ps1`           | ~29MB               | English text only; 10 voices (US + British); 7.5M params, CPU-only int8 ONNX. Captions are estimated. Voices are synthetic designs (Maya-1 policy): never present output as a human recording.                                                                                     |
-| Tontaube Flash | `install-tontaube-flash.ps1` | ~670 MB CPU weights | English only, one voice (Marcus). No word captions. Optional NVIDIA CUDA requires a separate runtime and GPU weights. The Windows CUDA path has been tested; Linux and macOS installs have not. The Windows CUDA runtime (PyTorch cu126) does not support RTX 50 (Blackwell) GPUs. |
-| Qwen3-TTS      | `install-qwen.ps1`           | ~1.2GB              | Multilingual; 9 built-in voices; the selected model downloads on first use.                                                                                                                                                                                                        |
+| Engine         | Installer                                          | Size                | Notes                                                                                                                                                                                                                                                                              |
+| -------------- | -------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kale TTS       | `install-engine.ps1 -Engine kale`                  | ~29MB               | Primary. English text only; 10 voices (US + British); 7.5M params, CPU-only int8 ONNX. Captions are estimated. Voices are synthetic designs (Maya-1 policy): never present output as a human recording.                                                                            |
+| tiny-voca      | `install-engine.ps1 -Engine tiny-voca`             | ~45MB               | Primary. English text only; 2 voices (F2, M2); CPU-only ONNX. Captions are estimated.                                                                                                                                                                                              |
+| Kitten TTS     | `install-extra-engines.ps1 -Engine kitten`         | 25-80MB             | 8 voices, CPU ONNX. Model downloads on first use.                                                                                                                                                                                                                                  |
+| Piper          | `install-extra-engines.ps1 -Engine piper`          | ~20–100MB/voice     | Drop `.onnx` + `.onnx.json` into `engines/piper/voices/`.                                                                                                                                                                                                                          |
+| Kokoro TTS     | `install-extra-engines.ps1 -Engine kokoro`         | ~335MB              | Natural voices, broad accent coverage. Shared model.                                                                                                                                                                                                                               |
+| Pocket TTS     | `install-extra-engines.ps1 -Engine pocket`         | 100M params         | Kyutai Pocket; 14 voices in 6 languages. CPU-first.                                                                                                                                                                                                                                |
+| Tontaube Flash | `install-extra-engines.ps1 -Engine tontaube-flash` | ~670 MB CPU weights | English only, one voice (Marcus). No word captions. Optional NVIDIA CUDA requires a separate runtime and GPU weights. The Windows CUDA path has been tested; Linux and macOS installs have not. The Windows CUDA runtime (PyTorch cu126) does not support RTX 50 (Blackwell) GPUs. |
+| Qwen3-TTS      | `install-extra-engines.ps1 -Engine qwen`           | ~1.2GB              | Multilingual; 9 built-in voices; the selected model downloads on first use.                                                                                                                                                                                                        |
 
 Edge-TTS has no installer script: CopySpeech runs its pinned client through
 `uv` on demand (see [Cloud engines](#cloud-engines)).
@@ -92,8 +88,8 @@ Edge-TTS has no installer script: CopySpeech runs its pinned client through
 Manual run (if you prefer the terminal):
 
 ```powershell
-./scripts/install-uv.ps1                   # one-time uv bootstrap
-./scripts/test-engine.ps1 -Engine pocket   # verify any installed engine
+./scripts/install-engine.ps1 -Engine kale   # or tiny-voca / uv
+./scripts/test-engine.ps1 -Engine kale      # verify any installed engine
 ```
 
 ### Resident models
@@ -145,4 +141,4 @@ For the boundary between profile and global HTTP settings, see
    (`src-tauri/src/tts/catalog.rs`).
 3. Add an Engines page setup entry (`CLOUD_ENGINES` or `LOCAL_ENGINES` in
    `src/lib/components/engine/engine-meta.ts`).
-4. Local engines: add `install-*.ps1` / `install-*.sh` under `scripts/`.
+4. Local engines: add the engine branch to `install-engine.ps1` / `.sh` (primary) or `install-extra-engines.ps1` / `.sh` (secondary).

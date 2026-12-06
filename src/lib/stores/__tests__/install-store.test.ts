@@ -51,6 +51,23 @@ it("a done event with exit 0 clears running, marks voices done, and allows resta
   expect(installStore.isRunning("store-test-done")).toBe(true);
 });
 
+it("a console run records its output mode but still tracks voice progress internally", async () => {
+  await installStore.start("store-test-console", ["amy"]);
+  expect(installStore.run("store-test-console")?.output).toBe("streamed");
+
+  installStore.setOutput("store-test-console", "console");
+  emitProgress({ engine: "store-test-console", line: "[STEP] voice:amy" });
+
+  const run = installStore.run("store-test-console");
+  expect(run?.output).toBe("console");
+  expect(run?.voiceStatus.amy).toBe("installing");
+  expect(run?.lines).toEqual(["[STEP] voice:amy"]);
+
+  emitProgress({ engine: "store-test-console", done: true, exit_code: 0 });
+  expect(await installStore.start("store-test-console", [])).toBe(true);
+  expect(installStore.run("store-test-console")?.output).toBe("streamed");
+});
+
 it("fail settles a launch error, fails pending voices, and allows retry", async () => {
   await installStore.start("store-test-fail", ["amy", "joe"]);
   installStore.fail("store-test-fail", "[ERROR] install did not start: boom");

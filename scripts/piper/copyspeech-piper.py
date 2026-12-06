@@ -308,7 +308,7 @@ def main() -> int:
         from piper import PiperVoice
     except ImportError as exc:  # pragma: no cover - environment dependent
         print(f"ERROR: missing dependency: {exc}", file=sys.stderr)
-        print("Reinstall with: ./scripts/install-piper.ps1 -Force", file=sys.stderr)
+        print("Reinstall with: ./scripts/install-extra-engines.ps1 -Engine piper -Force", file=sys.stderr)
         return 1
 
     try:

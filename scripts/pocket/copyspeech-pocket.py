@@ -192,7 +192,7 @@ def main() -> int:
         from pocket_tts import TTSModel
     except ImportError as exc:  # pragma: no cover - environment dependent
         print(f"ERROR: missing dependency: {exc}", file=sys.stderr)
-        print("Reinstall with: ./scripts/install-pocket.ps1 -Force", file=sys.stderr)
+        print("Reinstall with: ./scripts/install-extra-engines.ps1 -Engine pocket -Force", file=sys.stderr)
         return 1
 
     try:
@@ -205,7 +205,7 @@ def main() -> int:
                 # would look like "CUDA is on but nothing got faster".
                 raise RuntimeError(
                     "torch.cuda.is_available() is False — install a torch build "
-                    "matching your driver's CUDA version (install-pocket.ps1 -Cuda)"
+                    "matching your driver's CUDA version (install-extra-engines.ps1 -Engine pocket -Cuda)"
                 )
             probe_cuda_kernels(torch)
             # load_model() has no device argument; TTSModel is a plain nn.Module,

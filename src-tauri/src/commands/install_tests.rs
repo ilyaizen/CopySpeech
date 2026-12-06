@@ -53,16 +53,10 @@ fn install_scripts_list_every_uv_folder() {
     let home = Path::new("/__copyspeech_home__");
     let local = Path::new("/__copyspeech_local__");
     let scripts: Vec<(&str, &str)> = if cfg!(target_os = "windows") {
-        vec![
-            (
-                "scripts/lib/copyspeech-engine-install.ps1",
-                include_str!("../../../scripts/lib/copyspeech-engine-install.ps1"),
-            ),
-            (
-                "scripts/install-uv.ps1",
-                include_str!("../../../scripts/install-uv.ps1"),
-            ),
-        ]
+        vec![(
+            "scripts/lib/copyspeech-engine-install.ps1",
+            include_str!("../../../scripts/lib/copyspeech-engine-install.ps1"),
+        )]
     } else {
         vec![(
             "scripts/lib/copyspeech-engine-install.sh",
@@ -80,6 +74,34 @@ fn install_scripts_list_every_uv_folder() {
         for (name, text) in &scripts {
             assert!(text.contains(&fragment), "{name} does not list {fragment}");
         }
+    }
+}
+
+/// The app settles a console run on the `[EXIT] <code>` line. The library must
+/// write it, and both installers must call the writer on every exit path, or a
+/// finished run stays "running" until someone presses a key.
+#[test]
+fn installers_write_the_exit_line_the_app_settles_on() {
+    let lib = include_str!("../../../scripts/lib/copyspeech-engine-install.ps1");
+    assert!(lib.contains("function Write-InstallExitMarker"));
+    assert!(
+        lib.contains("\"[EXIT] $ExitCode`r`n\""),
+        "lib does not write [EXIT]"
+    );
+    for (name, text) in [
+        (
+            "scripts/install-engine.ps1",
+            include_str!("../../../scripts/install-engine.ps1"),
+        ),
+        (
+            "scripts/install-extra-engines.ps1",
+            include_str!("../../../scripts/install-extra-engines.ps1"),
+        ),
+    ] {
+        assert!(
+            text.contains("Write-InstallExitMarker -ExitCode $exitCode"),
+            "{name} does not write the exit line"
+        );
     }
 }
 

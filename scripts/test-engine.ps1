@@ -37,7 +37,7 @@ Require-Uv
 $EngineDir = Join-Path (Get-CopySpeechEngineRoot) $Engine
 if (-not (Test-Path $EngineDir)) {
     Write-Host "ERROR: engine not installed: $EngineDir" -ForegroundColor Red
-    Write-Host "  Install it first, e.g. ./scripts/install-$Engine.ps1" -ForegroundColor Yellow
+    Write-Host "  Install it first, e.g. ./scripts/install-engine.ps1 -Engine $Engine" -ForegroundColor Yellow
     exit 1
 }
 

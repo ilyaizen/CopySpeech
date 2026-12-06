@@ -371,7 +371,7 @@ def main() -> int:
         import kittentts  # noqa: F401  (imported for its side effect: the check)
     except ImportError as exc:  # pragma: no cover - environment dependent
         print(f"ERROR: missing dependency: {exc}", file=sys.stderr)
-        print("Reinstall with: ./scripts/install-kittentts.ps1 -Force", file=sys.stderr)
+        print("Reinstall with: ./scripts/install-extra-engines.ps1 -Engine kitten -Force", file=sys.stderr)
         return 1
 
     try:

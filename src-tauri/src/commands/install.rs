@@ -1,13 +1,15 @@
-// Engine installer launcher (streamed).
+// Engine installer launcher.
 //
-// Spawns the PowerShell installer for a local TTS engine with piped stdio and
-// streams stdout/stderr line-by-line as `install-progress` Tauri events. The
-// app-driven path no longer opens a detached console; running a script by hand
-// still shows its interactive voice menu (no -Voices passed from the app).
+// On Windows, `install_engine` opens the PowerShell installer in an external
+// console window (`CREATE_NEW_CONSOLE`) with `-PauseOnExit`. The console is the
+// user-facing output. The app tails the installer's temp `-LogFile` for progress
+// and settles the run on its `[EXIT]` line, since the console stays open until a
+// key press. Uninstallers (and Unix installers) use piped stdio via `spawn_streamed`.
 
-use std::io::BufRead;
+use std::io::{BufRead, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -20,7 +22,19 @@ use tauri::Emitter;
 use std::os::windows::process::CommandExt;
 
 #[cfg(target_os = "windows")]
+use windows::core::{PCWSTR, PWSTR};
+#[cfg(target_os = "windows")]
+use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
+#[cfg(target_os = "windows")]
+use windows::Win32::System::Threading::{
+    CreateProcessW, GetExitCodeProcess, WaitForSingleObject, CREATE_UNICODE_ENVIRONMENT,
+    PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, STARTUPINFOW,
+};
+
+#[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+#[cfg(target_os = "windows")]
+const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
 
 /// One line of installer output (or the terminal completion marker) pushed to
 /// the frontend via the `install-progress` event. `done` + `exit_code` are only
@@ -33,6 +47,17 @@ struct InstallProgress {
     exit_code: Option<i32>,
 }
 
+/// Where an installer's raw output is shown. `Console` means a visible console
+/// window shows it, so the app shows status only. `Streamed` means the app shows it.
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InstallOutput {
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    Console,
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    Streamed,
+}
+
 /// Strip ANSI CSI escape sequences (colors, cursor movement, etc.) from
 /// PowerShell output so the frontend renders clean text. Only SGR (color)
 /// codes appear in practice, but the regex covers all CSI sequences.
@@ -42,40 +67,36 @@ fn strip_ansi(line: &str) -> String {
     re.replace_all(line, "").to_string()
 }
 
-/// Map a CopySpeech engine id to its installer script filename under `scripts/`.
-/// `.ps1` on Windows, `.sh` on Linux (the platform's `uninstall-engine` twin
-/// lives next to them and is named directly at the uninstall call site).
-fn installer_script_for(engine: &str) -> Result<&'static str, String> {
+/// Map a CopySpeech engine id to `(script_filename, canonical_engine)` under
+/// `scripts/`. Primary engines (`uv`, `kale`, `tiny-voca`) live in
+/// `install-engine.*`; secondary engines live in `install-extra-engines.*`.
+fn installer_target_for(engine: &str) -> Result<(&'static str, &'static str), String> {
+    let canonical = match engine {
+        "uv" => "uv",
+        "kale" => "kale",
+        "tiny-voca" => "tiny-voca",
+        "kitten" | "kittentts" | "kitten-tts" => "kitten",
+        "qwen" | "qwen3" | "qwen3-tts" => "qwen",
+        "piper" => "piper",
+        "kokoro" | "kokoro-tts" => "kokoro",
+        "pocket" | "pocket-tts" => "pocket",
+        "tontaube-flash" => "tontaube-flash",
+        other => return Err(format!("unknown engine installer: {other}")),
+    };
+    let primary = matches!(canonical, "uv" | "kale" | "tiny-voca");
     #[cfg(target_os = "windows")]
-    {
-        match engine {
-            "uv" => Ok("install-uv.ps1"),
-            "kitten" | "kittentts" | "kitten-tts" => Ok("install-kittentts.ps1"),
-            "qwen" | "qwen3" | "qwen3-tts" => Ok("install-qwen.ps1"),
-            "piper" => Ok("install-piper.ps1"),
-            "kokoro" | "kokoro-tts" => Ok("install-kokoro.ps1"),
-            "pocket" | "pocket-tts" => Ok("install-pocket.ps1"),
-            "tiny-voca" => Ok("install-tiny-voca.ps1"),
-            "kale" => Ok("install-kale.ps1"),
-            "tontaube-flash" => Ok("install-tontaube-flash.ps1"),
-            other => Err(format!("unknown engine installer: {other}")),
-        }
-    }
+    let script = if primary {
+        "install-engine.ps1"
+    } else {
+        "install-extra-engines.ps1"
+    };
     #[cfg(not(target_os = "windows"))]
-    {
-        match engine {
-            "uv" => Ok("install-uv.sh"),
-            "kitten" | "kittentts" | "kitten-tts" => Ok("install-kittentts.sh"),
-            "qwen" | "qwen3" | "qwen3-tts" => Ok("install-qwen.sh"),
-            "piper" => Ok("install-piper.sh"),
-            "kokoro" | "kokoro-tts" => Ok("install-kokoro.sh"),
-            "pocket" | "pocket-tts" => Ok("install-pocket.sh"),
-            "tiny-voca" => Ok("install-tiny-voca.sh"),
-            "kale" => Ok("install-kale.sh"),
-            "tontaube-flash" => Ok("install-tontaube-flash.sh"),
-            other => Err(format!("unknown engine installer: {other}")),
-        }
-    }
+    let script = if primary {
+        "install-engine.sh"
+    } else {
+        "install-extra-engines.sh"
+    };
+    Ok((script, canonical))
 }
 
 /// Resolve `scripts/<name>` from the bundled resource dir (packaged), the repo
@@ -211,15 +232,19 @@ fn drain_output(
 /// the output pipes open.
 fn kill_tree(child: &mut std::process::Child) {
     #[cfg(target_os = "windows")]
-    {
-        let _ = Command::new("taskkill")
-            .args(["/PID", &child.id().to_string(), "/T", "/F"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-    }
+    taskkill_tree(child.id());
     let _ = child.kill();
+}
+
+/// End `pid` and every process it started (`taskkill /T /F`).
+#[cfg(target_os = "windows")]
+fn taskkill_tree(pid: u32) {
+    let _ = Command::new("taskkill")
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
 
 /// Human text for a time limit: "45 s" under a minute, "20 minutes" otherwise.
@@ -342,6 +367,359 @@ fn spawn_streamed(
     Ok(())
 }
 
+/// Read newly appended complete lines from `log_path` into `on_line`.
+/// When `flush_partial` is true, any trailing non-empty text without `\n` is
+/// also emitted.
+fn tail_log_file(
+    log_path: &Path,
+    offset: &mut u64,
+    partial: &mut String,
+    flush_partial: bool,
+    on_line: &mut dyn FnMut(String),
+) {
+    if let Ok(mut file) = std::fs::File::open(log_path) {
+        if file.seek(SeekFrom::Start(*offset)).is_ok() {
+            let mut buf = Vec::new();
+            if let Ok(n) = file.read_to_end(&mut buf) {
+                if n > 0 {
+                    *offset += n as u64;
+                    partial.push_str(&String::from_utf8_lossy(&buf));
+                    while let Some(pos) = partial.find('\n') {
+                        let line = partial[..pos].trim_end_matches('\r').to_string();
+                        partial.drain(..=pos);
+                        if !line.is_empty() {
+                            on_line(line);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if flush_partial {
+        let rest = partial.trim_end_matches(['\r', '\n']).to_string();
+        partial.clear();
+        if !rest.is_empty() {
+            on_line(rest);
+        }
+    }
+}
+
+/// Prefix of the line the installer writes to its `-LogFile` once its work
+/// ends, before any pause: `[EXIT] <code>`. See `Write-InstallExitMarker`.
+#[cfg(target_os = "windows")]
+const EXIT_MARKER_PREFIX: &str = "[EXIT] ";
+
+/// The exit code on an `[EXIT] <code>` line, or None for any other line.
+#[cfg(target_os = "windows")]
+fn exit_code_from_marker(line: &str) -> Option<i32> {
+    line.trim()
+        .strip_prefix(EXIT_MARKER_PREFIX)?
+        .trim()
+        .parse()
+        .ok()
+}
+
+/// `tail_log_file` for a console run. Forwards every line except the exit
+/// marker, and returns the exit code of the first marker it read.
+#[cfg(target_os = "windows")]
+fn tail_console_log(
+    log_path: &Path,
+    offset: &mut u64,
+    partial: &mut String,
+    flush_partial: bool,
+    on_line: &mut dyn FnMut(String),
+) -> Option<i32> {
+    let mut marker = None;
+    tail_log_file(
+        log_path,
+        offset,
+        partial,
+        flush_partial,
+        &mut |line| match exit_code_from_marker(&line) {
+            Some(code) => {
+                if marker.is_none() {
+                    marker = Some(code);
+                }
+            }
+            None => on_line(line),
+        },
+    );
+    marker
+}
+
+/// Quote one argument for a Windows command line, so paths with spaces survive.
+#[cfg(target_os = "windows")]
+fn quote_windows_arg(arg: &str) -> String {
+    if !arg.is_empty() && !arg.chars().any(|c| matches!(c, ' ' | '\t' | '"')) {
+        return arg.to_string();
+    }
+    let mut out = String::from("\"");
+    let mut backslashes = 0usize;
+    for c in arg.chars() {
+        match c {
+            '\\' => backslashes += 1,
+            '"' => {
+                out.extend(std::iter::repeat('\\').take(backslashes * 2 + 1));
+                out.push('"');
+                backslashes = 0;
+            }
+            _ => {
+                out.extend(std::iter::repeat('\\').take(backslashes));
+                out.push(c);
+                backslashes = 0;
+            }
+        }
+    }
+    out.extend(std::iter::repeat('\\').take(backslashes * 2));
+    out.push('"');
+    out
+}
+
+/// A process started with `CreateProcessW`. It owns the process handle and
+/// closes it on drop.
+#[cfg(target_os = "windows")]
+struct ConsoleProcess {
+    pid: u32,
+    handle: HANDLE,
+}
+
+#[cfg(target_os = "windows")]
+impl ConsoleProcess {
+    /// Start `command_line` with `creation_flags`, this process's environment,
+    /// and `extra_env`. An extra variable replaces an inherited one of the same name.
+    ///
+    /// Handles are not inherited. `std::process::Command` passes this process's
+    /// std handles to the child. An app without a console has none to give, so
+    /// the child's stdin and stdout are redirected to nothing and its window
+    /// stays blank. With inheritance off and CREATE_NEW_CONSOLE, the child gets
+    /// its own console handles.
+    fn start(
+        command_line: &str,
+        extra_env: &[(&str, &str)],
+        creation_flags: u32,
+    ) -> Result<Self, String> {
+        use std::os::windows::ffi::OsStrExt;
+
+        let mut command: Vec<u16> = command_line
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+
+        let mut block: Vec<u16> = Vec::new();
+        for (key, value) in std::env::vars_os().filter(|(key, _)| {
+            !extra_env
+                .iter()
+                .any(|(name, _)| key.to_string_lossy().eq_ignore_ascii_case(name))
+        }) {
+            block.extend(key.encode_wide());
+            block.push(u16::from(b'='));
+            block.extend(value.encode_wide());
+            block.push(0);
+        }
+        for (key, value) in extra_env {
+            block.extend(std::ffi::OsStr::new(key).encode_wide());
+            block.push(u16::from(b'='));
+            block.extend(std::ffi::OsStr::new(value).encode_wide());
+            block.push(0);
+        }
+        block.push(0);
+
+        let startup = STARTUPINFOW {
+            cb: std::mem::size_of::<STARTUPINFOW>() as u32,
+            ..Default::default()
+        };
+        let mut info = PROCESS_INFORMATION::default();
+        // SAFETY: `command` and `block` are NUL-terminated UTF-16 buffers that
+        // live across the call. `startup` and `info` are valid for the call.
+        unsafe {
+            CreateProcessW(
+                PCWSTR::null(),
+                PWSTR(command.as_mut_ptr()),
+                None,
+                None,
+                false,
+                PROCESS_CREATION_FLAGS(creation_flags) | CREATE_UNICODE_ENVIRONMENT,
+                Some(block.as_ptr().cast()),
+                PCWSTR::null(),
+                &startup,
+                &mut info,
+            )
+        }
+        .map_err(|e| e.to_string())?;
+        // SAFETY: the thread handle is not used, so close it now.
+        unsafe {
+            let _ = CloseHandle(info.hThread);
+        }
+        Ok(Self {
+            pid: info.dwProcessId,
+            handle: info.hProcess,
+        })
+    }
+
+    /// The exit code once the process has exited, or None while it runs.
+    fn exit_code(&self) -> Option<i32> {
+        // SAFETY: `handle` stays valid until `drop`.
+        if unsafe { WaitForSingleObject(self.handle, 0) } != WAIT_OBJECT_0 {
+            return None;
+        }
+        let mut code = 0u32;
+        // SAFETY: `handle` is valid, and `code` is a valid out-pointer.
+        unsafe { GetExitCodeProcess(self.handle, &mut code) }.ok()?;
+        Some(code as i32)
+    }
+
+    /// Kill the process and everything it started, then wait briefly for exit.
+    fn kill_tree(&self) {
+        taskkill_tree(self.pid);
+        // SAFETY: `handle` stays valid until `drop`.
+        unsafe {
+            WaitForSingleObject(self.handle, 5_000);
+        }
+    }
+}
+
+// SAFETY: a process handle may be used from any thread. The wrapper has one
+// owner at a time, moved into the supervisor thread, so it is never shared.
+#[cfg(target_os = "windows")]
+unsafe impl Send for ConsoleProcess {}
+
+#[cfg(target_os = "windows")]
+impl Drop for ConsoleProcess {
+    fn drop(&mut self) {
+        // SAFETY: the handle came from CreateProcessW and is closed once here.
+        unsafe {
+            let _ = CloseHandle(self.handle);
+        }
+    }
+}
+
+/// Follow an installer that runs in its own console window.
+///
+/// The installer writes `[EXIT] <code>` to its log once its work ends, then
+/// waits for a key press. The window stays open after that line, so the run
+/// settles on the line, not on process exit. Before the line, a run that
+/// reaches `max` is killed. A process that exits without the line (a crash, or
+/// the window closed early) reports its own exit code.
+///
+/// Returns the installer's exit code, or None when the run was killed or
+/// polling failed. Output lines go to `on_line`; the exit line does not.
+#[cfg(target_os = "windows")]
+fn supervise_console(
+    process: &ConsoleProcess,
+    log_path: &Path,
+    max: Duration,
+    on_line: &mut dyn FnMut(String),
+) -> Option<i32> {
+    let start = Instant::now();
+    let mut offset = 0u64;
+    let mut partial = String::new();
+    loop {
+        if let Some(code) = tail_console_log(log_path, &mut offset, &mut partial, false, on_line) {
+            return Some(code);
+        }
+        if let Some(code) = process.exit_code() {
+            let marker = tail_console_log(log_path, &mut offset, &mut partial, true, on_line);
+            return marker.or(Some(code));
+        }
+        // No idle limit here: uv and Hugging Face progress bars write only to
+        // the console, so the log cannot show that a quiet download is alive.
+        if start.elapsed() >= max {
+            on_line(format!(
+                "[ERROR] install stopped: still running after {}. The installer was killed; retry the install.",
+                describe_span(max)
+            ));
+            process.kill_tree();
+            return None;
+        }
+        std::thread::sleep(SUPERVISOR_POLL);
+    }
+}
+
+/// Environment for an installer in a console window. `COPYSPEECH_PAUSE_ON_EXIT`
+/// keeps the window open for a key press after the work ends.
+#[cfg(target_os = "windows")]
+const CONSOLE_INSTALLER_ENV: [(&str, &str); 2] = [
+    ("COPYSPEECH_NONINTERACTIVE", "1"),
+    ("COPYSPEECH_PAUSE_ON_EXIT", "1"),
+];
+
+/// The command line that runs `script_path` with `extra_args` in a console
+/// window, paused at exit and logging to `log_path`.
+#[cfg(target_os = "windows")]
+fn console_command_line(
+    shell: &str,
+    script_path: &Path,
+    extra_args: &[String],
+    log_path: &Path,
+) -> String {
+    let mut line = format!(
+        "{shell} -ExecutionPolicy Bypass -NoProfile -File {}",
+        quote_windows_arg(&script_path.display().to_string())
+    );
+    for arg in extra_args {
+        line.push(' ');
+        line.push_str(&quote_windows_arg(arg));
+    }
+    line.push_str(&format!(
+        " -PauseOnExit -LogFile {}",
+        quote_windows_arg(&log_path.display().to_string())
+    ));
+    line
+}
+
+/// Launch a Windows installer in a visible external console window with a pause
+/// at exit. `supervise_console` tails its `-LogFile` into `install-progress`
+/// events and settles the run on the installer's `[EXIT]` line.
+#[cfg(target_os = "windows")]
+fn spawn_external_console(
+    app: tauri::AppHandle,
+    engine: String,
+    script_path: &PathBuf,
+    extra_args: &[String],
+) -> Result<(), String> {
+    static NEXT_LOG_ID: AtomicU64 = AtomicU64::new(0);
+    let log_id = NEXT_LOG_ID.fetch_add(1, Ordering::Relaxed);
+    let log_path = std::env::temp_dir().join(format!(
+        "copyspeech-install-{}-{log_id}.log",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&log_path);
+
+    let command_line = console_command_line(which_shell(), script_path, extra_args, &log_path);
+    let process = ConsoleProcess::start(&command_line, &CONSOLE_INSTALLER_ENV, CREATE_NEW_CONSOLE)
+        .map_err(|e| format!("Failed to launch external installer console: {e}"))?;
+
+    std::thread::spawn(move || {
+        let mut emit_line = |line: String| {
+            let _ = app.emit(
+                "install-progress",
+                InstallProgress {
+                    engine: engine.clone(),
+                    line: Some(strip_ansi(&line)),
+                    done: false,
+                    exit_code: None,
+                },
+            );
+        };
+
+        let exit_code = supervise_console(&process, &log_path, INSTALL_MAX_RUNTIME, &mut emit_line);
+        let _ = std::fs::remove_file(&log_path);
+        // Any install can bootstrap uv on fresh Windows 11, so refresh PATH unconditionally.
+        augment_path_for_local_engines();
+        let _ = app.emit(
+            "install-progress",
+            InstallProgress {
+                engine,
+                line: None,
+                done: true,
+                exit_code,
+            },
+        );
+    });
+
+    Ok(())
+}
+
 /// The platform's command to run an installer script: PowerShell on Windows,
 /// bash elsewhere.
 #[cfg(target_os = "windows")]
@@ -368,41 +746,49 @@ fn shell_command(script_path: &PathBuf) -> Command {
     cmd
 }
 
-/// Launch an engine installer by id, streaming stdout/stderr as
-/// `install-progress` events. Returns immediately after spawning; completion
-/// is signalled by a terminal event (`done: true`). When `voice` is supplied
-/// it is forwarded as one comma-joined `-Voices <id,id,...>` argument, bypassing the
-/// script's interactive menu. `-File` binds that as a single string (and would drop
-/// extra space-separated ids), so each installer splits it with `ConvertTo-VoiceIds` (uv/edge have no voice concept and omit it). `cuda` adds
-/// the installers' shared `-Cuda` switch.
+/// Launch an engine installer by id. On Windows this opens a visible external
+/// console window with a pause at the end while tailing progress events; on
+/// Linux/macOS it streams stdout/stderr directly. Returns where the output shows.
 #[tauri::command]
 pub fn install_engine(
     app: tauri::AppHandle,
     engine: String,
     voice: Option<Vec<String>>,
     cuda: bool,
-) -> Result<(), String> {
-    let filename = installer_script_for(&engine)?;
+) -> Result<InstallOutput, String> {
+    let (filename, canonical) = installer_target_for(&engine)?;
     let script_path = resolve_script(&app, filename)?;
     log::info!(
-        "Launching streamed installer for '{engine}': {}",
+        "Launching installer for '{engine}' ({canonical}): {}",
         script_path.display()
     );
 
-    let args = installer_args(voice.as_deref(), cuda);
+    let args = installer_args(canonical, voice.as_deref(), cuda);
 
-    spawn_streamed(app, engine, &script_path, &args)
-}
-
-/// PowerShell's `-File` wants `-Voices a,b -Cuda`. The bash installers take
-/// long flags with space-separated repeated values: `--voices a b c --cuda`.
-fn installer_args(voices: Option<&[String]>, cuda: bool) -> Vec<String> {
     #[cfg(target_os = "windows")]
     {
-        let mut args = match voices {
-            Some(voices) if !voices.is_empty() => vec!["-Voices".into(), voices.join(",")],
-            _ => Vec::new(),
-        };
+        spawn_external_console(app, engine, &script_path, &args)?;
+        Ok(InstallOutput::Console)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        spawn_streamed(app, engine, &script_path, &args)?;
+        Ok(InstallOutput::Streamed)
+    }
+}
+
+/// PowerShell wants `-Engine <id> [-Voices a,b] [-Cuda]`. Bash wants
+/// `--engine <id> [--voices a b] [--cuda]`.
+fn installer_args(canonical_engine: &str, voices: Option<&[String]>, cuda: bool) -> Vec<String> {
+    #[cfg(target_os = "windows")]
+    {
+        let mut args = vec!["-Engine".into(), canonical_engine.into()];
+        if let Some(voices) = voices {
+            if !voices.is_empty() {
+                args.push("-Voices".into());
+                args.push(voices.join(","));
+            }
+        }
         if cuda {
             args.push("-Cuda".into());
         }
@@ -410,14 +796,13 @@ fn installer_args(voices: Option<&[String]>, cuda: bool) -> Vec<String> {
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let mut args = match voices {
-            Some(voices) if !voices.is_empty() => {
-                let mut v = vec!["--voices".to_string()];
-                v.extend(voices.iter().cloned());
-                v
+        let mut args = vec!["--engine".into(), canonical_engine.into()];
+        if let Some(voices) = voices {
+            if !voices.is_empty() {
+                args.push("--voices".to_string());
+                args.extend(voices.iter().cloned());
             }
-            _ => Vec::new(),
-        };
+        }
         if cuda {
             args.push("--cuda".into());
         }
@@ -530,14 +915,15 @@ fn manifest_voices(name: &str) -> Vec<String> {
 }
 
 /// Where uv can be installed, in the order the app checks. Keep in step with
-/// the install scripts: `scripts/lib/copyspeech-engine-install.sh`,
-/// `scripts/lib/copyspeech-engine-install.ps1`, and `scripts/install-uv.ps1`.
+/// the install scripts: `scripts/lib/copyspeech-engine-install.sh` and
+/// `scripts/lib/copyspeech-engine-install.ps1`.
 /// The tests in `install_tests.rs` fail when a script lacks one of these folders.
 #[cfg(target_os = "windows")]
 fn uv_candidates_in(home: Option<&Path>, local_app_data: Option<&Path>) -> Vec<PathBuf> {
     let mut out = Vec::new();
     if let Some(home) = home {
         out.push(home.join(".local").join("bin").join("uv.exe"));
+        out.push(home.join("scoop").join("shims").join("uv.exe"));
     }
     if let Some(local) = local_app_data {
         out.push(
@@ -576,13 +962,21 @@ fn uv_candidates_in(home: Option<&Path>, _local_app_data: Option<&Path>) -> Vec<
     out
 }
 
-/// The real home and LOCALAPPDATA, read at call time.
+/// The real home and LOCALAPPDATA (plus optional SCOOP root), read at call time.
 fn uv_candidates() -> Vec<PathBuf> {
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from);
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-    uv_candidates_in(home.as_deref(), local.as_deref())
+    let mut out = uv_candidates_in(home.as_deref(), local.as_deref());
+    #[cfg(target_os = "windows")]
+    if let Some(scoop) = std::env::var_os("SCOOP") {
+        let custom = PathBuf::from(scoop).join("shims").join("uv.exe");
+        if !out.contains(&custom) {
+            out.push(custom);
+        }
+    }
+    out
 }
 
 /// First candidate that is a file. Never runs uv and never reads PATH.
@@ -790,9 +1184,14 @@ pub fn engine_status(engine: String) -> Result<EngineStatus, String> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "windows")]
     use super::{
-        installer_args, latest_provider_in, provider_family, provider_verdict, spawn_child,
-        supervise, ProviderFamily, RunLimits,
+        console_command_line, exit_code_from_marker, quote_windows_arg, supervise_console,
+        which_shell, ConsoleProcess, CONSOLE_INSTALLER_ENV, CREATE_NEW_CONSOLE, CREATE_NO_WINDOW,
+    };
+    use super::{
+        installer_args, installer_target_for, latest_provider_in, provider_family,
+        provider_verdict, spawn_child, supervise, tail_log_file, ProviderFamily, RunLimits,
     };
     use regex::Regex;
     use std::path::Path;
@@ -923,6 +1322,280 @@ mod tests {
         assert!(elapsed < Duration::from_secs(15), "took {elapsed:?}");
     }
 
+    /// A console run's log in a fresh temp file. The caller removes it.
+    #[cfg(target_os = "windows")]
+    fn console_log(name: &str) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "copyspeech-console-{}-{name}.log",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn exit_marker_parses_only_the_exit_line() {
+        assert_eq!(exit_code_from_marker("[EXIT] 0"), Some(0));
+        assert_eq!(exit_code_from_marker("[EXIT] 1  "), Some(1));
+        assert_eq!(
+            exit_code_from_marker("[EXIT] -1073741510"),
+            Some(-1073741510)
+        );
+        assert_eq!(exit_code_from_marker("[ERROR] [EXIT] 1"), None);
+        assert_eq!(exit_code_from_marker("[EXIT] soon"), None);
+        assert_eq!(exit_code_from_marker("  work finished"), None);
+    }
+
+    /// The installer pauses after writing `[EXIT]`, so its process stays alive.
+    /// The run must settle on that line anyway, and the pause line must not show.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn console_run_settles_on_the_exit_line_while_the_window_stays_open() {
+        use std::io::Write;
+
+        let log = console_log("settles");
+        let process = start_hidden("cmd.exe /C \"ping -n 600 127.0.0.1 >nul\"");
+        let writer_log = log.clone();
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            let mut file = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&writer_log)
+                .expect("open log");
+            file.write_all(b"[STEP] engine\r\n[EXIT] 0\r\n")
+                .expect("write log");
+        });
+
+        let mut out = Vec::new();
+        let started = Instant::now();
+        let code = supervise_console(&process, &log, Duration::from_secs(60), &mut |l| {
+            out.push(l)
+        });
+        writer.join().expect("writer thread");
+
+        assert_eq!(code, Some(0));
+        assert!(
+            started.elapsed() < Duration::from_secs(20),
+            "took {:?}",
+            started.elapsed()
+        );
+        assert_eq!(out, vec!["[STEP] engine".to_string()]);
+        assert!(
+            process.exit_code().is_none(),
+            "the installer should still be paused"
+        );
+
+        process.kill_tree();
+        let _ = std::fs::remove_file(&log);
+    }
+
+    /// Without an exit line (a crash, or a window closed early) the process exit
+    /// code is the only verdict.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn console_run_without_an_exit_line_reports_the_process_exit_code() {
+        let log = console_log("no-line");
+        let process = start_hidden("cmd.exe /C \"exit 3\"");
+        let mut out = Vec::new();
+        let code = supervise_console(&process, &log, Duration::from_secs(60), &mut |l| {
+            out.push(l)
+        });
+        let _ = std::fs::remove_file(&log);
+
+        assert_eq!(code, Some(3));
+        assert!(out.is_empty(), "{out:?}");
+    }
+
+    /// The hard cap kills a paused or hung run that never writes its exit line.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn console_run_past_the_cap_is_killed() {
+        let log = console_log("cap");
+        let process = start_hidden("cmd.exe /C \"ping -n 600 127.0.0.1 >nul\"");
+        let mut out = Vec::new();
+        let started = Instant::now();
+        let code = supervise_console(&process, &log, Duration::from_millis(400), &mut |l| {
+            out.push(l)
+        });
+        let _ = std::fs::remove_file(&log);
+
+        assert_eq!(code, None);
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "took {:?}",
+            started.elapsed()
+        );
+        assert!(
+            out.iter()
+                .any(|l| l.starts_with("[ERROR] install stopped: still running after")),
+            "{out:?}"
+        );
+        assert!(process.exit_code().is_some(), "the run was killed");
+    }
+
+    /// A supervised test process. It runs with no console window.
+    #[cfg(target_os = "windows")]
+    fn start_hidden(command_line: &str) -> ConsoleProcess {
+        ConsoleProcess::start(command_line, &[], CREATE_NO_WINDOW).expect("start test process")
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_arguments_are_quoted_only_when_needed() {
+        assert_eq!(quote_windows_arg("-PauseOnExit"), "-PauseOnExit");
+        assert_eq!(
+            quote_windows_arg(r"C:\Program Files\x.ps1"),
+            r#""C:\Program Files\x.ps1""#
+        );
+        assert_eq!(quote_windows_arg(r#"a"b"#), r#""a\"b""#);
+        assert_eq!(
+            quote_windows_arg(r"C:\dir with space\"),
+            r#""C:\dir with space\\""#
+        );
+        assert_eq!(quote_windows_arg(""), "\"\"");
+    }
+
+    /// The extra variables reach the child, so the installer sees the app's flags.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn started_process_gets_the_extra_environment() {
+        let process = ConsoleProcess::start(
+            "cmd.exe /C \"exit %COPYSPEECH_PROBE%\"",
+            &[("COPYSPEECH_PROBE", "42")],
+            CREATE_NO_WINDOW,
+        )
+        .expect("start test process");
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let code = loop {
+            if let Some(code) = process.exit_code() {
+                break Some(code);
+            }
+            if Instant::now() > deadline {
+                break None;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        assert_eq!(code, Some(42));
+    }
+
+    /// Text on the first rows of a console window, read from its screen buffer.
+    #[cfg(target_os = "windows")]
+    fn console_screen_lines(pid: u32) -> Vec<String> {
+        use windows::core::w;
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::Storage::FileSystem::{
+            CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+        };
+        use windows::Win32::System::Console::{
+            AttachConsole, FreeConsole, GetConsoleScreenBufferInfo, ReadConsoleOutputCharacterW,
+            CONSOLE_SCREEN_BUFFER_INFO, COORD,
+        };
+
+        // SAFETY: console calls on handles we open and close here. The buffer
+        // passed to ReadConsoleOutputCharacterW holds `width` characters.
+        unsafe {
+            let _ = FreeConsole();
+            if AttachConsole(pid).is_err() {
+                return Vec::new();
+            }
+            let mut lines = Vec::new();
+            if let Ok(out) = CreateFileW(
+                w!("CONOUT$"),
+                0x8000_0000 | 0x4000_0000,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                None,
+                OPEN_EXISTING,
+                Default::default(),
+                None,
+            ) {
+                let mut info = CONSOLE_SCREEN_BUFFER_INFO::default();
+                if GetConsoleScreenBufferInfo(out, &mut info).is_ok() {
+                    let width = info.dwSize.X as usize;
+                    for row in 0..=info.dwCursorPosition.Y {
+                        let mut buf = vec![0u16; width];
+                        let mut read = 0u32;
+                        let coord = COORD { X: 0, Y: row };
+                        if ReadConsoleOutputCharacterW(out, &mut buf, coord, &mut read).is_ok() {
+                            lines.push(String::from_utf16_lossy(&buf[..read as usize]));
+                        }
+                    }
+                }
+                let _ = CloseHandle(out);
+            }
+            let _ = FreeConsole();
+            lines
+        }
+    }
+
+    /// Live check: the real uv installer writes its output to the console window
+    /// it opens, pauses for a key press, and logs `[EXIT]`. It needs uv installed
+    /// and opens a real window for about 12 seconds, so it is ignored by default.
+    /// Run it with: cargo test console_window_runs_the_uv_installer -- --ignored
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore]
+    fn console_window_runs_the_uv_installer() {
+        let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("scripts")
+            .join("install-engine.ps1");
+        let log = console_log("uv-live");
+        let args = vec!["-Engine".to_string(), "uv".to_string()];
+        let command_line = console_command_line(which_shell(), &script, &args, &log);
+        let process =
+            ConsoleProcess::start(&command_line, &CONSOLE_INSTALLER_ENV, CREATE_NEW_CONSOLE)
+                .expect("start uv installer");
+        std::thread::sleep(Duration::from_secs(12));
+        let screen = console_screen_lines(process.pid).join("\n");
+        let paused = process.exit_code().is_none();
+        let logged = std::fs::read_to_string(&log).unwrap_or_default();
+        process.kill_tree();
+        let _ = std::fs::remove_file(&log);
+
+        assert!(
+            screen.contains("Installer completed successfully"),
+            "{screen}"
+        );
+        assert!(screen.contains("Press any key"), "{screen}");
+        assert!(paused, "the installer should wait for a key press");
+        assert!(logged.contains("[EXIT] 0"), "{logged}");
+    }
+
+    /// Live check: the installer's output reaches the console window it opens.
+    /// It opens a real window for a few seconds, so it is ignored by default.
+    /// Run it with: cargo test console_window_shows_installer_output -- --ignored
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore]
+    fn console_window_shows_installer_output() {
+        let harness = std::env::temp_dir().join(format!(
+            "copyspeech-console-probe-{}.ps1",
+            std::process::id()
+        ));
+        std::fs::write(
+            &harness,
+            "Write-Host 'VISIBLE-LINE-PROBE' -ForegroundColor Green\r\nStart-Sleep -Seconds 30\r\n",
+        )
+        .expect("write probe script");
+        let command_line = format!(
+            "powershell.exe -NoProfile -File {}",
+            quote_windows_arg(&harness.display().to_string())
+        );
+        let process = ConsoleProcess::start(&command_line, &[], CREATE_NEW_CONSOLE)
+            .expect("start console probe");
+        std::thread::sleep(Duration::from_secs(4));
+        let lines = console_screen_lines(process.pid);
+        process.kill_tree();
+        let _ = std::fs::remove_file(&harness);
+
+        assert!(
+            lines.iter().any(|l| l.contains("VISIBLE-LINE-PROBE")),
+            "the console window shows no installer output: {lines:?}"
+        );
+    }
+
     fn log(line: &str) -> String {
         format!("2026-11-28 12:00:00 INFO  [local-daemon] {line}")
     }
@@ -1012,14 +1685,66 @@ mod tests {
 
         #[cfg(target_os = "windows")]
         assert_eq!(
-            installer_args(Some(&voices), true),
-            ["-Voices", "af_heart,bf_emma", "-Cuda"]
+            installer_args("kokoro", Some(&voices), true),
+            ["-Engine", "kokoro", "-Voices", "af_heart,bf_emma", "-Cuda"]
         );
         #[cfg(not(target_os = "windows"))]
         assert_eq!(
-            installer_args(Some(&voices), true),
-            ["--voices", "af_heart", "bf_emma", "--cuda"]
+            installer_args("kokoro", Some(&voices), true),
+            ["--engine", "kokoro", "--voices", "af_heart", "bf_emma", "--cuda"]
         );
+    }
+
+    #[test]
+    fn installer_target_routes_primary_and_extra_engines() {
+        #[cfg(target_os = "windows")]
+        let (primary, extra) = ("install-engine.ps1", "install-extra-engines.ps1");
+        #[cfg(not(target_os = "windows"))]
+        let (primary, extra) = ("install-engine.sh", "install-extra-engines.sh");
+
+        assert_eq!(installer_target_for("uv"), Ok((primary, "uv")));
+        assert_eq!(installer_target_for("kale"), Ok((primary, "kale")));
+        assert_eq!(
+            installer_target_for("tiny-voca"),
+            Ok((primary, "tiny-voca"))
+        );
+        assert_eq!(installer_target_for("kittentts"), Ok((extra, "kitten")));
+        assert_eq!(installer_target_for("kokoro-tts"), Ok((extra, "kokoro")));
+        assert_eq!(installer_target_for("piper"), Ok((extra, "piper")));
+        assert_eq!(installer_target_for("pocket-tts"), Ok((extra, "pocket")));
+        assert_eq!(installer_target_for("qwen3-tts"), Ok((extra, "qwen")));
+        assert_eq!(
+            installer_target_for("tontaube-flash"),
+            Ok((extra, "tontaube-flash"))
+        );
+        assert!(installer_target_for("unknown-engine").is_err());
+    }
+
+    #[test]
+    fn tail_log_file_reads_incremental_and_partial_lines() {
+        let path = std::env::temp_dir().join(format!("copyspeech-tail-{}.log", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let mut offset = 0u64;
+        let mut partial = String::new();
+        let mut seen = Vec::new();
+
+        std::fs::write(&path, "[STEP] engine\r\n[DONE] ").unwrap();
+        tail_log_file(&path, &mut offset, &mut partial, false, &mut |l| {
+            seen.push(l)
+        });
+        assert_eq!(seen, vec!["[STEP] engine"]);
+
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap();
+        writeln!(f, "engine\nlast line").unwrap();
+        tail_log_file(&path, &mut offset, &mut partial, true, &mut |l| {
+            seen.push(l)
+        });
+        assert_eq!(seen, vec!["[STEP] engine", "[DONE] engine", "last line"]);
+        let _ = std::fs::remove_file(&path);
     }
 
     /// A packaged build only ships what `bundle.resources` lists; an installer
@@ -1037,18 +1762,10 @@ mod tests {
         let resources = conf["bundle"]["resources"].as_object().unwrap();
         let wrapper = Regex::new(r#"\$PSScriptRoot "([\w-]+)/[^"]+\.py""#).unwrap();
 
-        let scripts: &[(&str, &str)] = &[
-            ("kitten", "install-kittentts.ps1"),
-            ("qwen", "install-qwen.ps1"),
-            ("piper", "install-piper.ps1"),
-            ("kokoro", "install-kokoro.ps1"),
-            ("pocket", "install-pocket.ps1"),
-            ("tiny-voca", "install-tiny-voca.ps1"),
-            ("kale", "install-kale.ps1"),
-            ("tontaube-flash", "install-tontaube-flash.ps1"),
-        ];
+        let scripts: &[&str] = &["install-engine.ps1", "install-extra-engines.ps1"];
+        let mut bundled_dirs = std::collections::HashSet::new();
 
-        for (engine, script) in scripts {
+        for script in scripts {
             let src = std::fs::read_to_string(manifest.join("../scripts").join(script)).unwrap();
             let dirs: Vec<String> = wrapper
                 .captures_iter(&src)
@@ -1061,9 +1778,17 @@ mod tests {
                     resources.contains_key(&glob),
                     "{script} copies from scripts/{dir}/ but tauri.conf.json does not bundle {glob}"
                 );
+                bundled_dirs.insert(dir);
             }
-            let _ = engine;
         }
+        assert!(bundled_dirs.contains("kale"));
+        assert!(bundled_dirs.contains("tiny-voca"));
+        assert!(bundled_dirs.contains("kitten"));
+        assert!(bundled_dirs.contains("kokoro"));
+        assert!(bundled_dirs.contains("piper"));
+        assert!(bundled_dirs.contains("pocket"));
+        assert!(bundled_dirs.contains("qwen"));
+        assert!(bundled_dirs.contains("tontaube-flash"));
     }
 }
 

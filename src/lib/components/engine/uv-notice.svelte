@@ -6,7 +6,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { AlertCircle, Loader2 } from "@lucide/svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { installStore } from "#lib/stores/install-store.svelte";
+  import { installStore, type InstallOutput } from "#lib/stores/install-store.svelte";
 
   type View = "installing" | "failed" | "missing" | "hidden";
 
@@ -48,7 +48,12 @@
   async function install() {
     if (!(await installStore.start("uv", []))) return;
     try {
-      await invoke("install_engine", { engine: "uv", voice: [], cuda: false });
+      const output = await invoke<InstallOutput>("install_engine", {
+        engine: "uv",
+        voice: [],
+        cuda: false
+      });
+      installStore.setOutput("uv", output);
     } catch (e) {
       installStore.fail("uv", "[ERROR] install did not start: " + String(e));
     }
@@ -65,7 +70,9 @@
         <Loader2 size={16} class="text-muted-foreground mt-0.5 shrink-0 animate-spin" />
         <div class="min-w-0">
           <p class="text-sm font-medium">{$_("onboarding.installingUv")}</p>
-          {#if lastLine}
+          {#if run?.output === "console"}
+            <p class="text-muted-foreground mt-1 text-xs">{$_("engines.installConsoleHint")}</p>
+          {:else if lastLine}
             <p class="text-muted-foreground mt-1 truncate font-mono text-[11px]" title={lastLine}>
               {lastLine}
             </p>

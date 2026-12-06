@@ -34,12 +34,14 @@ while (( $# > 0 )); do
         --engine=*) ENGINE="${1#*=}"; shift ;;
         --keep-models) KEEP_MODELS=1; shift ;;
         -h|--help)
-            echo "Usage: ./scripts/uninstall-engine.sh --engine <kitten|qwen|piper|kokoro|pocket|kale|tontaube-flash|edge> [--keep-models]"
+            echo "Usage: ./scripts/uninstall-engine.sh --engine <kitten|qwen|piper|kokoro|pocket|tiny-voca|kale|tontaube-flash|edge> [--keep-models]"
             exit 0
             ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
 done
+
+add_uv_to_path || true
 
 # Dir is relative to the CopySpeech engine root; Tool is the `uv tool` name
 # (engines installed as project deps have none). Mirrors the ps1 layout table.
@@ -49,6 +51,7 @@ case "$ENGINE" in
     piper)  TITLE="Piper TTS"; DIR="piper";  TOOL="" ;;
     kokoro) TITLE="Kokoro TTS"; DIR="kokoro"; TOOL="kokoro-tts" ;;
     pocket) TITLE="Pocket TTS"; DIR="";      TOOL="pocket-tts" ;;
+    tiny-voca) TITLE="tiny-voca"; DIR="tiny-voca"; TOOL="" ;;
     kale)   TITLE="Kale TTS";  DIR="kale";   TOOL="" ;;
     tontaube-flash) TITLE="Tontaube Flash"; DIR="tontaube-flash"; TOOL="" ;;
     edge)   TITLE="Edge-TTS";  DIR="";      TOOL="edge-tts" ;;

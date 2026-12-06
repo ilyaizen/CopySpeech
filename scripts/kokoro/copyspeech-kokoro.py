@@ -18,7 +18,7 @@ stdin line answered with a format header, length-prefixed 16-bit LE PCM chunks,
 and an end frame. Stdin EOF ends the process.
 
 Model files live in <engine_dir>/kokoro/models/ and are downloaded by
-install-kokoro.ps1.
+install-extra-engines.ps1.
 """
 
 import argparse
@@ -97,7 +97,7 @@ def resolve_models(model_arg, voices_arg):
     if missing:
         raise FileNotFoundError(
             "model files not found: " + ", ".join(missing) +
-            "\n  Re-run: ./scripts/install-kokoro.ps1 -Force"
+            "\n  Re-run: ./scripts/install-extra-engines.ps1 -Engine kokoro -Force"
         )
     return str(model), str(voices)
 
@@ -312,13 +312,13 @@ def main() -> int:
         from kokoro_onnx import Kokoro
     except ImportError as exc:  # pragma: no cover - environment dependent
         print(f"ERROR: missing dependency: {exc}", file=sys.stderr)
-        print("Reinstall with: ./scripts/install-kokoro.ps1 -Force", file=sys.stderr)
+        print("Reinstall with: ./scripts/install-extra-engines.ps1 -Engine kokoro -Force", file=sys.stderr)
         return 1
 
     try:
         kokoro = Kokoro(model_path, voices_path)
         if not {"waveform", "duration"}.issubset(o.name for o in kokoro.sess.get_outputs()):
-            raise ValueError("Kokoro needs the duration-capable model; re-run install-kokoro.ps1")
+            raise ValueError("Kokoro needs the duration-capable model; re-run install-extra-engines.ps1 -Engine kokoro")
         if args.voice[:1] not in ("a", "b"):
             raise ValueError("Kokoro native source captions currently support English voices only")
         with contextlib.redirect_stdout(sys.stderr):
