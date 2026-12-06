@@ -5,14 +5,14 @@ export function testConfig(): AppConfig {
   return {
     trigger: { listen_enabled: true, double_copy_window_ms: 800, max_text_length: 50000 },
     tts: {
-      // Mirrors TtsEngine::default on Windows (kale, voice Magnus).
-      active_backend: "kale",
+      // Mirrors TtsEngine::default (tiny-voca, voice M2).
+      active_backend: "tiny-voca",
       active_profile_id: "default",
       profiles: [],
       preset: "tiny-voca",
       command: "tiny-voca",
       args_template: [],
-      voice: "Magnus",
+      voice: "M2",
       openai: { api_key: "", model: "", voice: "" },
       elevenlabs: {
         api_key: "",

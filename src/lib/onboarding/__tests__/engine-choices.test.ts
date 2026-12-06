@@ -1,16 +1,17 @@
 import { expect, it } from "vite-plus/test";
-import { ENGINE_CHOICES, recommendedEngineId, visibleEngineChoices } from "../engine-choices.js";
+import { ENGINE_CHOICES, RECOMMENDED_ENGINE_ID, visibleEngineChoices } from "../engine-choices.js";
 
-it("lists only kale, tiny-voca, and edge as onboarding cards", () => {
-  expect(ENGINE_CHOICES.map((choice) => choice.id)).toEqual(["kale", "tiny-voca", "edge"]);
+it("lists only tiny-voca, kale, and edge as onboarding cards, tiny-voca first", () => {
+  expect(ENGINE_CHOICES.map((choice) => choice.id)).toEqual(["tiny-voca", "kale", "edge"]);
 });
 
-it("filters visible engines per platform and matches the recommended default", () => {
+it("recommends tiny-voca on every platform", () => {
+  expect(RECOMMENDED_ENGINE_ID).toBe("tiny-voca");
   for (const platform of ["windows", "macos", "linux"]) {
     const visible = visibleEngineChoices(platform);
     const ids = visible.map((choice) => choice.id);
     expect(ids.includes("kale"), platform).toBe(platform === "windows");
-    expect(ids).toContain(recommendedEngineId(platform));
+    expect(ids).toContain(RECOMMENDED_ENGINE_ID);
   }
   for (const choice of ENGINE_CHOICES) {
     if (choice.installer !== null) {

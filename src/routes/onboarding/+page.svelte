@@ -18,7 +18,7 @@
     RotateCw
   } from "@lucide/svelte";
   import { installStore, type InstallOutput } from "#lib/stores/install-store.svelte";
-  import { recommendedEngineId, visibleEngineChoices } from "#lib/onboarding/engine-choices.js";
+  import { RECOMMENDED_ENGINE_ID, visibleEngineChoices } from "#lib/onboarding/engine-choices.js";
 
   const statusLine = new InlineStatus();
 
@@ -26,7 +26,7 @@
   // (its invoke() promise hangs on fresh installs). Everything here runs
   // through tiny dedicated commands: get_onboarding_status / complete_onboarding.
   //
-  // The fresh-install default depends on the OS (see recommendedEngineId).
+  // The fresh-install default is tiny-voca on every OS (see RECOMMENDED_ENGINE_ID).
   // Local engines install right here through the same installStore pipeline
   // the Engines page uses (installStore is the single owner of the
   // `install-progress` listener), so "install from onboarding" and "install
@@ -55,7 +55,7 @@
   let settledHandled = $state(false);
 
   const choices = $derived(visibleEngineChoices(platform));
-  const recommendedId = $derived(recommendedEngineId(platform));
+  const recommendedId = RECOMMENDED_ENGINE_ID;
   const selectedChoice = $derived(choices.find((choice) => choice.id === selectedEngine));
   const installer = $derived(selectedChoice?.installer ?? null);
   const installerName = $derived(selectedChoice?.name ?? "");
@@ -78,7 +78,7 @@
     try {
       status = await invoke<OnboardingStatus>("get_onboarding_status");
       platform = status.platform;
-      selectedEngine = status.has_config ? status.engine : recommendedEngineId(status.platform);
+      selectedEngine = status.has_config ? status.engine : RECOMMENDED_ENGINE_ID;
     } catch (e) {
       // Without status the page still works: platform stays unknown, so only
       // the cross-platform cards show and tiny-voca is recommended.
@@ -92,7 +92,7 @@
         platform: ""
       };
       platform = "";
-      selectedEngine = recommendedEngineId("");
+      selectedEngine = RECOMMENDED_ENGINE_ID;
     } finally {
       isLoading = false;
     }

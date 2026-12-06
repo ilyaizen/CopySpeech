@@ -40,16 +40,10 @@ pub enum TtsEngine {
 
 impl Default for TtsEngine {
     fn default() -> Self {
-        // Fresh-install default: kale on Windows (fastest warm TTFA of the
-        // local engines and CPU only). macOS and Linux stay on tiny-voca until
-        // install-engine.sh passes a clean-install check on both. Existing
-        // configs keep their active engine: only a fresh config seeds the
-        // default engine's profile.
-        if cfg!(target_os = "windows") {
-            TtsEngine::Kale
-        } else {
-            TtsEngine::TinyVoca
-        }
+        // Fresh-install default on every OS: tiny-voca (CPU only, about 45 MB).
+        // Existing configs keep their active engine: only a fresh config seeds
+        // the default engine's profile.
+        TtsEngine::TinyVoca
     }
 }
 
@@ -1547,17 +1541,13 @@ pub(crate) fn migrate_post_process_to_profiles_v8(cfg: &mut crate::config::AppCo
 
 impl Default for TtsConfig {
     fn default() -> Self {
-        // Fresh installs start on `TtsEngine::default()`, which is kale on
-        // Windows and tiny-voca elsewhere. Kale, tiny-voca and Edge-TTS are
-        // seeded: the platform default always has its profile, and onboarding
-        // can complete with Edge (it finds a profile by engine). Existing
-        // configs on disk are unaffected; defaults only apply when no config
-        // file exists.
+        // Fresh installs start on `TtsEngine::default()`, which is tiny-voca on
+        // every OS. Kale, tiny-voca and Edge-TTS are seeded: the default always
+        // has its profile, and onboarding can complete with Edge (it finds a
+        // profile by engine). Existing configs on disk are unaffected; defaults
+        // only apply when no config file exists.
         let active_backend = TtsEngine::default();
-        let active_profile_id = match active_backend {
-            TtsEngine::Kale => KALE_DEFAULT_PROFILE_ID,
-            _ => TINY_VOCA_DEFAULT_PROFILE_ID,
-        };
+        let active_profile_id = TINY_VOCA_DEFAULT_PROFILE_ID;
         let profiles = vec![
             default_kale_profile(),
             default_tiny_voca_profile(),

@@ -96,16 +96,10 @@ mod tests {
     }
 
     #[test]
-    fn test_default_tts_config_uses_the_os_default_profile() {
+    fn test_default_tts_config_uses_tiny_voca() {
         let tts = TtsConfig::default();
-        // kale is the Windows default; macOS and Linux stay on tiny-voca
-        // until install-engine.sh passes a clean-install check there.
-        let is_windows = cfg!(target_os = "windows");
-        let (engine, profile_id) = if is_windows {
-            (TtsEngine::Kale, "profile-kale-default")
-        } else {
-            (TtsEngine::TinyVoca, "profile-tiny-voca-default")
-        };
+        // tiny-voca is the fresh-install default on every OS.
+        let engine = TtsEngine::TinyVoca;
         assert_eq!(TtsEngine::default(), engine);
         assert_eq!(tts.schema_version, 8);
         assert_eq!(tts.active_backend, engine);
@@ -123,7 +117,7 @@ mod tests {
                 "default"
             ]
         );
-        assert_eq!(tts.active_profile_id, profile_id);
+        assert_eq!(tts.active_profile_id, "profile-tiny-voca-default");
         assert_eq!(
             tts.profiles
                 .iter()
