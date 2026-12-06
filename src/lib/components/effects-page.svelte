@@ -5,10 +5,13 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Select } from "#lib/components/ui/select/index.js";
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { _ } from "svelte-i18n";
   import { Wand2 } from "@lucide/svelte";
   import type { AppConfig, EffectId } from "#lib/types";
+
+  const statusLine = new InlineStatus();
 
   const PREVIEW_TEXT =
     "This is a quick preview of the selected audio effect. How does it sound to you?";
@@ -34,7 +37,7 @@
         activeEffect = activeProfile?.effects?.active_effect ?? "none";
       }
     } catch (e) {
-      toast.error($_("toast.error.effectsLoad", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.effectsLoad", { values: { error: String(e) } }));
     }
   });
 
@@ -52,7 +55,7 @@
     try {
       await invoke("set_config", { newConfig: config });
     } catch (e) {
-      toast.error($_("toast.error.effectSave", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.effectSave", { values: { error: String(e) } }));
     }
   }
 
@@ -62,7 +65,7 @@
     try {
       await invoke("speak_now", { text: PREVIEW_TEXT });
     } catch (e) {
-      toast.error($_("toast.error.previewFailed", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.previewFailed", { values: { error: String(e) } }));
     } finally {
       isPreviewing = false;
     }
@@ -93,6 +96,7 @@
           {isPreviewing ? $_("effects.previewing") : $_("effects.preview")}
         </Button>
       </div>
+      <StatusLine status={statusLine} />
     </div>
   {:else}
     <p class="text-muted-foreground text-sm">{$_("common.loading")}</p>

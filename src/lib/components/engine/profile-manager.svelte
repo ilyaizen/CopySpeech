@@ -31,7 +31,8 @@
     ChevronRight,
     Plus
   } from "@lucide/svelte";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import ProfileExportDialog from "./profile-export-dialog.svelte";
   import VoiceBrowser from "./voice-browser.svelte";
   import { findSetupEntry } from "./engine-meta";
@@ -50,6 +51,8 @@
     VoiceCatalogEntry,
     VoiceProfile
   } from "#lib/types";
+
+  const statusLine = new InlineStatus();
 
   let { localConfig = $bindable() }: Props = $props();
   const getLenis = getContext<(() => Lenis | undefined) | undefined>("app-lenis");
@@ -113,20 +116,36 @@
     voice: string;
     voiceLabel: string;
     engineOptions: Record<string, EngineOptionValue>;
+    speed?: number;
+    pitch?: number;
+    effect?: EffectId;
   }[] = [
+    {
+      name: "Edge - Ava",
+      engine: "edge",
+      voice: "en-US-AvaMultilingualNeural",
+      voiceLabel: "Ava, Multilingual",
+      engineOptions: {}
+    },
+    {
+      name: "Kale - Magnus",
+      engine: "kale",
+      voice: "Magnus",
+      voiceLabel: "Magnus",
+      engineOptions: { engine: "kale" },
+      speed: 1.25,
+      pitch: 0.78,
+      effect: "walkie_talkie"
+    },
     {
       name: "tiny-voca - M2",
       engine: "tiny-voca",
       voice: "M2",
       voiceLabel: "M2",
-      engineOptions: { engine: "tiny-voca" }
-    },
-    {
-      name: "Kale - Kenzie",
-      engine: "kale",
-      voice: "Kenzie",
-      voiceLabel: "Kenzie",
-      engineOptions: { engine: "kale" }
+      engineOptions: { engine: "tiny-voca" },
+      speed: 1.25,
+      pitch: 0.78,
+      effect: "walkie_talkie"
     }
   ];
 
@@ -329,7 +348,10 @@
       voicesByEngine = next;
       await loadCachedVoices();
     } catch (err) {
-      toast.error($_("profiles.toast.catalogFailed", { values: { error: String(err) } }));
+      statusLine.show(
+        "error",
+        $_("profiles.toast.catalogFailed", { values: { error: String(err) } })
+      );
     } finally {
       catalogLoading = false;
     }
@@ -354,7 +376,7 @@
     }
   }
 
-  // Manual refreshes report through toasts; background ones only through the
+  // Manual refreshes report through the status line; background ones only through the
   // picker's error line. A failure keeps the previous list on screen.
   async function refreshVoices(engine: TtsEngine, background = false) {
     if (voicesRefreshing[engine]) return;
@@ -366,12 +388,18 @@
       providerListLoaded[engine] = true;
       voiceErrors[engine] = null;
       if (!background) {
-        toast.success($_("profiles.toast.voicesLoaded", { values: { count: voices.length } }));
+        statusLine.show(
+          "success",
+          $_("profiles.toast.voicesLoaded", { values: { count: voices.length } })
+        );
       }
     } catch (err) {
       voiceErrors[engine] = String(err);
       if (!background) {
-        toast.error($_("profiles.toast.voiceRefreshFailed", { values: { error: String(err) } }));
+        statusLine.show(
+          "error",
+          $_("profiles.toast.voiceRefreshFailed", { values: { error: String(err) } })
+        );
       }
     } finally {
       voicesRefreshing[engine] = false;
@@ -617,7 +645,7 @@
     copy.name = `${active.name} copy`;
     localConfig.tts.profiles = [...profiles, copy];
     selectProfile(copy.id);
-    toast.success($_("profiles.toast.duplicated"));
+    statusLine.show("success", $_("profiles.toast.duplicated"));
   }
 
   function deleteActive() {
@@ -630,7 +658,7 @@
     localConfig.tts.profiles = profiles.filter((p: VoiceProfile) => p.id !== active.id);
     selectProfile(localConfig.tts.profiles[0]?.id ?? "default");
     dialogMode = null;
-    toast.success($_("profiles.toast.deleted"));
+    statusLine.show("success", $_("profiles.toast.deleted"));
   }
 
   function openExportDialog() {
@@ -649,7 +677,7 @@
     localConfig.tts.profiles = [...profiles, imported];
     selectProfile(imported.id);
     dialogMode = null;
-    toast.success($_("profiles.toast.imported", { values: { name: imported.name } }));
+    statusLine.show("success", $_("profiles.toast.imported", { values: { name: imported.name } }));
   }
 
   function newFromPreset(preset: (typeof BUILTIN_PROFILE_PRESETS)[number]) {
@@ -660,15 +688,18 @@
       engine: preset.engine,
       voice: preset.voice,
       voice_label: preset.voiceLabel,
-      speed: 1.0,
-      pitch: 1.0,
-      effects: { enabled: false, active_effect: "none" },
+      speed: preset.speed ?? 1.0,
+      pitch: preset.pitch ?? 1.0,
+      effects: {
+        enabled: preset.effect !== undefined,
+        active_effect: preset.effect ?? "none"
+      },
       post_process: { enabled: false, active_template_id: null },
       engine_options: preset.engineOptions
     };
     localConfig.tts.profiles = [...profiles, profile];
     selectProfile(profile.id);
-    toast.success($_("profiles.toast.created", { values: { name: profile.name } }));
+    statusLine.show("success", $_("profiles.toast.created", { values: { name: profile.name } }));
   }
 
   function applyLocalTemplate(id: string) {
@@ -734,6 +765,8 @@
       </Button>
     </div>
   </div>
+
+  <StatusLine status={statusLine} class="mb-3" />
 
   <SettingRow label={$_("profiles.activeProfile")}>
     <Select

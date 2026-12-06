@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { invoke } from "#lib/services/tauri";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { _ } from "svelte-i18n";
   import {
     AlertDialog,
@@ -21,6 +22,8 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Loader2 } from "@lucide/svelte";
   import type { AppConfig } from "#lib/types";
+
+  const statusLine = new InlineStatus();
 
   let localConfig = $state<AppConfig | null>(null);
   let originalConfig = $state<AppConfig | null>(null);
@@ -46,7 +49,7 @@
       envKeySources = await invoke<Record<string, string>>("get_env_key_sources").catch(() => ({}));
     } catch (e) {
       console.error("Failed to load config:", e);
-      toast.error($_("toast.error.loadConfig"));
+      statusLine.show("error", $_("toast.error.loadConfig"));
     } finally {
       isLoading = false;
     }
@@ -73,10 +76,10 @@
     try {
       await invoke("set_config", { newConfig: localConfig });
       originalConfig = JSON.parse(JSON.stringify(localConfig));
-      toast.success($_("engine.saveBar.saveChanges"));
+      statusLine.show("success", $_("engine.saveBar.saveChanges"));
     } catch (e) {
       console.error("Failed to save config:", e);
-      toast.error(`${$_("engine.error.loadFailed")}: ${e}`);
+      statusLine.show("error", `${$_("engine.error.loadFailed")}: ${e}`);
       throw e;
     }
   }
@@ -143,6 +146,7 @@
     </div>
   {:else if localConfig}
     <main class="w-full min-w-0 pb-4">
+      <StatusLine status={statusLine} class="mb-3" />
       <EngineSetup
         bind:localConfig
         isDirty={hasChanges}
@@ -157,6 +161,7 @@
     <div class="flex min-h-[60vh] items-center justify-center px-6">
       <div class="mx-auto w-full max-w-sm text-center">
         <h2 class="mb-2 text-xl font-semibold">{$_("engine.error.loadFailed")}</h2>
+        <StatusLine status={statusLine} class="mb-3" />
         <Button onclick={loadConfig}>{$_("engine.setup.tryAgain")}</Button>
       </div>
     </div>

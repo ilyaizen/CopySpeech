@@ -22,6 +22,7 @@ export const ENGINE_CHOICES: EngineChoice[] = [
     keyless: true,
     installer: "kale",
     installVoices: [
+      "Magnus",
       "Kenzie",
       "Simone",
       "Amy",
@@ -30,8 +31,7 @@ export const ENGINE_CHOICES: EngineChoice[] = [
       "Owen",
       "Toby",
       "Jack",
-      "Earl",
-      "Magnus"
+      "Earl"
     ],
     // Windows until the .sh twin gets a clean-install pass on macOS/Linux.
     platforms: ["windows"],
@@ -59,7 +59,7 @@ export const ENGINE_CHOICES: EngineChoice[] = [
 
 // Fresh-install default: kale on Windows, tiny-voca elsewhere. Mirrors
 // TtsEngine::default in src-tauri/src/config/tts.rs. On macOS/Linux tiny-voca
-// stays the recommendation until install-kale.sh passes a clean-install check.
+// stays the recommendation until install-engine.sh passes a clean-install check.
 export function recommendedEngineId(platform: string): string {
   return platform === "windows" ? "kale" : "tiny-voca";
 }

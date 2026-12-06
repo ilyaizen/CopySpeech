@@ -64,8 +64,8 @@ pub struct GeneralConfig {
 }
 
 fn default_effects_enabled() -> bool {
-    // The master effects gate starts off: enabling Experimental reveals the
-    // switch OFF, and effects only run after it is turned on explicitly.
+    // Serde fallback for configs saved before this field existed. Those keep
+    // effects off; fresh configs start with the gate on (AppConfig::default).
     false
 }
 

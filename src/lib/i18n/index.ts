@@ -29,7 +29,7 @@ export { localeStore as locale };
 // Helper function to set locale programmatically
 export function setLocale(newLocale: SupportedLocale): void {
   document.documentElement.lang = newLocale;
-  // On <html> so portaled UI (dialogs, tooltips, toasts) inherits direction too
+  // On <html> so portaled UI (dialogs, tooltips) inherits direction too
   document.documentElement.dir = isRtlLocale(newLocale) ? "rtl" : "ltr";
   void localeStore.set(newLocale);
 }

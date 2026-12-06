@@ -589,6 +589,7 @@
     "installCudaHint": "Aktivieren, wenn das Profil GPU-Beschleunigung nutzt. Eine Neuinstallation ändert die Laufzeit der Engine.",
     "installFailed": "Installation fehlgeschlagen",
     "saveBeforeTestFailed": "Speichern Sie Ihre Änderungen vor dem Test.",
+    "installConsoleHint": "Die Installer-Ausgabe steht im Konsolenfenster. Drücke dort eine Taste, um das Fenster zu schließen.",
     "installDone": "Installation abgeschlossen",
     "retry": "Wiederholen",
     "reinstall": "Neu installieren",
@@ -657,16 +658,6 @@
     "deleteEntryOnly": "Dadurch wird der Verlaufseintrag dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
     "cancel": "Abbrechen",
     "confirmDelete": "Löschen",
-    "toast": {
-      "playing": "Audio aus dem Verlauf wird abgespielt",
-      "playingFragments": "Alle Fragmente werden abgespielt",
-      "reSynthesizing": "Wird neu synthetisiert und abgespielt",
-      "deleted": "Aus Verlauf gelöscht",
-      "deletedBatch": "Stapel aus Verlauf gelöscht",
-      "failedToPlay": "Abspielen fehlgeschlagen",
-      "failedToReSpeak": "Erneutes Vorlesen fehlgeschlagen",
-      "failedToDelete": "Löschen fehlgeschlagen"
-    },
     "deleteEntryTooltip": "Eintrag löschen",
     "confirmDeleteEntry": "Diesen Verlaufseintrag löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
     "meta": {
@@ -684,30 +675,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "Engine erfolgreich gespeichert",
-      "settingsSaved": "Einstellungen gespeichert",
-      "welcome": "Willkommen bei CopySpeech!",
-      "configSaved": "Konfiguration gespeichert! Los geht's.",
-      "hudTest": "HUD-Test ausgelöst",
       "historyCleanup": "Verlaufsbereinigung abgeschlossen",
-      "installerLaunched": "Kitten-TTS-Installer in neuem Fenster gestartet",
       "settingsCopied": "Einstellungen in die Zwischenablage kopiert",
       "settingsDownloaded": "Einstellungen heruntergeladen",
       "settingsImported": "Einstellungen erfolgreich importiert",
-      "settingsReset": "Einstellungen zurückgesetzt — Einrichtung beginnt neu",
       "synthesisAborted": "Synthese abgebrochen",
       "voicesSaved": "Stimmen erfolgreich gespeichert"
     },
     "error": {
       "loadSettings": "Einstellungen konnten nicht geladen werden",
-      "saveSettings": "Einstellungen konnten nicht gespeichert werden",
       "loadConfig": "Konfiguration konnte nicht geladen werden",
-      "saveConfig": "Einstellungen konnten nicht gespeichert werden",
-      "voiceTest": "Stimmtest fehlgeschlagen",
-      "hudTest": "HUD-Test fehlgeschlagen",
-      "cleanup": "Bereinigung fehlgeschlagen",
-      "installer": "Installer konnte nicht ausgeführt werden",
-      "switchEngine": "Engine konnte nicht gewechselt werden",
       "saveFailed": "Einstellungen konnten nicht gespeichert werden: {error}",
       "cleanupFailed": "Bereinigung fehlgeschlagen: {error}",
       "hotkeyRegistration": "Registrierung des Tastenkürzels fehlgeschlagen: {error}",
@@ -718,11 +695,7 @@
       "effectsLoad": "Effekte konnten nicht geladen werden: {error}",
       "effectSave": "Effekt konnte nicht gespeichert werden: {error}",
       "previewFailed": "Vorschau fehlgeschlagen: {error}",
-      "engineInstallFailed": "Installation von {engine} fehlgeschlagen. Wähle einen anderen Motor oder wiederhole die Installation.",
       "engineInstallStart": "Installation von {engine} konnte nicht starten: {error}"
-    },
-    "info": {
-      "httpEngineRemoved": "Die HTTP-Engine wurde entfernt. Zur lokalen Engine gewechselt."
     }
   },
   "onboarding": {

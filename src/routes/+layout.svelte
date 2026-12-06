@@ -17,7 +17,6 @@
   import type { AppConfig } from "#lib/types";
   import "./+layout.css";
   import "#lib/components/landing/landing.css";
-  import { Sonner } from "#lib/components/ui/sonner/index.js";
   import { TooltipProvider } from "#lib/components/ui/tooltip/index.js";
   import GlobalPlayer from "#lib/components/global-player.svelte";
   import { playbackStore } from "#lib/stores/playback-store.svelte";
@@ -223,7 +222,6 @@
   <!-- HUD window is navigating to /hud — render nothing during transition -->
 {:else}
   <ModeWatcher />
-  <Sonner position="bottom-left" richColors />
   <GlobalPlayer />
 
   <TooltipProvider delayDuration={300}>

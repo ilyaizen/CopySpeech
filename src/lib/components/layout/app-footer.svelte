@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from "svelte";
   import { cn } from "#lib/utils.js";
   import { listeningStore } from "#lib/stores/listening-store.svelte";
+  import { playbackStore } from "#lib/stores/playback-store.svelte";
   import { VERSION } from "#lib/version";
   import type { AppConfig, VoiceProfile } from "#lib/types";
   import { isTauri } from "#lib/services/tauri.js";
@@ -13,9 +14,12 @@
   } from "#lib/components/ui/dropdown-menu";
   import { Check } from "@lucide/svelte";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import UpdateChecker from "../update-checker.svelte";
   import { _ } from "svelte-i18n";
+
+  const statusLine = new InlineStatus();
 
   let isListening = $derived(listeningStore.isListening);
   let error = $derived(listeningStore.error);
@@ -31,14 +35,12 @@
   type AvailabilityStatus = "unknown" | "checking" | "available" | "unavailable" | "error";
   let availability = $state<AvailabilityStatus>("unknown");
 
-  const profiles = $derived(currentConfig?.tts.profiles ?? []);
+  const profiles = $derived(
+    [...(currentConfig?.tts.profiles ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  );
   const activeProfile = $derived(
     profiles.find((profile) => profile.id === currentConfig?.tts.active_profile_id) ?? null
   );
-
-  function profileVoiceLabel(profile: VoiceProfile | null): string | null {
-    return profile?.voice_label ?? null;
-  }
 
   async function loadProfileInfo() {
     if (!isTauri || isHudRoute) return;
@@ -82,7 +84,7 @@
       await checkActiveProfileAvailability(true);
     } catch (e) {
       console.error("Failed to switch profile:", e);
-      toast.error($_("toast.error.switchProfile", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.switchProfile", { values: { error: String(e) } }));
     }
   }
 
@@ -156,9 +158,6 @@
 
                     <span class="truncate">
                       {profile.name}
-                      {#if profileVoiceLabel(profile)}
-                        <span class="text-muted-foreground">({profileVoiceLabel(profile)})</span>
-                      {/if}
                     </span>
                   </div>
 
@@ -194,5 +193,7 @@
         {error}
       </p>
     {/if}
+    <StatusLine status={statusLine} class="mt-1" />
+    <StatusLine status={playbackStore.footerStatus} class="mt-1" />
   </footer>
 {/if}

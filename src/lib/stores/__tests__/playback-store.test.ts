@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import { toast } from "svelte-sonner";
 import { playbackStore, SEEK_GAP_MS } from "../playback-store.svelte";
 import { testConfig } from "#lib/test-fixtures/app-config.js";
 import { PcmStreamScheduler, type StreamChunkPayload } from "../playback/pcm-stream";
@@ -20,7 +19,6 @@ const { listeners, live, ipc, analyserConfigs } = vi.hoisted(() => ({
 }));
 vi.mock("#lib/services/tauri.js", () => ({ isTauri: true }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined) }));
-vi.mock("svelte-sonner", () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async (name, callback) => {
     await ipc.ready;
@@ -246,7 +244,7 @@ it("reports an incomplete reading and clears it when the next reading starts", a
     "Reading stopped: section 3 of 5 failed, so the rest of the passage was not read. HTTP 503";
   await listeners.get("reading-failed")!({ payload: { message } });
   expect(playbackStore.error).toBe(message);
-  expect(toast.error).toHaveBeenCalledWith(message, { duration: 15000 });
+  expect(playbackStore.footerStatus.current).toEqual({ kind: "error", text: message });
   await listeners.get("synthesis-state-change")!({ payload: true });
   expect(playbackStore.error).toBeNull();
 });
@@ -255,8 +253,9 @@ it("warns about clipboard truncation independently of the active route", async (
   await listeners.get("text-truncated")!({
     payload: { original_length: 120000, truncated_length: 99999, max_length: 100000 }
   });
-  expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining("120000 to 99999"), {
-    duration: 15000
+  expect(playbackStore.footerStatus.current).toEqual({
+    kind: "notice",
+    text: expect.stringContaining("120000 to 99999")
   });
 });
 
@@ -1379,7 +1378,7 @@ it("drops a held reading on stream or section failure, ignores its late chunks, 
   await listeners.get("reading-failed")!({ payload: { message, reading_id: 3 } });
 
   expect(playbackStore.error).toBeNull();
-  expect(toast.error).toHaveBeenCalledWith(message, { duration: 15000 });
+  expect(playbackStore.footerStatus.current).toEqual({ kind: "error", text: message });
   expect(playbackStore.isPlaying).toBe(true);
   expect(emit).not.toHaveBeenCalledWith("playback-finished", { reading_id: null });
 
@@ -1587,7 +1586,7 @@ it("attributes a held reading's failure without touching the audible reading", a
 
   await listeners.get("reading-failed")!({ payload: { message, reading_id: 2 } });
   expect(playbackStore.error).toBeNull();
-  expect(toast.error).toHaveBeenCalledWith(message, { duration: 15000 });
+  expect(playbackStore.footerStatus.current).toEqual({ kind: "error", text: message });
   expect(playbackStore.isPlaying).toBe(true);
 
   await listeners.get("pagination:complete")!({ payload: { reading_id: 1 } });

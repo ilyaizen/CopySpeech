@@ -13,7 +13,6 @@ import { installStore } from "#lib/stores/install-store.svelte";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
-vi.mock("svelte-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeAll(async () => {
   await waitForI18nReady();

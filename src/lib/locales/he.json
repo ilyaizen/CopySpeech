@@ -589,6 +589,7 @@
     "installCudaHint": "הפעל כאשר הפרופיל משתמש בהאצת GPU. התקנה מחדש משנה את זמן הריצה של המנוע.",
     "installFailed": "ההתקנה נכשלה",
     "saveBeforeTestFailed": "שמור את השינויים לפני הבדיקה.",
+    "installConsoleHint": "הפלט של המתקין מוצג בחלון הקונסולה שלו. לחצו על מקש בחלון הזה כדי לסגור אותו.",
     "installDone": "ההתקנה הושלמה",
     "retry": "נסה שוב",
     "reinstall": "התקן מחדש",
@@ -657,16 +658,6 @@
     "deleteEntryOnly": "פעולה זו תמחק לצמיתות את רשומת ההיסטוריה. לא ניתן לבטל פעולה זו.",
     "cancel": "ביטול",
     "confirmDelete": "מחק",
-    "toast": {
-      "playing": "מנגן שמע מההיסטוריה",
-      "playingFragments": "מנגן את כל הקטעים",
-      "reSynthesizing": "מסנתז ומנגן מחדש",
-      "deleted": "נמחק מההיסטוריה",
-      "deletedBatch": "הקבוצה נמחקה מההיסטוריה",
-      "failedToPlay": "ההשמעה נכשלה",
-      "failedToReSpeak": "הקראה מחדש נכשלה",
-      "failedToDelete": "המחיקה נכשלה"
-    },
     "deleteEntryTooltip": "מחק רשומה",
     "confirmDeleteEntry": "למחוק את רשומת ההיסטוריה הזו? לא ניתן לבטל פעולה זו.",
     "meta": {
@@ -684,30 +675,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "המנוע נשמר בהצלחה",
-      "settingsSaved": "ההגדרות נשמרו",
-      "welcome": "ברוך הבא ל-CopySpeech!",
-      "configSaved": "התצורה נשמרה! בואו נתחיל.",
-      "hudTest": "בדיקת HUD הופעלה",
       "historyCleanup": "ניקוי ההיסטוריה הושלם",
-      "installerLaunched": "מתקין Kitten TTS הופעל בחלון חדש",
       "settingsCopied": "ההגדרות הועתקו ללוח",
       "settingsDownloaded": "ההגדרות הורדו",
       "settingsImported": "ההגדרות יובאו בהצלחה",
-      "settingsReset": "ההגדרות אופסו — מתחילים הגדרה מחדש",
       "synthesisAborted": "הסינתזה בוטלה",
       "voicesSaved": "הקולות נשמרו בהצלחה"
     },
     "error": {
       "loadSettings": "טעינת ההגדרות נכשלה",
-      "saveSettings": "שמירת ההגדרות נכשלה",
       "loadConfig": "טעינת התצורה נכשלה",
-      "saveConfig": "שמירת ההגדרות נכשלה",
-      "voiceTest": "בדיקת הקול נכשלה",
-      "hudTest": "בדיקת HUD נכשלה",
-      "cleanup": "הניקוי נכשל",
-      "installer": "הפעלת המתקין נכשלה",
-      "switchEngine": "החלפת המנוע נכשלה",
       "saveFailed": "שמירת ההגדרות נכשלה: {error}",
       "cleanupFailed": "הניקוי נכשל: {error}",
       "hotkeyRegistration": "רישום מקש הקיצור נכשל: {error}",
@@ -718,11 +695,7 @@
       "effectsLoad": "טעינת האפקטים נכשלה: {error}",
       "effectSave": "שמירת האפקט נכשלה: {error}",
       "previewFailed": "התצוגה המקדימה נכשלה: {error}",
-      "engineInstallFailed": "ההתקנה של {engine} נכשלה. בחר מנוע אחר או נסה שוב.",
       "engineInstallStart": "ההתקנה של {engine} לא הצליחה להתחיל: {error}"
-    },
-    "info": {
-      "httpEngineRemoved": "מנוע HTTP הוסר. עברנו למנוע המקומי."
     }
   },
   "onboarding": {

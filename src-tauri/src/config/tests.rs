@@ -99,7 +99,7 @@ mod tests {
     fn test_default_tts_config_uses_the_os_default_profile() {
         let tts = TtsConfig::default();
         // kale is the Windows default; macOS and Linux stay on tiny-voca
-        // until install-kale.sh passes a clean-install check there.
+        // until install-engine.sh passes a clean-install check there.
         let is_windows = cfg!(target_os = "windows");
         let (engine, profile_id) = if is_windows {
             (TtsEngine::Kale, "profile-kale-default")
@@ -109,10 +109,20 @@ mod tests {
         assert_eq!(TtsEngine::default(), engine);
         assert_eq!(tts.schema_version, 8);
         assert_eq!(tts.active_backend, engine);
-        assert!(tts
+        // Fresh installs seed exactly kale, tiny-voca and Edge, on every OS.
+        let seeded: Vec<&str> = tts
             .profiles
             .iter()
-            .any(|profile| profile.engine == TtsEngine::Edge));
+            .map(|profile| profile.id.as_str())
+            .collect();
+        assert_eq!(
+            seeded,
+            [
+                "profile-kale-default",
+                "profile-tiny-voca-default",
+                "default"
+            ]
+        );
         assert_eq!(tts.active_profile_id, profile_id);
         assert_eq!(
             tts.profiles
@@ -121,16 +131,6 @@ mod tests {
                 .map(|profile| &profile.engine),
             Some(&engine)
         );
-        if is_windows {
-            assert!(tts
-                .profiles
-                .iter()
-                .any(|profile| profile.id == "profile-kale-default"));
-            assert!(!tts
-                .profiles
-                .iter()
-                .any(|profile| profile.id == "profile-tiny-voca-default"));
-        }
     }
 
     #[test]
@@ -362,12 +362,29 @@ mod tests {
         assert!(config.playback.streaming_enabled);
         assert!(!config.history.enabled);
         assert!(!config.post_process.enabled);
-        assert!(!config.general.experimental_enabled);
-        assert!(!config.general.effects_enabled);
+        assert!(config.general.experimental_enabled);
+        assert!(config.general.effects_enabled);
+        assert!(!config.general.animations_enabled);
+        assert_eq!(config.playback.on_retrigger, RetriggerMode::Interrupt);
         assert!(config.general.show_tray_icon);
         for profile in &config.tts.profiles {
-            assert!(!profile.effects.enabled);
-            assert_eq!(profile.effects.active_effect, EffectId::None);
+            // Only the two seeded presets run the walkie_talkie effect.
+            let walkie = [
+                crate::config::tts::KALE_DEFAULT_PROFILE_ID,
+                crate::config::tts::TINY_VOCA_DEFAULT_PROFILE_ID,
+            ]
+            .contains(&profile.id.as_str());
+            assert_eq!(profile.effects.enabled, walkie);
+            let effect = if walkie {
+                EffectId::WalkieTalkie
+            } else {
+                EffectId::None
+            };
+            assert_eq!(profile.effects.active_effect, effect);
+            if walkie {
+                assert_eq!(profile.speed, 1.25);
+                assert_eq!(profile.pitch, 0.78);
+            }
         }
 
         let legacy_general: GeneralConfig =
@@ -652,23 +669,23 @@ mod tests {
 
         let mut on_disk = AppConfig::default();
         on_disk.post_process.enabled = false;
-        let kokoro = on_disk
+        let kale = on_disk
             .tts
             .profiles
             .iter_mut()
-            .find(|p| p.id == crate::config::tts::KOKORO_DEFAULT_PROFILE_ID)
-            .expect("bundled Kokoro profile");
-        kokoro.post_process = ProfilePostProcess {
+            .find(|p| p.id == crate::config::tts::KALE_DEFAULT_PROFILE_ID)
+            .expect("bundled kale profile");
+        kale.post_process = ProfilePostProcess {
             enabled: true,
             active_template_id: Some("my-custom-template".into()),
         };
-        let kitten = on_disk
+        let tiny_voca = on_disk
             .tts
             .profiles
             .iter_mut()
-            .find(|p| p.id == crate::config::tts::KITTEN_DEFAULT_PROFILE_ID)
-            .expect("bundled Kitten profile");
-        kitten.post_process = ProfilePostProcess {
+            .find(|p| p.id == crate::config::tts::TINY_VOCA_DEFAULT_PROFILE_ID)
+            .expect("bundled tiny-voca profile");
+        tiny_voca.post_process = ProfilePostProcess {
             enabled: true,
             active_template_id: None,
         };
@@ -677,29 +694,29 @@ mod tests {
         let loaded = load_or_default_from(&path);
         assert_eq!(loaded.tts.schema_version, 8);
 
-        let kokoro = loaded
+        let kale = loaded
             .tts
             .profiles
             .iter()
-            .find(|p| p.id == crate::config::tts::KOKORO_DEFAULT_PROFILE_ID)
+            .find(|p| p.id == crate::config::tts::KALE_DEFAULT_PROFILE_ID)
             .unwrap();
-        assert!(kokoro.post_process.enabled);
+        assert!(kale.post_process.enabled);
         assert_eq!(
-            kokoro.post_process.active_template_id.as_deref(),
+            kale.post_process.active_template_id.as_deref(),
             Some("my-custom-template")
         );
-        let kitten = loaded
+        let tiny_voca = loaded
             .tts
             .profiles
             .iter()
-            .find(|p| p.id == crate::config::tts::KITTEN_DEFAULT_PROFILE_ID)
+            .find(|p| p.id == crate::config::tts::TINY_VOCA_DEFAULT_PROFILE_ID)
             .unwrap();
-        assert!(kitten.post_process.enabled);
-        assert_eq!(kitten.post_process.active_template_id, None);
+        assert!(tiny_voca.post_process.enabled);
+        assert_eq!(tiny_voca.post_process.active_template_id, None);
 
         for profile in loaded.tts.profiles.iter().filter(|p| {
-            p.id != crate::config::tts::KOKORO_DEFAULT_PROFILE_ID
-                && p.id != crate::config::tts::KITTEN_DEFAULT_PROFILE_ID
+            p.id != crate::config::tts::KALE_DEFAULT_PROFILE_ID
+                && p.id != crate::config::tts::TINY_VOCA_DEFAULT_PROFILE_ID
         }) {
             assert!(!profile.post_process.enabled);
             assert_eq!(profile.post_process.active_template_id, None);

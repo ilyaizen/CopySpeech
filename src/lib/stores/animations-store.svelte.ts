@@ -15,7 +15,7 @@ let invoke: typeof import("@tauri-apps/api/core").invoke | null = null;
 let listenFn: typeof import("@tauri-apps/api/event").listen | null = null;
 
 class AnimationsStore {
-  private _enabled = $state(true);
+  private _enabled = $state(false);
   private _captionAnimation = $state(true);
   private _reducedMotion = $state(false);
 

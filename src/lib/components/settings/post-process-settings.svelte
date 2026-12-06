@@ -8,7 +8,8 @@
   import InfoTooltip from "#lib/components/ui/info-tooltip.svelte";
   import { Switch } from "#lib/components/ui/switch/index.js";
   import { invoke } from "@tauri-apps/api/core";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { _ } from "svelte-i18n";
   import type { AppConfig, PostProcessConfig, PostProcessTemplate } from "#lib/types";
   import {
@@ -19,6 +20,8 @@
     isBuiltinTemplate,
     templateOptions
   } from "./post-process-templates";
+
+  const statusLine = new InlineStatus();
 
   let { localConfig = $bindable() }: { localConfig: AppConfig } = $props();
 
@@ -105,12 +108,12 @@
     try {
       const result = await invoke<CredentialCheckResult>("check_post_process_credentials");
       if (result.success) {
-        toast.success(result.message);
+        statusLine.show("success", result.message);
       } else {
-        toast.error(result.message);
+        statusLine.show("error", result.message);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      statusLine.show("error", e instanceof Error ? e.message : String(e));
     } finally {
       isTesting = false;
     }
@@ -250,6 +253,8 @@
             </Button>
           </div>
         </SettingRow>
+
+        <StatusLine status={statusLine} class="mb-2" />
 
         <SettingRow
           label={$_("settings.postProcess.model")}

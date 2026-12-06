@@ -2,7 +2,8 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { invoke } from "@tauri-apps/api/core";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { _ } from "svelte-i18n";
   import {
@@ -16,18 +17,21 @@
     AlertCircle,
     RotateCw
   } from "@lucide/svelte";
-  import { installStore } from "#lib/stores/install-store.svelte";
+  import { installStore, type InstallOutput } from "#lib/stores/install-store.svelte";
   import { recommendedEngineId, visibleEngineChoices } from "#lib/onboarding/engine-choices.js";
+
+  const statusLine = new InlineStatus();
 
   // Issue #43 structural fix: onboarding never calls the full `get_config`
   // (its invoke() promise hangs on fresh installs). Everything here runs
   // through tiny dedicated commands: get_onboarding_status / complete_onboarding.
   //
   // The fresh-install default depends on the OS (see recommendedEngineId).
-  // Local engines stream their one-time install right here via the same
-  // `install-progress` pipeline the Engines page uses (installStore is the
-  // single owner of that listener), so "install from onboarding" and "install
-  // from Settings" can never fight over progress state.
+  // Local engines install right here through the same installStore pipeline
+  // the Engines page uses (installStore is the single owner of the
+  // `install-progress` listener), so "install from onboarding" and "install
+  // from Settings" can never fight over progress state. On Windows the
+  // installer's output shows in its console window, not here.
   // Card data and copy keys live in #lib/onboarding/engine-choices.ts.
 
   type OnboardingStatus = {
@@ -46,14 +50,9 @@
   let isSaving = $state(false);
   // Install state per installer engine id. A missing key means not probed yet.
   let installed = $state<Record<string, boolean>>({});
-  // uv is the prerequisite for every local installer (install-uv.ps1).
-  // The Engines page also shows a uv notice while uv is missing.
-  // Probed on mount; install streams via the shared installStore.
-  let uvAvailable = $state<boolean | null>(null);
-  // Guards so a settled install run is handled (auto-complete / failure toast)
+  // Guards so a settled install run is handled (auto-complete / failure)
   // exactly once, even if the effect re-runs.
   let settledHandled = $state(false);
-  let launchFailed = $state(false);
 
   const choices = $derived(visibleEngineChoices(platform));
   const recommendedId = $derived(recommendedEngineId(platform));
@@ -62,13 +61,9 @@
   const installerName = $derived(selectedChoice?.name ?? "");
   const installRun = $derived(installer ? installStore.run(installer) : undefined);
   const isInstalling = $derived(installRun?.running ?? false);
-  const uvRun = $derived(installStore.run("uv"));
-  const isInstallingUv = $derived(uvRun?.running ?? false);
   // undefined while the probe runs; false when the local download is still missing.
   const isInstalled = $derived(installer ? installed[installer] : undefined);
   const needsInstall = $derived(installer !== null && isInstalled === false);
-  // Only a local installer needs uv; keyless/cloud choices do not.
-  const uvMissing = $derived(needsInstall && uvAvailable === false);
 
   async function probeInstalled(engine: string) {
     try {
@@ -104,17 +99,7 @@
     for (const choice of visibleEngineChoices(platform)) {
       if (choice.installer) void probeInstalled(choice.installer);
     }
-    void checkUv();
   });
-
-  async function checkUv() {
-    try {
-      const r = await invoke<{ installed: boolean }>("engine_status", { engine: "uv" });
-      uvAvailable = r.installed;
-    } catch {
-      uvAvailable = null;
-    }
-  }
 
   // A settled local install run either completes onboarding (exit 0) or
   // surfaces the failure and stays here for a retry / different choice.
@@ -124,28 +109,17 @@
     settledHandled = true;
     if (run.exitCode === 0) {
       void finish(selectedEngine);
-    } else if (!launchFailed) {
-      toast.error($_("toast.error.engineInstallFailed", { values: { engine: installerName } }));
     }
-  });
-
-  // A settled uv install re-probes availability; the CTA then flips back to
-  // the engine install.
-  $effect(() => {
-    const run = uvRun;
-    if (!run || run.running || run.exitCode !== 0) return;
-    if (uvAvailable !== true) void checkUv();
   });
 
   async function finish(engineId: string) {
     isSaving = true;
     try {
       await invoke("complete_onboarding", { engine: engineId });
-      toast.success($_("toast.success.welcome"));
       await goto("/");
     } catch (e) {
       console.error("Failed to complete onboarding:", e);
-      toast.error($_("toast.error.saveFailed", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.saveFailed", { values: { error: String(e) } }));
     } finally {
       isSaving = false;
     }
@@ -154,19 +128,19 @@
   async function startEngineInstall() {
     const engine = installer;
     if (!selectedChoice || !engine) return;
-    launchFailed = false;
     settledHandled = false;
     if (!(await installStore.start(engine, selectedChoice.installVoices))) return;
     try {
-      await invoke("install_engine", {
+      const output = await invoke<InstallOutput>("install_engine", {
         engine,
         voice: selectedChoice.installVoices,
         cuda: false
       });
+      installStore.setOutput(engine, output);
     } catch (e) {
-      launchFailed = true;
       installStore.fail(engine, `[ERROR] install did not start: ${String(e)}`);
-      toast.error(
+      statusLine.show(
+        "error",
         $_("toast.error.engineInstallStart", {
           values: { engine: selectedChoice.name, error: String(e) }
         })
@@ -174,21 +148,8 @@
     }
   }
 
-  async function startUvInstall() {
-    if (!(await installStore.start("uv", []))) return;
-    try {
-      await invoke("install_engine", { engine: "uv", voice: [], cuda: false });
-    } catch (e) {
-      console.error("Failed to start uv install:", e);
-      installStore.fail("uv", `[ERROR] install did not start: ${String(e)}`);
-      toast.error($_("onboarding.installFailed"));
-    }
-  }
-
   function primaryAction() {
-    if (uvMissing) {
-      void startUvInstall();
-    } else if (needsInstall) {
+    if (needsInstall) {
       void startEngineInstall();
     } else {
       void finish(selectedEngine);
@@ -196,7 +157,6 @@
   }
 
   let lastLogLine = $derived(installRun?.lines[(installRun?.lines.length ?? 0) - 1] ?? "");
-  let uvLastLogLine = $derived(uvRun?.lines[uvRun.lines.length - 1] ?? "");
 </script>
 
 <div class="flex min-h-dvh items-center justify-center p-4 sm:p-8">
@@ -279,40 +239,7 @@
             {/each}
           </div>
 
-          {#if uvMissing}
-            <!-- uv prerequisite: install it first; the CTA flips back to the engine install after. -->
-            <div class="border-border bg-muted/30 rounded-lg border p-3">
-              {#if isInstallingUv}
-                <div class="flex items-start gap-2">
-                  <Loader2 size={16} class="text-muted-foreground mt-0.5 animate-spin" />
-                  <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium">{$_("onboarding.installingUv")}</p>
-                    {#if uvLastLogLine}
-                      <p
-                        class="text-muted-foreground mt-1 truncate font-mono text-[11px]"
-                        title={uvLastLogLine}
-                      >
-                        {uvLastLogLine}
-                      </p>
-                    {/if}
-                  </div>
-                </div>
-              {:else if uvRun && !uvRun.running && uvRun.exitCode !== 0}
-                <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-start gap-2">
-                    <AlertCircle size={16} class="text-destructive mt-0.5" />
-                    <p class="text-destructive text-sm">{$_("onboarding.installFailed")}</p>
-                  </div>
-                  <Button variant="outline" size="sm" onclick={startUvInstall}>
-                    <RotateCw size={12} class="me-1" />
-                    {$_("common.tryAgain")}
-                  </Button>
-                </div>
-              {:else}
-                <p class="text-muted-foreground text-sm">{$_("onboarding.uvRequired")}</p>
-              {/if}
-            </div>
-          {:else if installer}
+          {#if installer}
             <!-- Local engine install status: stream here, or show the green verdict. -->
             <div class="border-border bg-muted/30 rounded-lg border p-3">
               {#if isInstalling}
@@ -322,7 +249,11 @@
                     <p class="text-sm font-medium">
                       {$_("onboarding.installingEngine", { values: { engine: installerName } })}
                     </p>
-                    {#if lastLogLine}
+                    {#if installRun?.output === "console"}
+                      <p class="text-muted-foreground mt-1 text-xs">
+                        {$_("engines.installConsoleHint")}
+                      </p>
+                    {:else if lastLogLine}
                       <p
                         class="text-muted-foreground mt-1 truncate font-mono text-[11px]"
                         title={lastLogLine}
@@ -363,15 +294,14 @@
           {/if}
         </div>
 
+        <StatusLine status={statusLine} class="mb-2" />
+
         <!-- Action Button -->
         <div class="flex flex-col gap-3 pt-2">
           <Button
             size="lg"
             onclick={primaryAction}
-            disabled={isSaving ||
-              isInstalling ||
-              isInstallingUv ||
-              (installer !== null && isInstalled === undefined)}
+            disabled={isSaving || isInstalling || (installer !== null && isInstalled === undefined)}
             class="w-full"
           >
             {#if isSaving}
@@ -379,12 +309,6 @@
             {:else if isInstalling}
               <Loader2 size={14} class="me-2 animate-spin" />
               {$_("onboarding.installing")}
-            {:else if isInstallingUv}
-              <Loader2 size={14} class="me-2 animate-spin" />
-              {$_("onboarding.installing")}
-            {:else if uvMissing}
-              <Download size={14} class="me-2" />
-              {$_("onboarding.installUv")}
             {:else if needsInstall}
               <Download size={14} class="me-2" />
               {$_("onboarding.installEngineCta", { values: { engine: installerName } })}

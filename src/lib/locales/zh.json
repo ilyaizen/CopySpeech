@@ -589,6 +589,7 @@
     "installCudaHint": "当配置文件使用 GPU 加速时启用。重新安装会更改引擎的运行时。",
     "installFailed": "安装失败",
     "saveBeforeTestFailed": "请先保存更改再测试。",
+    "installConsoleHint": "安装程序的输出显示在其控制台窗口中。在该窗口中按任意键即可关闭它。",
     "installDone": "安装完成",
     "retry": "重试",
     "reinstall": "重新安装",
@@ -657,16 +658,6 @@
     "deleteEntryOnly": "这将永久删除该历史条目。此操作无法撤销。",
     "cancel": "取消",
     "confirmDelete": "删除",
-    "toast": {
-      "playing": "正在播放历史记录中的音频",
-      "playingFragments": "正在播放所有片段",
-      "reSynthesizing": "正在重新合成并播放",
-      "deleted": "已从历史记录中删除",
-      "deletedBatch": "已从历史记录中删除该批次",
-      "failedToPlay": "播放失败",
-      "failedToReSpeak": "重新朗读失败",
-      "failedToDelete": "删除失败"
-    },
     "deleteEntryTooltip": "删除条目",
     "confirmDeleteEntry": "删除此历史记录条目？此操作无法撤销。",
     "meta": {
@@ -684,30 +675,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "引擎已保存",
-      "settingsSaved": "设置已保存",
-      "welcome": "欢迎使用 CopySpeech！",
-      "configSaved": "配置已保存！开始使用吧。",
-      "hudTest": "已触发 HUD 测试",
       "historyCleanup": "历史记录清理完成",
-      "installerLaunched": "Kitten TTS 安装程序已在新窗口中启动",
       "settingsCopied": "设置已复制到剪贴板",
       "settingsDownloaded": "设置已下载",
       "settingsImported": "设置导入成功",
-      "settingsReset": "设置已重置——重新开始设置",
       "synthesisAborted": "合成已中止",
       "voicesSaved": "语音已成功保存"
     },
     "error": {
       "loadSettings": "无法加载设置",
-      "saveSettings": "无法保存设置",
       "loadConfig": "无法加载配置",
-      "saveConfig": "无法保存设置",
-      "voiceTest": "语音测试失败",
-      "hudTest": "HUD 测试失败",
-      "cleanup": "清理失败",
-      "installer": "无法运行安装程序",
-      "switchEngine": "无法切换引擎",
       "saveFailed": "保存设置失败：{error}",
       "cleanupFailed": "清理失败：{error}",
       "hotkeyRegistration": "快捷键注册失败：{error}",
@@ -718,11 +695,7 @@
       "effectsLoad": "加载效果失败：{error}",
       "effectSave": "保存效果失败：{error}",
       "previewFailed": "预览失败：{error}",
-      "engineInstallFailed": "{engine} 安装失败。请选择其他引擎或重试安装。",
       "engineInstallStart": "{engine} 无法开始安装：{error}"
-    },
-    "info": {
-      "httpEngineRemoved": "HTTP 引擎已移除，已切换到本地引擎。"
     }
   },
   "onboarding": {

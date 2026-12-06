@@ -2,12 +2,15 @@
   import { onMount, onDestroy } from "svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { invoke, isTauri } from "#lib/services/tauri";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { _ } from "svelte-i18n";
   import { hideSaveBar } from "#lib/stores/save-bar.svelte";
   import { syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
   import ProfileManager from "#lib/components/engine/profile-manager.svelte";
   import type { AppConfig } from "#lib/types";
+
+  const statusLine = new InlineStatus();
 
   let localConfig = $state<AppConfig | null>(null);
   let originalConfig = $state<AppConfig | null>(null);
@@ -38,7 +41,7 @@
     } catch (e) {
       if (destroyed || seq !== loadSeq) return;
       console.error("Failed to load config:", e);
-      toast.error($_("toast.error.loadConfig"));
+      statusLine.show("error", $_("toast.error.loadConfig"));
     } finally {
       if (seq === loadSeq) isLoading = false;
     }
@@ -52,10 +55,10 @@
     try {
       await invoke("set_config", { newConfig: sent });
       originalConfig = sent;
-      toast.success($_("toast.success.voicesSaved"));
+      statusLine.show("success", $_("toast.success.voicesSaved"));
     } catch (e) {
       console.error("Failed to save config:", e);
-      toast.error($_("toast.error.voicesSave", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.voicesSave", { values: { error: String(e) } }));
     }
   }
 
@@ -114,6 +117,7 @@
     </div>
   {:else if localConfig}
     <main class="w-full min-w-0 pb-20">
+      <StatusLine status={statusLine} class="mb-3" />
       <ProfileManager bind:localConfig />
     </main>
   {:else}

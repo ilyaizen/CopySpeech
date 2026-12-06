@@ -2,7 +2,8 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { invoke } from "#lib/services/tauri";
   import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { goto } from "$app/navigation";
   import type { AppConfig } from "#lib/types";
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
@@ -14,6 +15,10 @@
   } from "#lib/components/ui/drawer/index.js";
   import { Upload, Download, RotateCcw, Copy, X } from "@lucide/svelte";
   import { _ } from "svelte-i18n";
+
+  const exportStatus = new InlineStatus();
+  const importStatus = new InlineStatus();
+  const resetStatus = new InlineStatus();
 
   let {
     localConfig,
@@ -50,9 +55,9 @@
   async function copyToClipboard() {
     try {
       await navigator.clipboard.writeText(exportJson);
-      toast.success($_("toast.success.settingsCopied"));
+      exportStatus.show("success", $_("toast.success.settingsCopied"));
     } catch (e) {
-      toast.error($_("toast.error.copyToClipboard"));
+      exportStatus.show("error", $_("toast.error.copyToClipboard"));
     }
   }
 
@@ -65,9 +70,9 @@
     isDownloading = true;
     try {
       await invoke("save_text_file", { path: suggested, contents: exportJson });
-      toast.success($_("toast.success.settingsDownloaded"));
+      exportStatus.show("success", $_("toast.success.settingsDownloaded"));
     } catch (e) {
-      toast.error(String(e));
+      exportStatus.show("error", String(e));
     } finally {
       isDownloading = false;
     }
@@ -128,7 +133,7 @@
 
       onImport(parsed);
       showImportDialog = false;
-      toast.success($_("toast.success.settingsImported"));
+      importStatus.show("success", $_("toast.success.settingsImported"));
     } catch (e) {
       if (e instanceof SyntaxError) {
         importError = "Invalid JSON format";
@@ -144,14 +149,15 @@
     try {
       await onReset();
       showResetDialog = false;
-      toast.success($_("toast.success.settingsReset"));
       await goto("/onboarding");
     } catch (e) {
       console.error("Failed to reset config:", e);
-      toast.error($_("toast.error.resetSettings", { values: { error: String(e) } }));
+      resetStatus.show("error", $_("toast.error.resetSettings", { values: { error: String(e) } }));
     }
   }
 </script>
+
+<StatusLine status={importStatus} class="mb-3" />
 
 <!-- Settings: unified Export / Import / Reset -->
 <SettingRow
@@ -201,6 +207,7 @@
         value={exportJson}></textarea>
     </div>
 
+    <StatusLine status={exportStatus} class="px-4 pt-3" />
     <div class="border-border flex shrink-0 justify-end gap-2 border-t p-4">
       <Button variant="outline" onclick={() => (showExportDialog = false)}
         >{$_("common.close")}</Button
@@ -290,6 +297,7 @@
         This will restore all settings to their default values and open the initial setup wizard.
         This action cannot be undone.
       </p>
+      <StatusLine status={resetStatus} class="mb-4" />
       <div class="flex justify-end gap-2">
         <Button variant="outline" onclick={() => (showResetDialog = false)}
           >{$_("common.cancel")}</Button

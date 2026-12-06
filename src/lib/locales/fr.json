@@ -589,6 +589,7 @@
     "installCudaHint": "Activez cette option si le profil utilise l'accélération GPU. Une réinstallation change le runtime du moteur.",
     "installFailed": "Échec de l'installation",
     "saveBeforeTestFailed": "Enregistrez vos modifications avant le test.",
+    "installConsoleHint": "La sortie de l'installateur s'affiche dans sa fenêtre console. Appuyez sur une touche dans cette fenêtre pour la fermer.",
     "installDone": "Installation terminée",
     "retry": "Réessayer",
     "reinstall": "Réinstaller",
@@ -657,16 +658,6 @@
     "deleteEntryOnly": "L'entrée de l'historique sera définitivement supprimée. Cette action est irréversible.",
     "cancel": "Annuler",
     "confirmDelete": "Supprimer",
-    "toast": {
-      "playing": "Lecture de l'audio de l'historique",
-      "playingFragments": "Lecture de tous les fragments",
-      "reSynthesizing": "Resynthèse et lecture",
-      "deleted": "Supprimé de l'historique",
-      "deletedBatch": "Lot supprimé de l'historique",
-      "failedToPlay": "Échec de la lecture",
-      "failedToReSpeak": "Échec de la nouvelle lecture",
-      "failedToDelete": "Échec de la suppression"
-    },
     "deleteEntryTooltip": "Supprimer l'entrée",
     "confirmDeleteEntry": "Supprimer cette entrée de l'historique ? Cette action est irréversible.",
     "meta": {
@@ -684,30 +675,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "Moteur enregistré",
-      "settingsSaved": "Paramètres enregistrés",
-      "welcome": "Bienvenue dans CopySpeech !",
-      "configSaved": "Configuration enregistrée ! C'est parti.",
-      "hudTest": "Test du HUD déclenché",
       "historyCleanup": "Nettoyage de l'historique terminé",
-      "installerLaunched": "Installateur de Kitten TTS lancé dans une nouvelle fenêtre",
       "settingsCopied": "Paramètres copiés dans le presse-papiers",
       "settingsDownloaded": "Paramètres téléchargés",
       "settingsImported": "Paramètres importés",
-      "settingsReset": "Paramètres réinitialisés — nouvelle configuration",
       "synthesisAborted": "Synthèse interrompue",
       "voicesSaved": "Voix enregistrées avec succès"
     },
     "error": {
       "loadSettings": "Impossible de charger les paramètres",
-      "saveSettings": "Impossible d'enregistrer les paramètres",
       "loadConfig": "Impossible de charger la configuration",
-      "saveConfig": "Impossible d'enregistrer les paramètres",
-      "voiceTest": "Échec du test de voix",
-      "hudTest": "Échec du test du HUD",
-      "cleanup": "Échec du nettoyage",
-      "installer": "Impossible de lancer l'installateur",
-      "switchEngine": "Impossible de changer de moteur",
       "saveFailed": "Échec de l'enregistrement des paramètres : {error}",
       "cleanupFailed": "Échec du nettoyage : {error}",
       "hotkeyRegistration": "Échec de l'enregistrement du raccourci : {error}",
@@ -718,11 +695,7 @@
       "effectsLoad": "Échec du chargement des effets : {error}",
       "effectSave": "Échec de l'enregistrement de l'effet : {error}",
       "previewFailed": "Échec de l'aperçu : {error}",
-      "engineInstallFailed": "Échec de l'installation de {engine}. Choisissez un autre moteur ou réessayez.",
       "engineInstallStart": "L'installation de {engine} n'a pas pu démarrer : {error}"
-    },
-    "info": {
-      "httpEngineRemoved": "Le moteur HTTP a été supprimé. Passage au moteur local."
     }
   },
   "onboarding": {

@@ -117,10 +117,6 @@ vi.mock("@tauri-apps/api/core", () => ({
   })
 }));
 
-vi.mock("svelte-sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() }
-}));
-
 function configWith(
   engine: "kokoro" | "elevenlabs" | "openai",
   voiceId: string,
@@ -194,7 +190,7 @@ describe("profile-manager defaults and effects", () => {
     expect(config.tts.profiles[0].effects).toEqual({ enabled: true, active_effect: "cyberpunk" });
   });
 
-  it("offers only the tiny-voca and Kale presets in the New menu", async () => {
+  it("offers the Edge, Kale and tiny-voca presets in the New menu", async () => {
     const config = testConfig();
     config.tts.active_profile_id = "p1";
     config.tts.profiles = [
@@ -216,16 +212,37 @@ describe("profile-manager defaults and effects", () => {
     const view = render(ProfileManager, { localConfig: config });
     await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
     const names = view.getAllByRole("menuitem").map((item) => item.textContent?.trim());
-    expect(names).toEqual(["tiny-voca - M2", "Kale - Kenzie"]);
+    expect(names).toEqual(["Edge - Ava", "Kale - Magnus", "tiny-voca - M2"]);
 
-    await fireEvent.click(view.getByRole("menuitem", { name: "Kale - Kenzie" }));
+    await fireEvent.click(view.getByRole("menuitem", { name: "Kale - Magnus" }));
     expect(config.tts.profiles).toHaveLength(2);
     expect(config.tts.profiles[1]).toMatchObject({
-      name: "Kale - Kenzie",
+      name: "Kale - Magnus",
       engine: "kale",
-      voice: "Kenzie",
-      voice_label: "Kenzie",
+      voice: "Magnus",
+      voice_label: "Magnus",
+      speed: 1.25,
+      pitch: 0.78,
+      effects: { enabled: true, active_effect: "walkie_talkie" },
       engine_options: { engine: "kale" }
+    });
+  });
+
+  it("adds the Edge - Ava preset with the Edge profile defaults", async () => {
+    const config = testConfig();
+    config.tts.active_profile_id = "p1";
+    config.tts.profiles = [];
+
+    const view = render(ProfileManager, { localConfig: config });
+    await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
+    await fireEvent.click(view.getByRole("menuitem", { name: "Edge - Ava" }));
+    expect(config.tts.profiles).toHaveLength(1);
+    expect(config.tts.profiles[0]).toMatchObject({
+      name: "Edge - Ava",
+      engine: "edge",
+      voice: "en-US-AvaMultilingualNeural",
+      voice_label: "Ava, Multilingual",
+      engine_options: {}
     });
   });
 

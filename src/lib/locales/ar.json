@@ -589,6 +589,7 @@
     "installCudaHint": "فعّل هذا عندما يستخدم ملف التعريف تسريع GPU. تؤدي إعادة التثبيت إلى تغيير بيئة تشغيل المحرك.",
     "installFailed": "فشل التثبيت",
     "saveBeforeTestFailed": "احفظ تغييراتك قبل الاختبار.",
+    "installConsoleHint": "يظهر خرج المثبّت في نافذة وحدة التحكم الخاصة به. اضغط أي مفتاح في تلك النافذة لإغلاقها.",
     "installDone": "اكتمل التثبيت",
     "retry": "إعادة المحاولة",
     "reinstall": "إعادة التثبيت",
@@ -657,16 +658,6 @@
     "deleteEntryOnly": "سيؤدي هذا إلى حذف إدخال السجل نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
     "cancel": "إلغاء",
     "confirmDelete": "حذف",
-    "toast": {
-      "playing": "جارٍ تشغيل صوت من السجل",
-      "playingFragments": "جارٍ تشغيل كل الأجزاء",
-      "reSynthesizing": "جارٍ إعادة التوليف والتشغيل",
-      "deleted": "تم الحذف من السجل",
-      "deletedBatch": "تم حذف الدفعة من السجل",
-      "failedToPlay": "فشل التشغيل",
-      "failedToReSpeak": "فشلت إعادة القراءة",
-      "failedToDelete": "فشل الحذف"
-    },
     "deleteEntryTooltip": "حذف العنصر",
     "confirmDeleteEntry": "هل تريد حذف عنصر السجل هذا؟ لا يمكن التراجع عن هذا الإجراء.",
     "meta": {
@@ -684,30 +675,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "تم حفظ المحرك بنجاح",
-      "settingsSaved": "تم حفظ الإعدادات",
-      "welcome": "مرحبًا بك في CopySpeech!",
-      "configSaved": "تم حفظ التهيئة! لنبدأ.",
-      "hudTest": "تم تشغيل اختبار HUD",
       "historyCleanup": "اكتمل تنظيف السجل",
-      "installerLaunched": "تم تشغيل برنامج تثبيت Kitten TTS في نافذة جديدة",
       "settingsCopied": "تم نسخ الإعدادات إلى الحافظة",
       "settingsDownloaded": "تم تنزيل الإعدادات",
       "settingsImported": "تم استيراد الإعدادات بنجاح",
-      "settingsReset": "تمت إعادة ضبط الإعدادات — بدء إعداد جديد",
       "synthesisAborted": "تم إلغاء التوليف",
       "voicesSaved": "تم حفظ الأصوات بنجاح"
     },
     "error": {
       "loadSettings": "تعذّر تحميل الإعدادات",
-      "saveSettings": "تعذّر حفظ الإعدادات",
       "loadConfig": "تعذّر تحميل التهيئة",
-      "saveConfig": "تعذّر حفظ الإعدادات",
-      "voiceTest": "فشل اختبار الصوت",
-      "hudTest": "فشل اختبار HUD",
-      "cleanup": "فشل التنظيف",
-      "installer": "تعذّر تشغيل برنامج التثبيت",
-      "switchEngine": "تعذّر تبديل المحرك",
       "saveFailed": "فشل حفظ الإعدادات: {error}",
       "cleanupFailed": "فشل التنظيف: {error}",
       "hotkeyRegistration": "فشل تسجيل الاختصار: {error}",
@@ -718,11 +695,7 @@
       "effectsLoad": "فشل تحميل التأثيرات: {error}",
       "effectSave": "فشل حفظ التأثير: {error}",
       "previewFailed": "فشلت المعاينة: {error}",
-      "engineInstallFailed": "فشل تثبيت {engine}. اختر محركًا آخر أو أعد المحاولة.",
       "engineInstallStart": "تعذّر بدء تثبيت {engine}: {error}"
-    },
-    "info": {
-      "httpEngineRemoved": "تمت إزالة محرك HTTP. تم التبديل إلى المحرك المحلي."
     }
   },
   "onboarding": {

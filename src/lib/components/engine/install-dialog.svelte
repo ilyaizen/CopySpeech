@@ -10,13 +10,20 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { _ } from "svelte-i18n";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { Download, X, Loader2, Check, AlertCircle, RotateCw, Trash2 } from "@lucide/svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Drawer, DrawerContent, DrawerTitle } from "#lib/components/ui/drawer/index.js";
-  import { installStore, type VoiceStatus } from "#lib/stores/install-store.svelte";
+  import {
+    installStore,
+    type InstallOutput,
+    type VoiceStatus
+  } from "#lib/stores/install-store.svelte";
   import type { EngineSetupEntry } from "./engine-meta";
   import type { VoiceCatalogEntry, EngineCatalogEntry } from "#lib/types";
+
+  const statusLine = new InlineStatus();
 
   let {
     entry,
@@ -44,10 +51,10 @@
   let isInstalled = $state(false);
   let selected = $state<Set<string>>(new Set());
   let logRef = $state<HTMLPreElement | null>(null);
-  let toasted = $state(false);
+  let settleReported = $state(false);
   let confirmingUninstall = $state(false);
   // Distinguishes the two operations sharing the install-progress channel, so
-  // the completion toast says the right thing.
+  // the completion message says the right thing.
   let lastAction = $state<"install" | "uninstall">("install");
 
   const run = $derived(installStore.run(engineId));
@@ -77,11 +84,11 @@
     selected = new Set();
   }
 
-  // Refresh status + toast once when a run settles.
+  // Refresh status and report the result once when a run settles.
   $effect(() => {
     const f = run ? !run.running : false;
-    if (f && !toasted) {
-      toasted = true;
+    if (f && !settleReported) {
+      settleReported = true;
       void load();
       onchange?.();
       const ok = run?.exitCode === 0;
@@ -89,8 +96,8 @@
         lastAction === "uninstall" ? $_("engines.uninstallDone") : $_("engines.installDone");
       const failedKey =
         lastAction === "uninstall" ? "engines.uninstallFailed" : "engines.installFailed";
-      if (ok) toast.success(`${engineId}: ${done}`);
-      else toast.error($_(failedKey, { values: { engine: engineId } }));
+      if (ok) statusLine.show("success", `${engineId}: ${done}`);
+      else statusLine.show("error", $_(failedKey, { values: { engine: engineId } }));
     }
   });
 
@@ -118,25 +125,26 @@
     const ids = mode === "none" ? [] : mode === "shared" ? voices.map((v) => v.id) : [...selected];
     if (mode === "per-voice" && ids.length === 0) return;
     lastAction = "install";
-    toasted = false;
+    settleReported = false;
     confirmingUninstall = false;
     if (!(await installStore.start(engineId, ids))) return;
     try {
-      await invoke("install_engine", {
+      const output = await invoke<InstallOutput>("install_engine", {
         engine: engineId,
         voice: ids.length > 0 ? ids : null,
         cuda
       });
+      installStore.setOutput(engineId, output);
     } catch (e) {
       console.error("install_engine failed:", e);
       installStore.fail(engineId, `[ERROR] install did not start: ${String(e)}`);
-      toast.error($_("engines.installFailed", { values: { engine: engineId } }));
+      statusLine.show("error", $_("engines.installFailed", { values: { engine: engineId } }));
     }
   }
 
   async function startUninstall() {
     lastAction = "uninstall";
-    toasted = false;
+    settleReported = false;
     confirmingUninstall = false;
     if (!(await installStore.start(engineId, []))) return;
     try {
@@ -144,27 +152,32 @@
     } catch (e) {
       console.error("uninstall_engine failed:", e);
       installStore.fail(engineId, "[ERROR] uninstall did not start: " + String(e));
-      toast.error($_("engines.uninstallFailed", { values: { engine: engineId } }));
+      statusLine.show("error", $_("engines.uninstallFailed", { values: { engine: engineId } }));
     }
   }
 
   async function retry(id: string) {
     lastAction = "install";
-    toasted = false;
+    settleReported = false;
     installStore.markVoice(engineId, id, "pending");
     try {
-      await invoke("install_engine", { engine: engineId, voice: [id], cuda });
+      const output = await invoke<InstallOutput>("install_engine", {
+        engine: engineId,
+        voice: [id],
+        cuda
+      });
+      installStore.setOutput(engineId, output);
     } catch (e) {
       console.error("install_engine retry failed:", e);
-      toast.error($_("engines.installFailed", { values: { engine: engineId } }));
+      statusLine.show("error", $_("engines.installFailed", { values: { engine: engineId } }));
     }
   }
 
   onMount(() => {
-    // Suppress a spurious completion toast if the run was already finished
+    // Suppress a spurious completion message if the run was already finished
     // before this open (the store persists across opens).
     const r = installStore.run(engineId);
-    if (r && !r.running) toasted = true;
+    if (r && !r.running) settleReported = true;
     void load();
   });
 </script>
@@ -270,7 +283,11 @@
           </div>
         {/if}
 
-        {#if run && run.lines.length > 0}
+        {#if run && run.output === "console"}
+          <p class="bg-muted/50 border-border text-muted-foreground rounded-md border p-2 text-xs">
+            {$_("engines.installConsoleHint")}
+          </p>
+        {:else if run && run.lines.length > 0}
           <pre
             bind:this={logRef}
             class="bg-muted/50 border-border h-40 overflow-auto rounded-md border p-2 font-mono text-[11px] leading-tight whitespace-pre-wrap">{run.lines.join(
@@ -279,6 +296,7 @@
         {/if}
       </div>
 
+      <StatusLine status={statusLine} class="px-4" />
       <div class="border-border flex items-center justify-between gap-2 border-t p-4">
         <span class="text-muted-foreground text-xs">
           {#if busy}

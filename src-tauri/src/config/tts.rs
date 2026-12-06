@@ -42,10 +42,9 @@ impl Default for TtsEngine {
     fn default() -> Self {
         // Fresh-install default: kale on Windows (fastest warm TTFA of the
         // local engines and CPU only). macOS and Linux stay on tiny-voca until
-        // install-kale.sh passes a clean-install check on both — see
-        // references/clean-install-e2e.md. Existing configs are never migrated
-        // to a new active engine — the bundled profile seeding only ADDS the
-        // profile for the default engine.
+        // install-engine.sh passes a clean-install check on both. Existing
+        // configs keep their active engine: only a fresh config seeds the
+        // default engine's profile.
         if cfg!(target_os = "windows") {
             TtsEngine::Kale
         } else {
@@ -1098,8 +1097,7 @@ pub struct VoiceProfile {
 
 // Required by the container-level `#[serde(default)]`: a profile JSON that
 // misses fields deserializes the missing ones from this. Defaults to the
-// bundled Kokoro profile (the fresh-install default engine); the Edge seed
-// is `default_edge_profile`.
+// bundled Kokoro profile shape.
 impl Default for VoiceProfile {
     fn default() -> Self {
         let engine = TtsEngine::Kokoro;
@@ -1223,51 +1221,7 @@ fn default_daemon_idle_timeout_secs() -> u64 {
     crate::tts::local_daemon::DEFAULT_IDLE_TIMEOUT_SECS
 }
 
-fn default_elevenlabs_profile() -> VoiceProfile {
-    VoiceProfile {
-        id: "profile-d90537b5".into(),
-        name: "ElevenLabs".into(),
-        description: None,
-        engine: TtsEngine::ElevenLabs,
-        voice: "JBFqnCBsd6RMkjVDRZzb".into(),
-        voice_label: Some("George".into()),
-        speed: 1.1,
-        pitch: 0.9,
-        effects: ProfileEffects::default(),
-        post_process: ProfilePostProcess::default(),
-        text_processing: ProfileTextProcessing::default(),
-        engine_options: ProfileEngineOptions::ElevenLabs(ElevenLabsEngineOptions {
-            model_id: Some("eleven_v4_turbo".into()),
-            output_format: Some("mp3_44100_128".into()),
-            similarity_boost: Some(0.75),
-            stability: Some(0.5),
-            ..Default::default()
-        }),
-    }
-}
-
-fn default_cartesia_profile() -> VoiceProfile {
-    VoiceProfile {
-        id: "profile-8ae75da6".into(),
-        name: "Cartesia".into(),
-        description: None,
-        engine: TtsEngine::Cartesia,
-        voice: "c5d00dfb-501f-43f3-8e79-c810d24f5acd".into(),
-        voice_label: Some("Harper - Conversationalist".into()),
-        speed: 0.9,
-        pitch: 1.3,
-        effects: ProfileEffects::default(),
-        post_process: ProfilePostProcess::default(),
-        text_processing: ProfileTextProcessing::default(),
-        engine_options: ProfileEngineOptions::Cartesia(CartesiaEngineOptions {
-            model_id: Some("sonic-3.6".into()),
-            output_format: Some("wav".into()),
-            encoding: Some("pcm_f32le".into()),
-            sample_rate: Some(44100),
-        }),
-    }
-}
-
+#[cfg(test)]
 pub(crate) fn default_google_profile() -> VoiceProfile {
     VoiceProfile {
         id: "profile-296ae5c8".into(),
@@ -1285,61 +1239,6 @@ pub(crate) fn default_google_profile() -> VoiceProfile {
             model: Some(GEMINI_TTS_MODEL.into()),
             output_format: Some("wav".into()),
         }),
-    }
-}
-
-fn default_fish_profile() -> VoiceProfile {
-    VoiceProfile {
-        id: "profile-4b7e9c21".into(),
-        name: "Fish Audio".into(),
-        description: None,
-        engine: TtsEngine::Fish,
-        // Empty = Fish Audio's built-in default voice.
-        voice: String::new(),
-        voice_label: None,
-        speed: 1.0,
-        pitch: 1.0,
-        effects: ProfileEffects::default(),
-        post_process: ProfilePostProcess::default(),
-        text_processing: ProfileTextProcessing::default(),
-        engine_options: ProfileEngineOptions::Fish(FishEngineOptions {
-            model: Some("s2.1-pro-free".into()),
-            format: Some("wav".into()),
-        }),
-    }
-}
-
-fn default_xai_profile() -> VoiceProfile {
-    VoiceProfile {
-        id: "profile-a7c31f08".into(),
-        name: "xAI".into(),
-        description: None,
-        engine: TtsEngine::Xai,
-        voice: "eve".into(),
-        voice_label: Some("Eve".into()),
-        speed: 1.0,
-        pitch: 1.0,
-        effects: ProfileEffects::default(),
-        post_process: ProfilePostProcess::default(),
-        text_processing: ProfileTextProcessing::default(),
-        engine_options: ProfileEngineOptions::Xai(XaiEngineOptions::default()),
-    }
-}
-
-fn default_mistral_profile() -> VoiceProfile {
-    VoiceProfile {
-        id: "profile-c2d94b6a".into(),
-        name: "Mistral".into(),
-        description: None,
-        engine: TtsEngine::Mistral,
-        voice: "voice_478".into(),
-        voice_label: Some("Sheila".into()),
-        speed: 1.0,
-        pitch: 1.0,
-        effects: ProfileEffects::default(),
-        post_process: ProfilePostProcess::default(),
-        text_processing: ProfileTextProcessing::default(),
-        engine_options: ProfileEngineOptions::Mistral(MistralEngineOptions::default()),
     }
 }
 
@@ -1476,9 +1375,12 @@ pub(crate) fn default_tiny_voca_profile() -> VoiceProfile {
         engine,
         voice,
         voice_label,
-        speed: 1.0,
-        pitch: 1.0,
-        effects: ProfileEffects::default(),
+        speed: 1.25,
+        pitch: 0.78,
+        effects: ProfileEffects {
+            enabled: true,
+            active_effect: crate::config::EffectId::WalkieTalkie,
+        },
         post_process: ProfilePostProcess::default(),
         text_processing: ProfileTextProcessing::default(),
         engine_options: ProfileEngineOptions::default_for(&TtsEngine::TinyVoca),
@@ -1488,9 +1390,9 @@ pub(crate) fn default_tiny_voca_profile() -> VoiceProfile {
 /// Stable id for the bundled kale profile (Windows fresh installs).
 pub(crate) const KALE_DEFAULT_PROFILE_ID: &str = "profile-kale-default";
 
-/// The voice Windows fresh installs start on. The installer's first default
-/// (Kenzie) and the catalog's first kale voice.
-pub(crate) const KALE_DEFAULT_VOICE: &str = "Kenzie";
+/// The voice Windows fresh installs start on. Onboarding lists it first in
+/// its install list, so the installer picks it as the default.
+pub(crate) const KALE_DEFAULT_VOICE: &str = "Magnus";
 
 pub(crate) fn default_kale_profile() -> VoiceProfile {
     let engine = TtsEngine::Kale;
@@ -1498,14 +1400,17 @@ pub(crate) fn default_kale_profile() -> VoiceProfile {
     let voice_label = catalog_voice_label(&engine, &voice);
     VoiceProfile {
         id: KALE_DEFAULT_PROFILE_ID.into(),
-        name: "kale".into(),
+        name: "Kale".into(),
         description: None,
         engine,
         voice,
         voice_label,
-        speed: 1.0,
-        pitch: 1.0,
-        effects: ProfileEffects::default(),
+        speed: 1.25,
+        pitch: 0.78,
+        effects: ProfileEffects {
+            enabled: true,
+            active_effect: crate::config::EffectId::WalkieTalkie,
+        },
         post_process: ProfilePostProcess::default(),
         text_processing: ProfileTextProcessing::default(),
         engine_options: ProfileEngineOptions::default_for(&TtsEngine::Kale),
@@ -1642,36 +1547,22 @@ pub(crate) fn migrate_post_process_to_profiles_v8(cfg: &mut crate::config::AppCo
 
 impl Default for TtsConfig {
     fn default() -> Self {
-        let cartesia_profile = default_cartesia_profile();
         // Fresh installs start on `TtsEngine::default()`, which is kale on
-        // Windows and tiny-voca elsewhere. The matching bundled profile is
-        // seeded here (onboarding finds an engine's profile by engine).
-        // Edge-TTS stays the zero-download fallback. Existing configs on disk
-        // are unaffected — defaults only apply when no config file exists.
+        // Windows and tiny-voca elsewhere. Kale, tiny-voca and Edge-TTS are
+        // seeded: the platform default always has its profile, and onboarding
+        // can complete with Edge (it finds a profile by engine). Existing
+        // configs on disk are unaffected; defaults only apply when no config
+        // file exists.
         let active_backend = TtsEngine::default();
         let active_profile_id = match active_backend {
             TtsEngine::Kale => KALE_DEFAULT_PROFILE_ID,
-            TtsEngine::TinyVoca => TINY_VOCA_DEFAULT_PROFILE_ID,
-            _ => KOKORO_DEFAULT_PROFILE_ID,
+            _ => TINY_VOCA_DEFAULT_PROFILE_ID,
         };
-        let mut profiles = vec![
-            default_kitten_profile(),
-            default_qwen_profile(),
-            default_kokoro_profile(),
-            default_elevenlabs_profile(),
-            default_fish_profile(),
-            default_xai_profile(),
-            default_mistral_profile(),
-            cartesia_profile,
-            default_google_profile(),
+        let profiles = vec![
+            default_kale_profile(),
+            default_tiny_voca_profile(),
             default_edge_profile(),
         ];
-        if active_backend == TtsEngine::Kale {
-            profiles.push(default_kale_profile());
-        }
-        if active_backend == TtsEngine::TinyVoca {
-            profiles.push(default_tiny_voca_profile());
-        }
         Self {
             schema_version: 8,
             active_backend,
@@ -1794,9 +1685,10 @@ pub fn migrate_tts_config(mut tts: TtsConfig) -> TtsConfig {
             }
         }
     }
-    // install-pocket.ps1 shipped Pocket as a `Local` preset before it had its
-    // own engine variant. Promote those profiles so they get the daemon and the
-    // GPU toggle; identified by the `pocket-tts` command the preset baked in.
+    // An older per-engine Pocket installer shipped Pocket as a `Local` preset
+    // before it had its own engine variant. Promote those profiles so they get
+    // the daemon and the GPU toggle; identified by the `pocket-tts` command the
+    // preset baked in.
     for profile in &mut tts.profiles {
         let is_pocket_preset = profile.engine == TtsEngine::Local
             && profile

@@ -16,7 +16,8 @@
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { invoke } from "#lib/services/tauri";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import type Lenis from "lenis";
   import { getContext, onMount, onDestroy, tick } from "svelte";
   import { _ } from "svelte-i18n";
@@ -25,6 +26,8 @@
 
   import type { AppConfig, RetriggerMode } from "#lib/types";
   import { isHistoryEffective, isPostProcessEffective } from "#lib/experimental-gates";
+
+  const statusLine = new InlineStatus();
 
   let localConfig = $state<AppConfig | null>(null);
   let originalConfig = $state<AppConfig | null>(null);
@@ -179,7 +182,6 @@
     } catch (e) {
       console.error("Failed to load config:", e);
       errors.load = e instanceof Error ? e.message : String(e);
-      toast.error($_("toast.error.loadSettings"));
     } finally {
       isLoading = false;
     }
@@ -194,7 +196,7 @@
       window.location.reload();
     } catch (e) {
       console.error("Failed to save config:", e);
-      toast.error($_("toast.error.saveFailed", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.saveFailed", { values: { error: String(e) } }));
     }
   }
 
@@ -228,9 +230,9 @@
   async function handleRunCleanup() {
     try {
       await invoke("run_history_cleanup");
-      toast.success($_("toast.success.historyCleanup"));
+      statusLine.show("success", $_("toast.success.historyCleanup"));
     } catch (e) {
-      toast.error($_("toast.error.cleanupFailed", { values: { error: String(e) } }));
+      statusLine.show("error", $_("toast.error.cleanupFailed", { values: { error: String(e) } }));
     }
   }
 
@@ -240,7 +242,10 @@
     // saveConfig reloads the page, so this also reports a failed re-register.
     const hotkeyError = await invoke<string | null>("get_hotkey_error").catch(() => null);
     if (hotkeyError)
-      toast.error($_("toast.error.hotkeyRegistration", { values: { error: hotkeyError } }));
+      statusLine.show(
+        "error",
+        $_("toast.error.hotkeyRegistration", { values: { error: hotkeyError } })
+      );
   });
 
   onDestroy(() => {
@@ -285,6 +290,7 @@
 
       <!-- Main content: one card per section, settings grouped inside -->
       <main class="min-w-0 flex-1 space-y-4 pb-20">
+        <StatusLine status={statusLine} />
         <section
           id="general"
           aria-label={$_("settings.tabs.general")}

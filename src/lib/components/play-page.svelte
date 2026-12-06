@@ -11,7 +11,8 @@
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { playbackStore } from "#lib/stores/playback-store.svelte";
   import { historyStore } from "#lib/stores/history-store.svelte";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { isTauri } from "#lib/services/tauri.js";
@@ -20,6 +21,8 @@
   import { activeCaptionWord, buildCaptions } from "#lib/models/captions";
   import { captionGlide } from "#lib/utils/caption-glide";
   import { _ } from "svelte-i18n";
+
+  const statusLine = new InlineStatus();
 
   const mockConfig: AppConfig = {
     trigger: {
@@ -140,10 +143,10 @@
       debug_mode: false,
       close_behavior: "minimize-to-tray",
       appearance: "system",
-      animations_enabled: true,
+      animations_enabled: false,
       locale: "",
-      experimental_enabled: false,
-      effects_enabled: false
+      experimental_enabled: true,
+      effects_enabled: true
     },
     output: {
       enabled: false,
@@ -450,7 +453,7 @@
     try {
       await invoke("abort_synthesis");
       if (abortRequested) {
-        toast.success($_("toast.success.synthesisAborted"));
+        statusLine.show("success", $_("toast.success.synthesisAborted"));
       }
     } catch (error) {
       console.error("Failed to abort synthesis:", error);
@@ -594,7 +597,7 @@
         if (snapshot) await runConfigSave(snapshot);
       }
       if (regenerate) await handleGenerate(true);
-      else toast.success($_("play.restored"));
+      else statusLine.show("success", $_("play.restored"));
     } catch (e) {
       error = `Text restored. ${e}`;
     }
@@ -736,6 +739,8 @@
       </aside>
     {/if}
   </div>
+
+  <StatusLine status={statusLine} class="px-1" />
 
   {#if error}
     {@const view = classifyError(error)}

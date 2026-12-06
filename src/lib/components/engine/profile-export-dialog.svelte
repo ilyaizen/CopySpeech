@@ -9,10 +9,13 @@
     DrawerTitle
   } from "#lib/components/ui/drawer/index.js";
   import { Copy, Download, Upload, X } from "@lucide/svelte";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { invoke } from "#lib/services/tauri";
   import type { VoiceProfile } from "#lib/types";
   import { isValidProfile, normalizeImportedProfile } from "./profile-validation";
+
+  const statusLine = new InlineStatus();
 
   type DialogMode = "export" | "import" | "delete";
 
@@ -47,9 +50,9 @@
   async function copyToClipboard() {
     try {
       await navigator.clipboard.writeText(exportJson);
-      toast.success($_("profiles.toast.copied"));
+      statusLine.show("success", $_("profiles.toast.copied"));
     } catch {
-      toast.error($_("profiles.toast.copyFailed"));
+      statusLine.show("error", $_("profiles.toast.copyFailed"));
     }
   }
 
@@ -63,9 +66,9 @@
     isDownloading = true;
     try {
       await invoke("save_text_file", { path: suggested, contents: exportJson });
-      toast.success($_("profiles.toast.downloaded"));
+      statusLine.show("success", $_("profiles.toast.downloaded"));
     } catch (e) {
-      toast.error(String(e));
+      statusLine.show("error", String(e));
     } finally {
       isDownloading = false;
     }
@@ -154,6 +157,7 @@
           class="bg-muted/50 border-border focus:ring-ring h-full w-full resize-none rounded-md border p-3 font-mono text-xs focus:ring-2 focus:outline-none"
           value={exportJson}></textarea>
       </div>
+      <StatusLine status={statusLine} class="px-4 pt-3" />
       <div class="border-border flex shrink-0 justify-end gap-2 border-t p-4">
         <Button variant="outline" onclick={onClose}>{$_("common.close")}</Button>
         <Button variant="outline" onclick={copyToClipboard}>

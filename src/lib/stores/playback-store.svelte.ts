@@ -11,7 +11,7 @@
 
 import { isTauri } from "#lib/services/tauri.js";
 import { invoke } from "@tauri-apps/api/core";
-import { toast } from "svelte-sonner";
+import { InlineStatus } from "#lib/inline-status.svelte";
 import type { AppConfig, EffectId } from "#lib/types";
 import { effectiveEffect } from "#lib/effects-gate";
 import { isHudEffective } from "#lib/experimental-gates.js";
@@ -402,6 +402,9 @@ class PlaybackStore {
   isSynthesizing = $state(false);
   isLoadingAudio = $state(false);
   error = $state<string | null>(null);
+
+  /** Footer line for reading failures and notices. Shown on every page. */
+  readonly footerStatus = new InlineStatus();
   hasCachedAudio = $state(false);
   // Retained after stop/completion so the owning history row can offer Replay.
   historyReadingId = $state<string | null>(null);
@@ -1784,7 +1787,7 @@ class PlaybackStore {
           this._owner.hasHeld(readingId)
         ) {
           this._owner.drop(readingId);
-          toast.error(message, { duration: 15000 });
+          this.footerStatus.show("error", message);
           return;
         }
         this._readingFailure = message;
@@ -1793,7 +1796,7 @@ class PlaybackStore {
         // a further fragment so playback-finished fires and /speak --wait
         // returns instead of hanging to its cap.
         this._fragmentQueue.markTerminal();
-        toast.error(message, { duration: 15000 });
+        this.footerStatus.show("error", message);
       });
 
       // Global truncation notice: the Play page keeps its inline banner, but a
@@ -1803,9 +1806,9 @@ class PlaybackStore {
         truncated_length: number;
         max_length: number;
       }>("text-truncated", (event) => {
-        toast.warning(
-          `Copied text was shortened from ${event.payload.original_length} to ${event.payload.truncated_length} characters by the reading limit (${event.payload.max_length}).`,
-          { duration: 15000 }
+        this.footerStatus.show(
+          "notice",
+          `Copied text was shortened from ${event.payload.original_length} to ${event.payload.truncated_length} characters by the reading limit (${event.payload.max_length}).`
         );
       });
 

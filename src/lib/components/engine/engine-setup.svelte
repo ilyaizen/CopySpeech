@@ -2,7 +2,8 @@
   // Save credentials before cloud tests, which read persisted configuration.
 
   import { onDestroy, untrack } from "svelte";
-  import { toast } from "svelte-sonner";
+  import { InlineStatus } from "#lib/inline-status.svelte";
+  import StatusLine from "#lib/components/status-line.svelte";
   import { _ } from "svelte-i18n";
   import { invoke } from "@tauri-apps/api/core";
   import EnginePanel from "./engine-panel.svelte";
@@ -18,6 +19,8 @@
     type TestState
   } from "./engine-meta";
   import type { AppConfig } from "#lib/types";
+
+  const statusLine = new InlineStatus();
 
   let {
     localConfig = $bindable(),
@@ -127,7 +130,7 @@
         } catch {
           if (isCurrent()) {
             clearTest(entry.id);
-            toast.error($_("engines.saveBeforeTestFailed"));
+            statusLine.show("error", $_("engines.saveBeforeTestFailed"));
           }
           return;
         }
@@ -209,6 +212,7 @@
         />
       {/each}
     </ul>
+    <StatusLine status={statusLine} class="mt-2" />
   </div>
 
   {#if installDialogEntry}

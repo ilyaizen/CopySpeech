@@ -28,7 +28,7 @@ sentence with nothing to pronounce is skipped. If no sentence can be read, the
 request fails with an error saying so; the wrapper never returns silent audio.
 
 Weights live in <engine_dir>/weights and the G2P data in <engine_dir>/frontend
-(both fetched by install-kale.ps1 / install-kale.sh from
+(both fetched by install-engine.ps1 / install-engine.sh from
 KaleComputer/kale-tts-1-nano, Apache-2.0). The voices were designed from
 one-line text descriptions; none is a real person. Their training audio is
 Maya-1 model output and must never be presented as a recording of a human
@@ -45,7 +45,7 @@ import wave
 from pathlib import Path
 
 SAMPLE_RATE = 24000
-DEFAULT_VOICE = "Kenzie"
+DEFAULT_VOICE = "Magnus"
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[1] / "weights"
 
 # Sentence end: terminal punctuation plus any closing quotes and the trailing
@@ -186,10 +186,10 @@ def load_engine(weights_dir: Path):
     """
     model_path = weights_dir / "kale-tts-1-nano.onnx"
     if not model_path.is_file():
-        raise RuntimeError(f"model not found: {model_path}; re-run install-kale.ps1")
+        raise RuntimeError(f"model not found: {model_path}; re-run install-engine.ps1 -Engine kale")
     frontend_dir = Path(__file__).resolve().parents[1] / "frontend"
     if not (frontend_dir / "words" / "g2p.bin").is_file():
-        raise RuntimeError(f"front-end data not found: {frontend_dir}; re-run install-kale.ps1")
+        raise RuntimeError(f"front-end data not found: {frontend_dir}; re-run install-engine.ps1 -Engine kale")
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     with contextlib.redirect_stdout(sys.stderr):

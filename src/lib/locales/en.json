@@ -594,6 +594,7 @@
       "failedNotFound": "The uv installer finished, but CopySpeech cannot find uv. Check the install log."
     },
     "saveBeforeTestFailed": "Save your changes before testing.",
+    "installConsoleHint": "Installer output is in its console window. Press a key there to close the window.",
     "installDone": "Install complete",
     "retry": "Retry",
     "reinstall": "Reinstall",
@@ -669,16 +670,6 @@
     "deleteEntryOnly": "This will permanently delete the history entry. This action cannot be undone.",
     "cancel": "Cancel",
     "confirmDelete": "Delete",
-    "toast": {
-      "playing": "Playing audio from history",
-      "playingFragments": "Playing all fragments",
-      "reSynthesizing": "Re-synthesizing and playing",
-      "deleted": "Deleted from history",
-      "deletedBatch": "Deleted batch from history",
-      "failedToPlay": "Failed to play",
-      "failedToReSpeak": "Failed to re-speak",
-      "failedToDelete": "Failed to delete"
-    },
     "deleteEntryTooltip": "Delete entry",
     "confirmDeleteEntry": "Delete this history entry? This action cannot be undone.",
     "meta": {
@@ -696,30 +687,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "Engine saved successfully",
-      "settingsSaved": "Settings saved",
-      "welcome": "Welcome to CopySpeech!",
-      "configSaved": "Configuration saved! Let's get started.",
-      "hudTest": "HUD test triggered",
       "historyCleanup": "History cleanup completed",
-      "installerLaunched": "Kitten TTS installer launched in a new window",
       "settingsCopied": "Settings copied to clipboard",
       "settingsDownloaded": "Settings downloaded",
       "settingsImported": "Settings imported successfully",
-      "settingsReset": "Settings reset — starting fresh setup",
       "synthesisAborted": "Synthesis aborted",
       "voicesSaved": "Voices saved successfully"
     },
     "error": {
       "loadSettings": "Failed to load settings",
-      "saveSettings": "Failed to save settings",
       "loadConfig": "Failed to load configuration",
-      "saveConfig": "Failed to save settings",
-      "voiceTest": "Voice test failed",
-      "hudTest": "HUD test failed",
-      "cleanup": "Cleanup failed",
-      "installer": "Failed to run installer",
-      "switchEngine": "Failed to switch engine",
       "saveFailed": "Failed to save settings: {error}",
       "cleanupFailed": "Cleanup failed: {error}",
       "hotkeyRegistration": "Hotkey registration failed: {error}",
@@ -730,11 +707,7 @@
       "effectsLoad": "Failed to load effects: {error}",
       "effectSave": "Failed to save effect: {error}",
       "previewFailed": "Preview failed: {error}",
-      "engineInstallFailed": "{engine} install failed. Pick another engine or retry the install.",
       "engineInstallStart": "{engine} install failed to start: {error}"
-    },
-    "info": {
-      "httpEngineRemoved": "HTTP engine has been removed. Switched to Local engine."
     }
   },
   "onboarding": {

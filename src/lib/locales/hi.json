@@ -589,6 +589,7 @@
     "installCudaHint": "प्रोफ़ाइल GPU त्वरण का उपयोग करे तो इसे चालू करें। दोबारा इंस्टॉल करने से इंजन का रनटाइम बदल जाता है।",
     "installFailed": "इंस्टॉल विफल",
     "saveBeforeTestFailed": "परखने से पहले अपने बदलाव सहेजें।",
+    "installConsoleHint": "इंस्टॉलर का आउटपुट उसकी कंसोल विंडो में है। विंडो बंद करने के लिए उसमें कोई कुंजी दबाएँ।",
     "installDone": "इंस्टॉल पूरा",
     "retry": "फिर कोशिश करें",
     "reinstall": "दोबारा इंस्टॉल करें",
@@ -657,16 +658,6 @@
     "deleteEntryOnly": "इससे इतिहास प्रविष्टि स्थायी रूप से हट जाएगी। यह कार्रवाई पूर्ववत नहीं की जा सकती।",
     "cancel": "रद्द करें",
     "confirmDelete": "हटाएँ",
-    "toast": {
-      "playing": "इतिहास से ऑडियो चल रहा है",
-      "playingFragments": "सभी खंड चल रहे हैं",
-      "reSynthesizing": "फिर से सिंथेसाइज़ करके चलाया जा रहा है",
-      "deleted": "इतिहास से हटाया गया",
-      "deletedBatch": "बैच इतिहास से हटाया गया",
-      "failedToPlay": "चलाने में विफल",
-      "failedToReSpeak": "फिर से बोलने में विफल",
-      "failedToDelete": "हटाने में विफल"
-    },
     "deleteEntryTooltip": "प्रविष्टि हटाएं",
     "confirmDeleteEntry": "इस इतिहास प्रविष्टि को हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।",
     "meta": {
@@ -684,30 +675,16 @@
   },
   "toast": {
     "success": {
-      "engineSaved": "इंजन सफलतापूर्वक सहेजा गया",
-      "settingsSaved": "सेटिंग्स सहेजी गईं",
-      "welcome": "CopySpeech में आपका स्वागत है!",
-      "configSaved": "कॉन्फ़िगरेशन सहेजा गया! चलिए शुरू करें।",
-      "hudTest": "HUD परीक्षण ट्रिगर हुआ",
       "historyCleanup": "इतिहास की सफ़ाई पूरी हुई",
-      "installerLaunched": "Kitten TTS इंस्टॉलर नई विंडो में शुरू हुआ",
       "settingsCopied": "सेटिंग्स क्लिपबोर्ड पर कॉपी हुईं",
       "settingsDownloaded": "सेटिंग्स डाउनलोड हुईं",
       "settingsImported": "सेटिंग्स सफलतापूर्वक आयात हुईं",
-      "settingsReset": "सेटिंग्स रीसेट हुईं — नया सेटअप शुरू",
       "synthesisAborted": "सिंथेसिस निरस्त किया गया",
       "voicesSaved": "आवाज़ें सफलतापूर्वक सहेजी गईं"
     },
     "error": {
       "loadSettings": "सेटिंग्स लोड नहीं हो सकीं",
-      "saveSettings": "सेटिंग्स सहेजी नहीं जा सकीं",
       "loadConfig": "कॉन्फ़िगरेशन लोड नहीं हो सका",
-      "saveConfig": "सेटिंग्स सहेजी नहीं जा सकीं",
-      "voiceTest": "आवाज़ परीक्षण विफल",
-      "hudTest": "HUD परीक्षण विफल",
-      "cleanup": "सफ़ाई विफल",
-      "installer": "इंस्टॉलर नहीं चल सका",
-      "switchEngine": "इंजन बदला नहीं जा सका",
       "saveFailed": "सेटिंग्स सहेजना विफल रहा: {error}",
       "cleanupFailed": "सफ़ाई विफल रही: {error}",
       "hotkeyRegistration": "हॉटकी पंजीकरण विफल रहा: {error}",
@@ -718,11 +695,7 @@
       "effectsLoad": "प्रभाव लोड करना विफल रहा: {error}",
       "effectSave": "प्रभाव सहेजना विफल रहा: {error}",
       "previewFailed": "पूर्वावलोकन विफल रहा: {error}",
-      "engineInstallFailed": "{engine} इंस्टॉल विफल रहा। कोई दूसरा इंजन चुनें या फिर से कोशिश करें।",
       "engineInstallStart": "{engine} इंस्टॉल शुरू नहीं हो सका: {error}"
-    },
-    "info": {
-      "httpEngineRemoved": "HTTP इंजन हटा दिया गया है। लोकल इंजन पर स्विच किया गया।"
     }
   },
   "onboarding": {
