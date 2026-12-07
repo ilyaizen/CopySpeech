@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Engine installers consolidated** – The per-engine install scripts are replaced by `scripts/install-engine.ps1`, `scripts/install-engine.sh`, `scripts/install-extra-engines.ps1`, and `scripts/install-extra-engines.sh`.
 - **Toast library removed** – svelte-sonner is no longer a dependency. Its messages moved to the inline status line.
 
+### Fixed
+
+- **Windows installer fails when a Scoop uv shim is broken** – The installer now runs `uv --version` before it uses a uv. It skips a uv that does not start, logs the reason, and uses the next one that works. If none works, it installs uv. Before, a broken shim printed `Found uv:` with no version, and the install stopped at `uv init` with exit code 1.
+
 ## [0.3.3] - 2026-12-05
 
 ### Added

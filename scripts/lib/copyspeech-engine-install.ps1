@@ -81,13 +81,68 @@ function Add-UvToPath {
     }
 }
 
-# Find uv on PATH or in known install folders; returns $true if available.
-function Test-UvAvailable {
-    if (Get-Command uv -ErrorAction SilentlyContinue) {
-        return $true
+# Run `<exe> --version`. Returns @{ Ok; Text }: the version line when uv runs,
+# else the reason it does not. Never throws.
+# A file named uv is not proof that uv runs. A Scoop shim can stay on PATH after
+# its target stops starting. It then prints "Shim: Could not create process..."
+# to stderr, writes nothing to stdout, and exits 1.
+function Test-UvRuns {
+    param([Parameter(Mandatory)][string]$Exe)
+    # Windows PowerShell 5.1 turns native stderr into a terminating error under "Stop".
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $lines = @(& $Exe --version 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+        $code = $LASTEXITCODE
+    } catch {
+        return [pscustomobject]@{ Ok = $false; Text = $_.Exception.Message }
+    } finally {
+        $ErrorActionPreference = $prevEAP
     }
-    Add-UvToPath
-    return [bool](Get-Command uv -ErrorAction SilentlyContinue)
+    if ($code -eq 0 -and $lines.Count -gt 0) {
+        return [pscustomobject]@{ Ok = $true; Text = $lines[0] }
+    }
+    $reason = if ($lines.Count -gt 0) { $lines -join " " } else { "no output" }
+    return [pscustomobject]@{ Ok = $false; Text = "exit code $code, $reason" }
+}
+
+# Every uv a shell can start: the uv files on PATH in PATH order, then the known folders.
+function Get-UvExeCandidates {
+    $paths = @(Get-Command uv -All -CommandType Application -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.Source })
+    foreach ($dir in (Get-UvCandidateDirs)) {
+        $exe = Join-Path $dir "uv.exe"
+        if (Test-Path $exe) { $paths += $exe }
+    }
+    $seen = @{}
+    foreach ($p in $paths) {
+        if (-not $seen.ContainsKey($p.ToLowerInvariant())) {
+            $seen[$p.ToLowerInvariant()] = $true
+            $p
+        }
+    }
+}
+
+# Put one folder first on this process's PATH, so a bare `uv` resolves there.
+function Set-FirstOnPath {
+    param([Parameter(Mandatory)][string]$Dir)
+    $norm = $Dir.TrimEnd('\')
+    $rest = @($env:PATH -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $norm) })
+    $env:PATH = (@($Dir) + $rest) -join ';'
+}
+
+# Find the first uv that runs and make a bare `uv` resolve to it.
+# Returns @{ Exe; Version }, or $null when no uv runs. Skipped uv files are logged.
+function Find-WorkingUv {
+    foreach ($exe in @(Get-UvExeCandidates)) {
+        $result = Test-UvRuns -Exe $exe
+        if ($result.Ok) {
+            Set-FirstOnPath -Dir (Split-Path -Parent $exe)
+            return [pscustomobject]@{ Exe = $exe; Version = $result.Text }
+        }
+        Write-InstallLine "  Skipping $exe (it does not run): $($result.Text)" Yellow
+    }
+    return $null
 }
 
 # Ensure uv is installed, auto-installing it on fresh Windows 11 when missing.
@@ -95,15 +150,17 @@ function Test-UvAvailable {
 function Ensure-Uv {
     param([switch]$ForceReinstall)
 
-    if (-not $ForceReinstall -and (Test-UvAvailable)) {
-        $version = & uv --version
-        Write-InstallLine "  Found uv: $version" Green
-        return
+    if (-not $ForceReinstall) {
+        $uv = Find-WorkingUv
+        if ($uv) {
+            Write-InstallLine "  Found uv: $($uv.Version) at $($uv.Exe)" Green
+            return
+        }
     }
 
     Write-InstallLine "" Gray
     Write-InstallLine "  [STEP] uv" Yellow
-    Write-InstallLine "  uv was not found. Installing uv automatically..." Gray
+    Write-InstallLine "  No working uv found. Installing uv automatically..." Gray
 
     # Force TLS 1.2+ for Invoke-WebRequest in Windows PowerShell 5.1.
     try {
@@ -125,10 +182,9 @@ function Ensure-Uv {
         Remove-Item -Force -ErrorAction SilentlyContinue $astralScript
     }
 
-    Add-UvToPath
-    if (Get-Command uv -ErrorAction SilentlyContinue) {
-        $version = & uv --version
-        Write-InstallLine "  uv installed: $version" Green
+    $uv = Find-WorkingUv
+    if ($uv) {
+        Write-InstallLine "  uv installed: $($uv.Version) at $($uv.Exe)" Green
         Write-InstallLine "  [DONE] uv" Green
         return
     }
@@ -143,10 +199,9 @@ function Ensure-Uv {
             & winget install --id astral-sh.uv --exact --accept-package-agreements --accept-source-agreements --silent --disable-interactivity
         } catch {}
         $ErrorActionPreference = $prevEAP
-        Add-UvToPath
-        if (Get-Command uv -ErrorAction SilentlyContinue) {
-            $version = & uv --version
-            Write-InstallLine "  uv installed via winget: $version" Green
+        $uv = Find-WorkingUv
+        if ($uv) {
+            Write-InstallLine "  uv installed via winget: $($uv.Version) at $($uv.Exe)" Green
             Write-InstallLine "  [DONE] uv" Green
             return
         }
