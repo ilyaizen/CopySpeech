@@ -68,6 +68,11 @@ Engines install into `%LOCALAPPDATA%\CopySpeech\engines\<engine>`. Each installe
 3. Optionally runs a smoke test (`-SmokeTest`).
 4. Prints a ready-to-paste profile snippet.
 
+The installer copies `copyspeech_wrapper_common.py` beside each local wrapper.
+For a manual wrapper update, copy the matching helper into the engine's
+`scripts/` directory first. Then copy the wrapper with its existing filename.
+The two-file update is not atomic. Older standalone wrappers need no helper.
+
 Common flags: `-Engine <id>`, `-Force` (reinstall), `-SmokeTest` (synthesize one clip),
 `-Cuda` (GPU acceleration, see below).
 
@@ -94,10 +99,10 @@ Manual run (if you prefer the terminal):
 
 ### Resident models
 
-Every local engine keeps its model in RAM between utterances. CopySpeech starts
-one wrapper process per engine in `--serve` mode at launch and talks to it over
-a pipe. Each wrapper also synthesizes a throwaway phrase before reporting ready,
-so the one-off costs of a first call (phonemizer init, ONNX graph warmup) land
+Each local engine can keep its model in RAM between utterances. CopySpeech starts
+the wrapper in `--serve` mode and talks to it over a pipe. Most wrappers also
+synthesize a throwaway phrase before reporting ready; Qwen does not. This moves
+the one-off costs of a first call (phonemizer init, ONNX graph warmup)
 during background startup instead of on your first utterance. Piper additionally
 streams sentence by sentence, so audio starts before the passage is finished.
 

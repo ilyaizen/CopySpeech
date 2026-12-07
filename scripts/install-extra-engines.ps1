@@ -58,6 +58,20 @@ function Get-EffectiveForce {
     return Get-Confirmation -Prompt "Reinstall $Label from scratch? (deletes the existing engine dir)" -DefaultYes:$false
 }
 
+# Copy the shared wrapper helper before the wrapper that imports it.
+# Throw on failure so an installed wrapper is never replaced without its helper.
+function Copy-WrapperCommon {
+    param([Parameter(Mandatory)][string]$ScriptsDir)
+    $src = Join-Path $PSScriptRoot "lib/copyspeech_wrapper_common.py"
+    $dst = Join-Path $ScriptsDir "copyspeech_wrapper_common.py"
+    try {
+        Copy-Item $src $dst -Force -ErrorAction Stop
+    } catch {
+        throw "helper copy failed ($src -> $dst): $_"
+    }
+    Write-InstallLine "  Helper installed: $dst" Gray
+}
+
 function Install-KittenEngine {
     param([switch]$ForceInstall, [switch]$UseCuda, [switch]$RunSmoke, [string[]]$RequestedVoices)
 
@@ -79,7 +93,8 @@ function Install-KittenEngine {
     $outputDir = Join-Path $engineDir "output"
     New-Item -ItemType Directory -Force $scriptsDir, $voicesDir, $outputDir | Out-Null
 
-    $srcWrapper = Join-Path $PSScriptRoot "kitten/copyspeech-kitten.py"
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
+    $srcWrapper = Join-Path $PSScriptRoot "engines/copyspeech-kitten.py"
     $dstWrapper = Join-Path $scriptsDir "copyspeech-kitten.py"
     Copy-Item $srcWrapper $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
@@ -171,7 +186,8 @@ function Install-KokoroEngine {
     $outputDir = Join-Path $engineDir "output"
     New-Item -ItemType Directory -Force $scriptsDir, $outputDir, $modelsDir | Out-Null
 
-    $srcWrapper = Join-Path $PSScriptRoot "kokoro/copyspeech-kokoro.py"
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
+    $srcWrapper = Join-Path $PSScriptRoot "engines/copyspeech-kokoro.py"
     $dstWrapper = Join-Path $scriptsDir "copyspeech-kokoro.py"
     Copy-Item $srcWrapper $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
@@ -306,7 +322,8 @@ function Install-PiperEngine {
     $outputDir = Join-Path $engineDir "output"
     New-Item -ItemType Directory -Force $scriptsDir, $voicesDir, $outputDir | Out-Null
 
-    $srcWrapper = Join-Path $PSScriptRoot "piper/copyspeech-piper.py"
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
+    $srcWrapper = Join-Path $PSScriptRoot "engines/copyspeech-piper.py"
     $dstWrapper = Join-Path $scriptsDir "copyspeech-piper.py"
     Copy-Item $srcWrapper $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
@@ -427,7 +444,8 @@ function Install-PocketEngine {
     $outputDir = Join-Path $engineDir "output"
     New-Item -ItemType Directory -Force $scriptsDir, $outputDir | Out-Null
 
-    $srcWrapper = Join-Path $PSScriptRoot "pocket/copyspeech-pocket.py"
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
+    $srcWrapper = Join-Path $PSScriptRoot "engines/copyspeech-pocket.py"
     $dstWrapper = Join-Path $scriptsDir "copyspeech-pocket.py"
     Copy-Item $srcWrapper $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
@@ -504,7 +522,8 @@ function Install-QwenEngine {
     $scriptsDir = Join-Path $engineDir "scripts"
     $outputDir = Join-Path $engineDir "output"
     New-Item -ItemType Directory -Force $scriptsDir, $outputDir | Out-Null
-    $srcWrapper = Join-Path $PSScriptRoot "qwen/copyspeech-qwen.py"
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
+    $srcWrapper = Join-Path $PSScriptRoot "engines/copyspeech-qwen.py"
     $dstWrapper = Join-Path $scriptsDir "copyspeech-qwen.py"
     Copy-Item $srcWrapper $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
@@ -569,13 +588,14 @@ function Install-TontaubeFlashEngine {
     $outputDir = Join-Path $engineDir "output"
     New-Item -ItemType Directory -Force $scriptsDir, $voicesDir, $outputDir | Out-Null
 
-    $srcDir = Join-Path $PSScriptRoot "tontaube-flash"
+    $srcDir = Join-Path $PSScriptRoot "engines"
     Write-InstallLine "  Downloading pinned assets (about 670 MB)..." Gray
     Invoke-Uv run --project $engineDir python (Join-Path $srcDir "tontaube_assets.py") --engine-dir $engineDir
 
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
     $dstWrapper = Join-Path $scriptsDir "copyspeech-tontaube-flash.py"
-    Copy-Item (Join-Path $PSScriptRoot "tontaube-flash/copyspeech-tontaube-flash.py") $dstWrapper -Force
-    Copy-Item (Join-Path $PSScriptRoot "tontaube-flash/tontaube_assets.py") (Join-Path $scriptsDir "tontaube_assets.py") -Force
+    Copy-Item (Join-Path $PSScriptRoot "engines/copyspeech-tontaube-flash.py") $dstWrapper -Force
+    Copy-Item (Join-Path $PSScriptRoot "engines/tontaube_assets.py") (Join-Path $scriptsDir "tontaube_assets.py") -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
     Write-InstallLine "  [DONE] engine" Green
 

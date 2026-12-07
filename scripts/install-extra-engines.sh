@@ -96,6 +96,18 @@ fetch_to() {
     mv -f "$partial" "$dest"
 }
 
+# Copy the shared wrapper helper before the wrapper that imports it. Exit on
+# failure so the installed wrapper is not replaced without its helper.
+copy_wrapper_common() {
+    local scripts_dir=$1
+    local dst="$scripts_dir/copyspeech_wrapper_common.py"
+    if ! cp -f "$SCRIPT_DIR/lib/copyspeech_wrapper_common.py" "$dst"; then
+        log C_RED "  [ERROR] helper copy failed: $dst"
+        exit 1
+    fi
+    log C_GRAY "  Helper installed: $dst"
+}
+
 install_kitten() {
     write_engine_banner "Kitten TTS Installer"
     ensure_uv 0
@@ -111,8 +123,9 @@ install_kitten() {
 
     local scripts_dir="$engine_dir/scripts" voices_dir="$engine_dir/voices" output_dir="$engine_dir/output"
     mkdir -p "$scripts_dir" "$voices_dir" "$output_dir"
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-kitten.py"
-    cp -f "$SCRIPT_DIR/kitten/copyspeech-kitten.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-kitten.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
     log C_GREEN "  [DONE] engine"
 
@@ -192,8 +205,9 @@ install_kokoro() {
 
     local scripts_dir="$engine_dir/scripts" output_dir="$engine_dir/output"
     mkdir -p "$scripts_dir" "$output_dir" "$models_dir"
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-kokoro.py"
-    cp -f "$SCRIPT_DIR/kokoro/copyspeech-kokoro.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-kokoro.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
     (( engine_ok )) && log C_GREEN "  [DONE] engine"
 
@@ -316,8 +330,9 @@ install_piper() {
 
     local scripts_dir="$engine_dir/scripts" voices_dir="$engine_dir/voices" output_dir="$engine_dir/output"
     mkdir -p "$scripts_dir" "$voices_dir" "$output_dir"
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-piper.py"
-    cp -f "$SCRIPT_DIR/piper/copyspeech-piper.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-piper.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
 
     local voice_base_url="https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US"
@@ -434,8 +449,9 @@ install_pocket() {
 
     local scripts_dir="$engine_dir/scripts" output_dir="$engine_dir/output"
     mkdir -p "$scripts_dir" "$output_dir"
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-pocket.py"
-    cp -f "$SCRIPT_DIR/pocket/copyspeech-pocket.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-pocket.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
     log C_GREEN "  [DONE] engine"
 
@@ -499,8 +515,9 @@ install_qwen() {
 
     local scripts_dir="$engine_dir/scripts" output_dir="$engine_dir/output"
     mkdir -p "$scripts_dir" "$output_dir"
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-qwen.py"
-    cp -f "$SCRIPT_DIR/qwen/copyspeech-qwen.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-qwen.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
     log C_GREEN "  [DONE] engine"
 
@@ -571,10 +588,11 @@ install_tontaube_flash() {
         exit 1
     fi
 
-    local src_dir="$SCRIPT_DIR/tontaube-flash"
+    local src_dir="$SCRIPT_DIR/engines"
     log C_GRAY "  Downloading pinned assets (about 670 MB)..."
     invoke_uv run --project "$engine_dir" python "$src_dir/tontaube_assets.py" --engine-dir "$engine_dir"
 
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-tontaube-flash.py"
     cp -f "$src_dir/copyspeech-tontaube-flash.py" "$dst_wrapper"
     cp -f "$src_dir/tontaube_assets.py" "$scripts_dir/tontaube_assets.py"
