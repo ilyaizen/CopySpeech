@@ -19,8 +19,6 @@ __pycache__/
 scripts/bench/.venv/
 *.pyc
 /.tauri
-/scripts/__tests__/lint-agent-docs.test.mjs
-/scripts/lint-agent-docs.mjs
 /.claude
 .tokensave
 .firecrawl
