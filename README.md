@@ -63,9 +63,9 @@ Installed Windows builds register the Chrome host at launch. Edge, Firefox, Linu
 
 ## Integrations
 
-- **Hermes Desktop and DeepSeek Harness (DSH) plugins.** Speak new assistant replies in those apps. See [copyspeech-hermes](https://github.com/ilyaizen/copyspeech-hermes) for Hermes and [copyspeech-dsh](https://github.com/ilyaizen/copyspeech-dsh) for DSH.
+- **Hermes Desktop and DeepSeek Harness (DSH) plugins.** Speak new assistant replies in those apps. See [CopySpeech-Hermes](https://github.com/ilyaizen/CopySpeech-Hermes) for Hermes and [CopySpeech-DSH](https://github.com/ilyaizen/CopySpeech-DSH) for DSH.
 - **Pi extension.** Speak final assistant replies.
-- **Claude Code plugin.** Play buttons and live captions in Claude Code. See [copyspeech-claude](https://github.com/ilyaizen/copyspeech-claude).
+- **Claude Code plugin.** Play buttons and live captions in Claude Code. See [CopySpeech-Claude](https://github.com/ilyaizen/CopySpeech-Claude).
 
 ## Development
 
