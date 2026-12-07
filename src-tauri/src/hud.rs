@@ -309,6 +309,19 @@ pub fn move_hud_offscreen(window: &WebviewWindow) {
     }
 }
 
+/// Whether an audio emit of a reading shows the HUD.
+///
+/// `fragment_index` is `None` when the emit carries the reading's whole audio.
+/// A split reading (`split_reading`) shows the HUD once, at fragment 0. Its
+/// whole-reading completion must not show it again: `hud:start` resets the
+/// webview's pause state and progress mid-playback.
+pub fn shows_hud_for_emit(fragment_index: Option<usize>, split_reading: bool) -> bool {
+    match fragment_index {
+        Some(index) => index == 0,
+        None => !split_reading,
+    }
+}
+
 pub fn show_hud(app: &AppHandle, envelope: AmplitudeEnvelope, text: Option<String>) {
     let (config, hud_effective, provider, voice) = {
         let state = app.state::<std::sync::Mutex<AppConfig>>();
@@ -604,4 +617,31 @@ fn compute_hud_position(
     };
 
     Some(PhysicalPosition::new(x, y))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shows_hud_for_emit;
+
+    #[test]
+    fn split_reading_shows_hud_at_its_first_fragment() {
+        assert!(shows_hud_for_emit(Some(0), true));
+    }
+
+    #[test]
+    fn split_reading_does_not_show_hud_for_later_fragments() {
+        assert!(!shows_hud_for_emit(Some(1), true));
+        assert!(!shows_hud_for_emit(Some(4), true));
+    }
+
+    #[test]
+    fn split_reading_completion_does_not_show_hud_again() {
+        assert!(!shows_hud_for_emit(None, true));
+    }
+
+    #[test]
+    fn single_fragment_reading_shows_hud() {
+        assert!(shows_hud_for_emit(None, false));
+        assert!(shows_hud_for_emit(Some(0), false));
+    }
 }

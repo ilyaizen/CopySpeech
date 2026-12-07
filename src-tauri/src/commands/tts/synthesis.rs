@@ -1693,7 +1693,9 @@ async fn speak_now_internal(
         return Ok(());
     }
 
-    // Normal playback mode
+    // Normal playback mode. `paginated_generation_ms` is set only for a split
+    // reading, whose fragments already showed the HUD.
+    let split_reading = paginated_generation_ms.is_some();
     handle_playback_output(
         &app,
         &config,
@@ -1706,6 +1708,7 @@ async fn speak_now_internal(
         backend_arc,
         synthesis_ms,
         already_streamed,
+        split_reading,
         eff.voice_label.as_deref(),
         session_id.as_deref(),
         scope,
@@ -2027,13 +2030,16 @@ async fn synthesize_paginated(
                 session_id.as_deref(),
                 scope,
             );
-            if i == 0 {
-                hud::show_hud(
-                    app,
-                    extract_envelope_or_default(&frag_wav.bytes),
-                    Some(text.to_string()),
-                );
-            }
+        }
+        // This loop runs only for a split reading: fragment 0 shows the HUD and
+        // no later fragment does. A streamed fragment shows it once its stream
+        // completes, because the envelope needs the whole fragment WAV.
+        if !stopped && hud::shows_hud_for_emit(Some(i), true) {
+            hud::show_hud(
+                app,
+                extract_envelope_or_default(&frag_wav.bytes),
+                Some(text.to_string()),
+            );
         }
         if !fragment_from_cache {
             save_speech_cache(
@@ -2174,6 +2180,7 @@ fn handle_playback_output(
     backend_arc: Arc<Box<dyn TtsBackend>>,
     synthesis_ms: u64,
     already_streamed: bool,
+    split_reading: bool,
     voice_label: Option<&str>,
     session_id: Option<&str>,
     scope: AbortScope,
@@ -2211,8 +2218,11 @@ fn handle_playback_output(
         let _ = app.emit("history-updated", ());
     }
 
-    // Show HUD with waveform visualization
-    hud::show_hud(app, envelope, Some(text.to_string()));
+    // Show HUD with waveform visualization. A split reading showed it at its
+    // first fragment, so its joined audio must not show it again.
+    if hud::shows_hud_for_emit(None, split_reading) {
+        hud::show_hud(app, envelope, Some(text.to_string()));
+    }
 
     // Keep the content-addressed copy independent of history: history
     // auto-delete can evict its entry, and this copy still answers a repeat
@@ -2638,8 +2648,8 @@ async fn speak_queued_internal(
         // Extract envelope
         let envelope = extract_envelope_or_default(&wav_bytes.bytes);
 
-        // Transition HUD from synthesizing → playing on first fragment
-        if index == 0 {
+        // Transition HUD from synthesizing → playing on the first fragment only
+        if hud::shows_hud_for_emit(Some(index), total > 1) {
             hud::show_hud(&app, envelope.clone(), Some(text.clone()));
         }
 
