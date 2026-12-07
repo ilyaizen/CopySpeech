@@ -19,6 +19,10 @@ let spokenText = $state<string | null>(null);
 let caption = $state.raw<HudCaptionPayload | null>(null);
 let provider = $state<string | null>(null);
 let voice = $state<string | null>(null);
+// True from a playback run's first hud:caption until its hud:stop. Captions run
+// while audio plays or waits, so this marks an audible run. A queued reading's
+// synthesizing or start arrives during that run and must not reset it.
+let audibleRun = false;
 
 // Pagination state
 let currentFragment = $state<number | null>(null);
@@ -31,13 +35,6 @@ let processedChars = $state<number>(0);
 let progressConfidence = $state<number>(0);
 let estimatedDurationMs = $state<number | null>(null);
 let elapsedMs = $state<number>(0);
-
-// Playback state
-let audioDurationMs = $state<number>(0);
-let playbackElapsedMs = $state<number>(0);
-let accurateDurationMs = $state<number | null>(null);
-let pitch = $state<number>(1.0);
-let speed = $state<number>(1.0);
 
 // Clipboard state
 let isClipboardCopied = $state(false);
@@ -85,17 +82,12 @@ let hasEstimate = $derived(estimatedDurationMs !== null || totalChars > 0);
 
 let dotPulsing = $derived(isSynthesizing || (!isPaused && !isSynthesizing));
 
+// The whole reading's progress, from the caption. Zero until a caption reports one.
 let playbackProgressPercent = $derived(
-  caption && caption.duration_ms > 0
-    ? Math.min(100, (caption.position_ms / caption.duration_ms) * 100)
-    : accurateDurationMs !== null && accurateDurationMs > 0 && speed > 0
-      ? Math.min(100, (playbackElapsedMs / (accurateDurationMs / speed)) * 100)
-      : 0
+  caption?.reading_progress !== undefined ? Math.min(100, caption.reading_progress * 100) : 0
 );
 
-let isPlaybackReady = $derived(
-  caption !== null || (accurateDurationMs !== null && accurateDurationMs > 0)
-);
+let isPlaybackReady = $derived(caption !== null);
 
 // Actions
 export const hudStore = {
@@ -169,29 +161,8 @@ export const hudStore = {
   get dotPulsing() {
     return dotPulsing;
   },
-  get audioDurationMs() {
-    return audioDurationMs;
-  },
-  get playbackElapsedMs() {
-    return playbackElapsedMs;
-  },
   get playbackProgressPercent() {
     return playbackProgressPercent;
-  },
-  get accurateDurationMs() {
-    return accurateDurationMs;
-  },
-  get pitch() {
-    return pitch;
-  },
-  get speed() {
-    return speed;
-  },
-  get adjustedDurationMs() {
-    if (accurateDurationMs === null || accurateDurationMs <= 0) return 0;
-    if (speed <= 0) return 0;
-    // Pitch shifting preserves duration; only speed changes it.
-    return accurateDurationMs / speed;
   },
   get isPlaybackReady() {
     return isPlaybackReady;
@@ -249,24 +220,11 @@ export const hudStore = {
   setClipboardDurationMs(ms: number) {
     clipboardDurationMs = ms;
   },
-  setAudioDurationMs(ms: number) {
-    audioDurationMs = ms;
-  },
-  setPlaybackElapsedMs(ms: number) {
-    playbackElapsedMs = ms;
-  },
-  setAccurateDurationMs(ms: number | null) {
-    accurateDurationMs = ms;
-  },
-  setPitch(p: number) {
-    pitch = p;
-  },
-  setSpeed(s: number) {
-    speed = s;
-  },
 
   // Compound actions
   handleStart(payload: HudStartPayload) {
+    // A queued reading's start lands while another run plays: that run keeps the HUD.
+    if (audibleRun) return;
     spokenText = payload.text || spokenText;
     provider = payload.provider ?? null;
     voice = payload.voice ?? null;
@@ -275,11 +233,12 @@ export const hudStore = {
     isVisible = true;
     estimatedDurationMs = null;
     elapsedMs = 0;
-    // Extract audio duration from envelope for progress bar
-    audioDurationMs = payload.envelope?.duration_ms ?? 0;
   },
 
   handleSynthesizing(payload: HudSynthesizingPayload) {
+    // A queued reading synthesizes while the earlier run still plays. Its HUD
+    // waits until its audio becomes audible (see handleCaption).
+    if (audibleRun) return;
     caption = null;
     spokenText = payload.text || null;
     provider = payload.provider ?? null;
@@ -291,7 +250,7 @@ export const hudStore = {
     elapsedMs = 0;
   },
 
-  handlePlaybackStart(payload: HudPlaybackStartPayload, durationMs: number = 0) {
+  handlePlaybackStart(payload: HudPlaybackStartPayload) {
     spokenText = payload.text || null;
     provider = payload.provider ?? null;
     voice = payload.voice ?? null;
@@ -299,19 +258,10 @@ export const hudStore = {
     isPaused = false;
     barValues = [];
     isVisible = true;
-
-    // Use provided duration or estimate from text length (~4 chars/sec for speech)
-    if (durationMs > 0) {
-      audioDurationMs = durationMs;
-    } else if (payload.text) {
-      // Rough estimate: ~250 chars per minute = ~4 chars/sec
-      audioDurationMs = Math.ceil(payload.text.length * 250);
-    } else {
-      audioDurationMs = 0;
-    }
   },
 
   handleStop() {
+    audibleRun = false;
     caption = null;
     isSynthesizing = false;
     isPaused = false;
@@ -325,11 +275,6 @@ export const hudStore = {
     totalChars = 0;
     processedChars = 0;
     progressConfidence = 0;
-    audioDurationMs = 0;
-    playbackElapsedMs = 0;
-    accurateDurationMs = null;
-    pitch = 1.0;
-    speed = 1.0;
   },
 
   handleSynthesisProgress(payload: SynthesisProgressPayload) {
@@ -360,6 +305,10 @@ export const hudStore = {
   },
 
   handleCaption(payload: HudCaptionPayload) {
+    // A caption frame means audio is playing or waiting, so the HUD shows it. The
+    // reveal covers a queued reading whose start was dropped during the earlier run.
+    audibleRun = true;
+    isVisible = true;
     // Keep the timings reference stable across ticks so captions are not rebuilt.
     caption =
       caption && sameCaptionAlignment(caption.captions, payload.captions)

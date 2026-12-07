@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Local engines stay warm after a fresh install** – A first launch that started an engine before its installer finished kept that engine cold for the whole session, so every reading waited about 2 seconds for the model to load. The engine now loads when its install ends.
 - **Browser Resume no longer pauses** – A Resume sent from the browser companion while a reading played paused it. Pause and Resume now do only what they say.
 - **HUD no longer restarts mid-reading** – A reading split into several parts showed the HUD again after its last part synthesized. That reset the HUD's pause state and progress while audio still played. The HUD now shows once, at the first audio.
+- **HUD follows the reading you hear** – A reading queued behind a playing one no longer clears the HUD's bars and pause state. Its HUD appears when its audio starts. The progress bar now follows real playback time across the whole reading.
 
 ## [0.3.4] - 2026-12-07
 

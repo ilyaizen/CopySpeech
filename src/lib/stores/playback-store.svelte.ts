@@ -502,6 +502,15 @@ class PlaybackStore {
     }
   >();
 
+  // Measured length of each fragment in the reading in progress, by fragment index.
+  // `_readingProgress` sums them; `_resetReadingProgress` clears them at each run end.
+  private _readingDurations = new Map<number, number>();
+  // Last elapsed time reported for the reading, and the progress floor: progress
+  // holds while a later fragment's longer decode raises the total, and resets
+  // only when a seek moves the playhead back.
+  private _progressElapsedMs = -1;
+  private _progressFloor = 0;
+
   // Modular components
   private _analyser = new AudioAnalyser();
   private _fragmentQueue: FragmentQueue;
@@ -556,6 +565,7 @@ class PlaybackStore {
     console.log("[PlaybackStore] activating fragment:", fragment.index, "of", fragment.total);
     this.currentFragmentIndex = fragment.index;
     this.totalFragments = fragment.total;
+    if (fragment.index === 0) this._resetReadingProgress();
     this._fragmentText = fragment.text;
     this._fragmentCaptions = validCaptionAlignment(fragment.captions) ? fragment.captions : null;
     this._browserSessionId = fragment.sessionId ?? null;
@@ -609,9 +619,7 @@ class PlaybackStore {
       // The playing clip's URL moves into the shared cache slot, so replay and
       // pitch or effect invalidation keep one owner.
       this._cachedPitchUrl = { ratio: pre.pitch, effectId: pre.effectId, url: pre.url };
-      hudStore.setAccurateDurationMs(pre.durationMs);
-      // Emit to HUD window for cross-window state sync
-      void this._emit?.("hud:audio-duration", pre.durationMs);
+      this._recordFragmentDuration(pre.index, pre.durationMs);
       // Resume a parked or suspended context (required on clean Windows 11 / strict autoplay policies).
       // A paused reading plays nothing, so a fragment that lands while paused leaves the context alone.
       const resuming = this.isPaused ? null : this._startContextIfNeeded();
@@ -701,6 +709,45 @@ class PlaybackStore {
     }
   }
 
+  /** A new reading starts at fragment 0, so its progress starts from nothing. */
+  private _resetReadingProgress(): void {
+    this._readingDurations.clear();
+    this._progressElapsedMs = -1;
+    this._progressFloor = 0;
+  }
+
+  /** Record a fragment's measured length once it becomes audible. */
+  private _recordFragmentDuration(index: number, durationMs: number): void {
+    if (durationMs > 0) this._readingDurations.set(index, durationMs);
+  }
+
+  /**
+   * Progress through the whole reading, 0 to 1: the audible position plus the
+   * measured length of every earlier fragment, over the summed length of all
+   * fragments. A fragment not measured yet counts at the mean of the measured
+   * ones. Undefined until one fragment is measured. Progress does not step back
+   * while the playhead moves forward; a seek back resets the floor.
+   */
+  private _readingProgress(fragmentIndex: number, positionMs: number): number | undefined {
+    if (this._readingDurations.size === 0) return undefined;
+    let measuredMs = 0;
+    for (const ms of this._readingDurations.values()) measuredMs += ms;
+    const meanMs = measuredMs / this._readingDurations.size;
+    const count = Math.max(this.totalFragments ?? 1, fragmentIndex + 1);
+    let elapsedMs = Math.max(0, positionMs);
+    let wholeMs = 0;
+    for (let index = 0; index < count; index += 1) {
+      const ms = this._readingDurations.get(index) ?? meanMs;
+      if (index < fragmentIndex) elapsedMs += ms;
+      wholeMs += ms;
+    }
+    if (wholeMs <= 0) return undefined;
+    if (elapsedMs < this._progressElapsedMs) this._progressFloor = 0;
+    this._progressElapsedMs = elapsedMs;
+    this._progressFloor = Math.max(this._progressFloor, Math.min(1, elapsedMs / wholeMs));
+    return this._progressFloor;
+  }
+
   private startCaptionClock() {
     if (this._captionTimer === null) {
       this._captionTimer = setInterval(() => this.publishCaption(), 25);
@@ -714,6 +761,7 @@ class PlaybackStore {
     this._lastCaption = null;
     this.caption = null;
     this._streamCaptions.clear();
+    this._resetReadingProgress();
     // One inactive report keeps the status route fresh for its one-second
     // window after a stop, so a poll does not show the last live snapshot.
     void invoke("report_playback_caption", { caption: { active: false } }).catch(() => {});
@@ -741,7 +789,8 @@ class PlaybackStore {
           duration_ms: fragment.durationMs,
           paused: this.isPaused,
           active: true,
-          fragment_index: position.fragmentIndex
+          fragment_index: position.fragmentIndex,
+          reading_progress: this._readingProgress(position.fragmentIndex, position.positionMs)
         };
       } else if (this._lastCaption) {
         // A suspended context reports no position while the playhead stalls
@@ -757,14 +806,16 @@ class PlaybackStore {
       // The element plays through the AudioContext (analyser), and its media clock
       // leads the speakers by the context's output latency, in wall seconds.
       const latency = Math.max(0, this._audioCtx?.outputLatency || 0) * el.playbackRate;
+      const positionMs = Math.max(0, el.currentTime - latency) * 1000;
       caption = {
         text: this._fragmentCaptions?.text ?? (this._fragmentText || this._readingText),
         captions: this._fragmentCaptions,
-        position_ms: Math.max(0, el.currentTime - latency) * 1000,
+        position_ms: positionMs,
         duration_ms: duration * 1000,
         paused: this.isPaused,
         active: !this.isLoadingAudio && !el.ended && !el.seeking && el.readyState >= 2,
-        fragment_index: this.currentFragmentIndex ?? undefined
+        fragment_index: this.currentFragmentIndex ?? undefined,
+        reading_progress: this._readingProgress(this.currentFragmentIndex ?? 0, positionMs)
       };
     }
     if (!caption) return;
@@ -1090,10 +1141,10 @@ class PlaybackStore {
       if (generation !== this._playbackGeneration) return;
       this._decodedBuffer = decoded;
       if (this._decodedBuffer) {
-        const accurateDurationMs = Math.round(this._decodedBuffer.duration * 1000);
-        hudStore.setAccurateDurationMs(accurateDurationMs);
-        // Emit to HUD window for cross-window state sync
-        void this._emit?.("hud:audio-duration", accurateDurationMs);
+        this._recordFragmentDuration(
+          this.currentFragmentIndex ?? 0,
+          Math.round(this._decodedBuffer.duration * 1000)
+        );
       }
       const url = await this.buildPlaybackUrl(this.pitch);
       if (generation !== this._playbackGeneration) return;
@@ -1326,6 +1377,7 @@ class PlaybackStore {
     let scheduler = this._owner.scheduler;
     if (scheduler === null) {
       console.log("[PlaybackStore] creating PCM scheduler for fragment", payload.fragment_index);
+      this._resetReadingProgress();
       // The lag fix: walkie_talkie streams through a live node graph instead of
       // rendering whole fragments. Rust keeps the other effects on the batch
       // path, so a null chain plays straight into the output.
@@ -1366,6 +1418,7 @@ class PlaybackStore {
     if (caption && validCaptionAlignment(payload.captions)) caption.captions = payload.captions;
     if (caption && payload.fragment_duration_ms !== undefined) {
       caption.durationMs = payload.fragment_duration_ms;
+      this._recordFragmentDuration(payload.fragment_index, payload.fragment_duration_ms);
     }
     scheduler.handleChunk(payload);
     this.startCaptionClock();
@@ -1727,9 +1780,6 @@ class PlaybackStore {
       scheduler.setVolume(volume);
       scheduler.setRate(speed, pitch);
     }
-    // Sync pitch and speed to HUD store for progress bar timing
-    hudStore.setPitch(pitch);
-    hudStore.setSpeed(speed);
   }
 
   async setupListeners(): Promise<void> {

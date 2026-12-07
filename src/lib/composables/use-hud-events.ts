@@ -37,7 +37,7 @@ export function useHudEvents() {
 
       unlisteners.push(
         await eventApi.listen<HudPlaybackStartPayload>("hud:playback_start", (event) => {
-          hudStore.handlePlaybackStart(event.payload, event.payload.audio_duration_ms ?? 0);
+          hudStore.handlePlaybackStart(event.payload);
         })
       );
 
@@ -86,12 +86,6 @@ export function useHudEvents() {
       unlisteners.push(
         await eventApi.listen<SynthesisProgressPayload>("hud:synthesis-progress", (event) => {
           hudStore.handleSynthesisProgress(event.payload);
-        })
-      );
-
-      unlisteners.push(
-        await eventApi.listen<number>("hud:audio-duration", (event) => {
-          hudStore.setAccurateDurationMs(event.payload);
         })
       );
 

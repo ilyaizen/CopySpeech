@@ -1,11 +1,4 @@
-export interface AmplitudeEnvelope {
-  values: number[];
-  duration_ms: number;
-  sample_rate: number;
-}
-
 export interface HudStartPayload {
-  envelope: AmplitudeEnvelope;
   text: string | null;
   provider?: string | null;
   voice?: string | null;
@@ -22,7 +15,6 @@ export interface HudPlaybackStartPayload {
   text: string | null;
   provider?: string | null;
   voice?: string | null;
-  audio_duration_ms?: number;
 }
 
 export interface SynthesisProgressPayload {
@@ -64,4 +56,9 @@ export interface HudCaptionPayload {
    * it to tell which fragment is audible; omitted before playback activates.
    */
   fragment_index?: number;
+  /**
+   * Progress through the whole reading, 0 to 1. `position_ms` and `duration_ms`
+   * cover one fragment only. Omitted until a fragment's length is measured.
+   */
+  reading_progress?: number;
 }

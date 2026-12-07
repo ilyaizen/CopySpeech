@@ -378,6 +378,88 @@ it("publishes captions from the audio clock and audible fragment, then stops pub
   expect(emitTo).not.toHaveBeenCalled();
 });
 
+it("advances HUD progress across a split reading, monotonically, to its end", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(audio, "readyState", "get").mockReturnValue(4);
+  vi.spyOn(audio, "duration", "get").mockReturnValue(1);
+  await sendAudio(0);
+  await sendAudio(1);
+  const steps: number[] = [];
+  const sample = async () => {
+    await vi.advanceTimersByTimeAsync(25);
+    const progress = playbackStore.caption?.reading_progress;
+    if (progress === undefined) throw new Error("caption has no reading_progress");
+    steps.push(progress);
+  };
+
+  audio.currentTime = 0.25;
+  await sample();
+  audio.currentTime = 0.75;
+  await sample();
+  audio.dispatchEvent(new Event("ended"));
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(2));
+  audio.currentTime = 0.25;
+  await sample();
+  audio.currentTime = 0.75;
+  await sample();
+  audio.currentTime = 0.999;
+  await sample();
+
+  // Two 1 s fragments: 0.25 s of the first is 12.5 % of the reading.
+  expect(steps[0]).toBeCloseTo(0.125);
+  expect(steps[1]).toBeCloseTo(0.375);
+  expect(steps[2]).toBeCloseTo(0.625);
+  expect(steps[3]).toBeCloseTo(0.875);
+  expect(steps[4]).toBeCloseTo(0.9995);
+  expect(steps).toEqual([...steps].sort((a, b) => a - b));
+});
+
+it("keeps HUD progress from stepping back when a later fragment decodes longer than estimated", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(audio, "readyState", "get").mockReturnValue(4);
+  decode.mockResolvedValueOnce({ duration: 1 }).mockResolvedValueOnce({ duration: 2 });
+  await sendAudio(0);
+  await sendAudio(1);
+  const steps: number[] = [];
+  const sample = async () => {
+    await vi.advanceTimersByTimeAsync(25);
+    const progress = playbackStore.caption?.reading_progress;
+    if (progress === undefined) throw new Error("caption has no reading_progress");
+    steps.push(progress);
+  };
+
+  audio.currentTime = 0.999;
+  await sample();
+  audio.dispatchEvent(new Event("ended"));
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(2));
+  // The 2 s fragment raises the reading's total from the 2 s estimate to 3 s.
+  audio.currentTime = 0;
+  await sample();
+  audio.currentTime = 1.5;
+  await sample();
+  audio.currentTime = 1.999;
+  await sample();
+
+  expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  expect(steps.at(-1)).toBeGreaterThan(0.99);
+});
+
+it("holds HUD reading progress while the reading is paused", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(audio, "readyState", "get").mockReturnValue(4);
+  await sendAudio(0);
+  await sendAudio(1);
+  audio.currentTime = 0.5;
+  await vi.advanceTimersByTimeAsync(25);
+  const before = playbackStore.caption?.reading_progress;
+  expect(before).toBeGreaterThan(0);
+
+  audio.dispatchEvent(new Event("pause"));
+  await vi.advanceTimersByTimeAsync(500);
+
+  expect(playbackStore.caption).toMatchObject({ paused: true, reading_progress: before });
+});
+
 it("sends no HUD caption events while the HUD is off, but keeps the Play page and status current", async () => {
   vi.useFakeTimers();
   vi.spyOn(audio, "readyState", "get").mockReturnValue(4);
@@ -601,6 +683,34 @@ it("keeps streaming captions on the audible fragment and rejects chunks after St
   await vi.advanceTimersByTimeAsync(500);
   expect(receive).not.toHaveBeenCalled();
   expect(emitTo).not.toHaveBeenCalled();
+});
+
+it("counts a streamed reading's earlier fragments in its HUD progress", async () => {
+  vi.useFakeTimers();
+  await startStreamingReading();
+  vi.spyOn(PcmStreamScheduler.prototype, "handleChunk").mockImplementation(() => {});
+  let position = { fragmentIndex: 0, positionMs: 0 };
+  vi.spyOn(PcmStreamScheduler.prototype, "getPlaybackPosition").mockImplementation(() => position);
+
+  playbackStore.handleStreamChunk({
+    ...streamChunk(null),
+    fragment_index: 0,
+    fragment_total: 2,
+    text: "first",
+    fragment_duration_ms: 1000
+  });
+  playbackStore.handleStreamChunk({
+    ...streamChunk(null),
+    fragment_index: 1,
+    fragment_total: 2,
+    text: "second"
+  });
+  position = { fragmentIndex: 1, positionMs: 200 };
+  await vi.advanceTimersByTimeAsync(25);
+
+  expect(playbackStore.caption).toMatchObject({ fragment_index: 1, position_ms: 200 });
+  // Fragment 0 (1 s) is behind the playhead; fragment 1 is unmeasured, so it counts at 1 s.
+  expect(playbackStore.caption?.reading_progress).toBeCloseTo(0.6);
 });
 
 it("delegates skip and seek deltas to the PCM scheduler while streaming", async () => {
