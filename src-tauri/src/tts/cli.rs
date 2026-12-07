@@ -584,6 +584,22 @@ fn claims_streaming(engine: &str) -> bool {
     !matches!(engine, "pocket")
 }
 
+/// Whether `engine`'s wrapper sits in a finished install. The installers write
+/// `manifest.json` last, in the engine folder above the wrapper's `scripts/`
+/// directory, so its presence marks a complete install.
+fn wrapper_installed(engine: &str, serve_args: &[String]) -> bool {
+    let wrapper_name = format!("copyspeech-{engine}.py");
+    serve_args.iter().map(std::path::Path::new).any(|arg| {
+        arg.file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case(&wrapper_name))
+            && arg.is_file()
+            && arg
+                .parent()
+                .and_then(std::path::Path::parent)
+                .is_some_and(|root| root.join("manifest.json").is_file())
+    })
+}
+
 impl TtsBackend for CliTtsBackend {
     fn name(&self) -> &str {
         &self.command
@@ -593,7 +609,15 @@ impl TtsBackend for CliTtsBackend {
         let Some(engine) = self.daemon_engine_kind() else {
             return;
         };
-        crate::tts::local_daemon::prewarm(engine, self.command.clone(), self.serve_args(voice));
+        let serve_args = self.serve_args(voice);
+        // Before its installer finishes, the wrapper or manifest is missing. A
+        // start then fails for a reason the wrapper cannot fix, and recording
+        // that failure would disable the daemon for the session. The install
+        // success hook prewarms once the install ends.
+        if !wrapper_installed(engine, &serve_args) {
+            return;
+        }
+        crate::tts::local_daemon::prewarm(engine, self.command.clone(), serve_args);
     }
 
     fn supports_streaming(&self) -> bool {

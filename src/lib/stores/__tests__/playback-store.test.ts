@@ -3,15 +3,22 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import { playbackStore, SEEK_GAP_MS } from "../playback-store.svelte";
+import {
+  AUDIO_CONTEXT_WARM_TIMEOUT_MS,
+  IDLE_SUSPEND_MS,
+  playbackStore,
+  SEEK_GAP_MS
+} from "../playback-store.svelte";
 import { testConfig } from "#lib/test-fixtures/app-config.js";
 import { PcmStreamScheduler, type StreamChunkPayload } from "../playback/pcm-stream";
 import type { AnalyserConfig } from "../playback/analyser.js";
 
-const { listeners, live, ipc, analyserConfigs } = vi.hoisted(() => ({
+const { listeners, live, ipc, analyserConfigs, gateSyncs } = vi.hoisted(() => ({
   listeners: new Map<string, (event: { payload: unknown }) => Promise<void>>(),
   // Config each `AudioAnalyser.setup` received, newest last.
   analyserConfigs: new Array<AnalyserConfig>(),
+  // Count of `AudioAnalyser.refreshHudGate` calls: one per HUD gate change.
+  gateSyncs: { count: 0 },
   // Every registration not yet unlistened, including ones the Map overwrote.
   live: new Set<unknown>(),
   // Every `listen` waits on this, so a test can hold setup mid-registration.
@@ -42,6 +49,9 @@ vi.mock("../playback/analyser.js", () => ({
     }
     start() {}
     stop() {}
+    refreshHudGate() {
+      gateSyncs.count += 1;
+    }
     destroy() {}
   }
 }));
@@ -58,6 +68,8 @@ beforeEach(async () => {
     class {
       state = "running";
       decodeAudioData = decode;
+      resume = vi.fn();
+      suspend = vi.fn();
       close = vi.fn();
     }
   );
@@ -87,20 +99,18 @@ afterEach(() => {
   Reflect.set(playbackStore, "_lastCaptionReport", 0);
 });
 
+/** Deliver one fragment. With no index, send a whole reading as one fragment (as a replay does). */
 async function sendAudio(index?: number, sessionId?: string, total = 2) {
-  const name = index === undefined ? "audio-ready" : "audio-fragment-ready";
-  await listeners.get(name)!({
-    payload:
-      index === undefined
-        ? "YQ=="
-        : {
-            audio_base64: "YQ==",
-            fragment_index: index,
-            fragment_total: total,
-            is_final: index === total - 1,
-            text: `Part ${index}`,
-            session_id: sessionId ?? null
-          }
+  const whole = index === undefined;
+  await listeners.get("audio-fragment-ready")!({
+    payload: {
+      audio_base64: "YQ==",
+      fragment_index: whole ? 0 : index,
+      fragment_total: whole ? 1 : total,
+      is_final: whole || index === total - 1,
+      text: whole ? "" : `Part ${index}`,
+      session_id: whole ? null : (sessionId ?? null)
+    }
   });
 }
 
@@ -414,6 +424,19 @@ it("gates the amplitude loop's HUD frames on the HUD flag", async () => {
   expect(gate?.()).toBe(false);
 });
 
+it("re-syncs the amplitude loop on every HUD gate change, including config-changed", async () => {
+  const before = gateSyncs.count;
+  playbackStore.setHudEnabled(false);
+  expect(gateSyncs.count).toBe(before + 1);
+
+  const config = testConfig();
+  config.hud.enabled = true;
+  config.general.experimental_enabled = true;
+  vi.mocked(invoke).mockResolvedValueOnce(config);
+  await listeners.get("config-changed")!({ payload: null });
+  expect(gateSyncs.count).toBe(before + 2);
+});
+
 it("reports the caption snapshot for the control server, and inactive on stop", async () => {
   vi.useFakeTimers();
   vi.spyOn(audio, "readyState", "get").mockReturnValue(4);
@@ -443,6 +466,8 @@ it("delays element captions by the AudioContext output latency in media time", a
       state = "running";
       outputLatency = 0.2;
       decodeAudioData = decode;
+      resume = vi.fn();
+      suspend = vi.fn();
       close = vi.fn();
     }
   );
@@ -1866,4 +1891,360 @@ it("re-renders a prepared fragment on demand when the pitch changed while it wai
   expect(revoked).toContain("blob:pre-1");
   expect(audio.src).toBe("blob:history-audio");
   expect(playbackStore.currentFragmentIndex).toBe(1);
+});
+
+/**
+ * AudioContext stub that counts constructions and records suspend and resume.
+ * Like Chromium, it applies each call a task later and in call order, so
+ * `state` lags a suspend that is still pending.
+ */
+function stubParkingContext() {
+  // The store is a singleton: a synthesis an earlier test left open keeps the context awake.
+  void listeners.get("synthesis-state-change")?.({ payload: false });
+  const contexts: ParkingContext[] = [];
+  class ParkingContext {
+    state: "running" | "suspended" = "running";
+    currentTime = 0;
+    destination = {};
+    decodeAudioData = decode;
+    createGain = () => ({ gain: { value: 1 }, connect() {}, disconnect() {} });
+    close = vi.fn();
+    private applied: Promise<void> = Promise.resolve();
+    suspend = vi.fn(() => this.apply("suspended"));
+    resume = vi.fn(() => this.apply("running"));
+
+    constructor() {
+      contexts.push(this);
+    }
+
+    private apply(state: "running" | "suspended"): Promise<void> {
+      this.applied = this.applied.then(() => {
+        this.state = state;
+      });
+      return this.applied;
+    }
+  }
+  vi.stubGlobal("AudioContext", ParkingContext);
+  return contexts;
+}
+
+it("creates one AudioContext in idle time and parks it before any reading", async () => {
+  vi.useFakeTimers();
+  playbackStore.teardownListeners();
+  vi.stubGlobal("requestIdleCallback", undefined);
+  const contexts = stubParkingContext();
+  await playbackStore.setupListeners();
+  await vi.advanceTimersByTimeAsync(AUDIO_CONTEXT_WARM_TIMEOUT_MS - 1);
+  expect(contexts).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(contexts).toHaveLength(1);
+  expect(contexts[0].suspend).toHaveBeenCalledTimes(1);
+  expect(contexts[0].state).toBe("suspended");
+  await sendAudio(0, undefined, 1);
+  expect(contexts).toHaveLength(1);
+  expect(contexts[0].state).toBe("running");
+});
+
+it("creates the one context itself when a reading starts before the warm-up", async () => {
+  vi.useFakeTimers();
+  playbackStore.teardownListeners();
+  vi.stubGlobal("requestIdleCallback", undefined);
+  const contexts = stubParkingContext();
+  await playbackStore.setupListeners();
+  await listeners.get("speak-request")!({ payload: { text: "hello", trigger: null } });
+  expect(contexts).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(AUDIO_CONTEXT_WARM_TIMEOUT_MS);
+  expect(contexts).toHaveLength(1);
+});
+
+it("warms the context through requestIdleCallback and cancels it on teardown", async () => {
+  playbackStore.teardownListeners();
+  let runIdle: (() => void) | null = null;
+  const request = vi.fn((callback: () => void) => {
+    runIdle = callback;
+    return 7;
+  });
+  const cancel = vi.fn();
+  vi.stubGlobal("requestIdleCallback", request);
+  vi.stubGlobal("cancelIdleCallback", cancel);
+  const contexts = stubParkingContext();
+  await playbackStore.setupListeners();
+  expect(request).toHaveBeenCalledWith(expect.any(Function), {
+    timeout: AUDIO_CONTEXT_WARM_TIMEOUT_MS
+  });
+  runIdle!();
+  expect(contexts).toHaveLength(1);
+  expect(contexts[0].suspend).toHaveBeenCalledTimes(1);
+
+  playbackStore.teardownListeners();
+  await playbackStore.setupListeners();
+  playbackStore.teardownListeners();
+  expect(cancel).toHaveBeenCalledWith(7);
+  expect(contexts).toHaveLength(1);
+});
+
+it.each([
+  ["the reading ends", () => audio.dispatchEvent(new Event("ended"))],
+  ["the user stops", () => playbackStore.handleStop()],
+  ["the user pauses", () => playbackStore.pausePlayback()],
+  [
+    "the user stops a paused reading",
+    () => {
+      playbackStore.pausePlayback();
+      playbackStore.handleStop();
+    }
+  ]
+])("parks the context IDLE_SUSPEND_MS after %s", async (_name, finish) => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  finish();
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS - 1);
+  expect(ctx.suspend).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+  expect(ctx.state).toBe("suspended");
+});
+
+it("does not park while a reading starts inside the idle window and runs", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  audio.dispatchEvent(new Event("ended"));
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS - 500);
+  await listeners.get("synthesis-state-change")!({ payload: true });
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 2);
+  expect(ctx.suspend).not.toHaveBeenCalled();
+  await sendAudio(0, undefined, 1);
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 2);
+  expect(ctx.suspend).not.toHaveBeenCalled();
+  expect(ctx.state).toBe("running");
+
+  audio.dispatchEvent(new Event("ended"));
+  await listeners.get("synthesis-state-change")!({ payload: false });
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["speak-request", { payload: { text: "hello", trigger: null } }],
+  ["reading-started", { payload: "hello" }],
+  ["synthesis-state-change", { payload: true }]
+])("resumes the parked context on %s before any audio arrives", async (name, event) => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  audio.dispatchEvent(new Event("ended"));
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.state).toBe("suspended");
+  ctx.resume.mockClear();
+
+  await listeners.get(name)!(event);
+  expect(ctx.resume).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ctx.state).toBe("running");
+});
+
+it("parks again when a speak-request starts no reading", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  audio.dispatchEvent(new Event("ended"));
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  await listeners.get("speak-request")!({ payload: { text: "hello", trigger: null } });
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.suspend).toHaveBeenCalledTimes(2);
+  expect(ctx.state).toBe("suspended");
+});
+
+it("resumes a context whose suspend has not applied yet", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  audio.dispatchEvent(new Event("ended"));
+  // Fire the park without flushing microtasks: `state` still reads "running".
+  vi.advanceTimersByTime(IDLE_SUSPEND_MS);
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+  expect(ctx.state).toBe("running");
+
+  await listeners.get("reading-started")!({ payload: "hello" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ctx.resume).toHaveBeenCalledTimes(1);
+  expect(ctx.state).toBe("running");
+});
+
+it("never resumes a user-paused stream from an early signal or incoming PCM", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  vi.spyOn(PcmStreamScheduler.prototype, "handleChunk").mockImplementation(() => {});
+  await listeners.get("synthesis-state-change")!({ payload: true });
+  playbackStore.handleStreamChunk(streamChunk("trigger-a"));
+  playbackStore.handleTogglePause();
+  const [ctx] = contexts;
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ctx.state).toBe("suspended");
+  ctx.resume.mockClear();
+
+  await listeners.get("speak-request")!({ payload: { text: "hello", trigger: null } });
+  await listeners.get("reading-started")!({ payload: "hello" });
+  playbackStore.handleStreamChunk(streamChunk("trigger-b"));
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 3);
+  expect(ctx.resume).not.toHaveBeenCalled();
+  expect(ctx.state).toBe("suspended");
+  expect(playbackStore.isPaused).toBe(true);
+  playbackStore.handleStop();
+});
+
+it("parks a user-paused element reading, and a new trigger neither resumes it nor blocks the park", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  playbackStore.pausePlayback();
+  ctx.resume.mockClear();
+
+  await listeners.get("speak-request")!({ payload: { text: "hello", trigger: null } });
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+  expect(ctx.state).toBe("suspended");
+  expect(ctx.resume).not.toHaveBeenCalled();
+  expect(playbackStore.isPaused).toBe(true);
+});
+
+it("cancels the pause park when the user resumes before it fires", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  playbackStore.pausePlayback();
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS - 500);
+  playbackStore.resumePlayback();
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 2);
+  expect(ctx.suspend).not.toHaveBeenCalled();
+  expect(ctx.state).toBe("running");
+  expect(playbackStore.isPaused).toBe(false);
+});
+
+it("resumes a parked paused reading only after the context resume settles", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, undefined, 1);
+  const [ctx] = contexts;
+  playbackStore.pausePlayback();
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.state).toBe("suspended");
+
+  // Hold the resume open so play can run only after it settles.
+  const settle = Promise.withResolvers<void>();
+  ctx.resume.mockImplementationOnce(() =>
+    settle.promise.then(() => {
+      ctx.state = "running";
+    })
+  );
+  const statesAtPlay: string[] = [];
+  playSpy.mockClear();
+  playSpy.mockImplementationOnce(async () => {
+    statesAtPlay.push(ctx.state);
+  });
+  playbackStore.resumePlayback();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(playSpy).not.toHaveBeenCalled();
+
+  settle.resolve();
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
+  expect(statesAtPlay).toEqual(["running"]);
+});
+
+it("keeps a parked paused reading parked through a cross-fragment seek", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, "browser-1", 2);
+  await sendAudio(1, "browser-1", 2);
+  const [ctx] = contexts;
+  playbackStore.pausePlayback();
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.state).toBe("suspended");
+  ctx.resume.mockClear();
+
+  playbackStore.seekToFragment(1, 700, "browser-1");
+  await vi.waitFor(() => expect(decode).toHaveBeenCalledTimes(2));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ctx.resume).not.toHaveBeenCalled();
+  expect(ctx.state).toBe("suspended");
+  expect(playbackStore.isPaused).toBe(true);
+});
+
+it("re-arms the pause park after a cross-fragment seek inside the park window", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  await sendAudio(0, "browser-1", 2);
+  await sendAudio(1, "browser-1", 2);
+  const [ctx] = contexts;
+  playbackStore.pausePlayback();
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS - 1000);
+
+  // The seek's load cancels the pending park; the paused load must arm it again.
+  playbackStore.seekToFragment(1, 700, "browser-1");
+  await vi.waitFor(() => expect(decode).toHaveBeenCalledTimes(2));
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 2);
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+  expect(ctx.state).toBe("suspended");
+  expect(playbackStore.isPaused).toBe(true);
+
+  playSpy.mockClear();
+  playbackStore.resumePlayback();
+  await vi.waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
+  expect(ctx.state).toBe("running");
+});
+
+it("leaves a user-paused stream to pcm-stream: the element park never fires", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  vi.spyOn(PcmStreamScheduler.prototype, "handleChunk").mockImplementation(() => {});
+  await listeners.get("synthesis-state-change")!({ payload: true });
+  playbackStore.handleStreamChunk(streamChunk("trigger-a"));
+  playbackStore.handleTogglePause();
+  const [ctx] = contexts;
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 3);
+  expect(ctx.suspend).toHaveBeenCalledTimes(1);
+  expect(ctx.resume).not.toHaveBeenCalled();
+  expect(playbackStore.isPaused).toBe(true);
+  playbackStore.handleStop();
+});
+
+it("resumes a parked context before a replay plays the element directly", async () => {
+  vi.useFakeTimers();
+  const contexts = stubParkingContext();
+  vi.spyOn(PcmStreamScheduler.prototype, "handleChunk").mockImplementation(() => {});
+  await listeners.get("synthesis-state-change")!({ payload: true });
+  playbackStore.handleStreamChunk(streamChunk("trigger-a"));
+  playbackStore.handleStop();
+  // The backend ends a stopped synthesis with `synthesis-state-change(false)`.
+  await listeners.get("synthesis-state-change")!({ payload: false });
+  const [ctx] = contexts;
+  await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS);
+  expect(ctx.state).toBe("suspended");
+
+  playSpy.mockClear();
+  await playbackStore.handleReplay();
+  expect(playSpy).toHaveBeenCalledTimes(1);
+  expect(ctx.resume.mock.invocationCallOrder[0]).toBeLessThan(playSpy.mock.invocationCallOrder[0]);
+  expect(ctx.state).toBe("running");
+});
+
+it("cancels a pending warm-up when teardown runs first", async () => {
+  vi.useFakeTimers();
+  playbackStore.teardownListeners();
+  vi.stubGlobal("requestIdleCallback", undefined);
+  const contexts = stubParkingContext();
+  await playbackStore.setupListeners();
+  playbackStore.teardownListeners();
+  await vi.advanceTimersByTimeAsync(AUDIO_CONTEXT_WARM_TIMEOUT_MS);
+  expect(contexts).toHaveLength(0);
 });

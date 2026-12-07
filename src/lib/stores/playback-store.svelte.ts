@@ -15,7 +15,12 @@ import { InlineStatus } from "#lib/inline-status.svelte";
 import type { AppConfig, EffectId } from "#lib/types";
 import { effectiveEffect } from "#lib/effects-gate";
 import { isHudEffective } from "#lib/experimental-gates.js";
-import { applyFadeIn, audioBufferToWavBlob, detectAudioMimeType } from "./playback/audio-utils.js";
+import {
+  applyFadeIn,
+  audioBufferToWavBlob,
+  decodeBase64,
+  detectAudioMimeType
+} from "./playback/audio-utils.js";
 import { AudioAnalyser, type EmitPayload } from "./playback/analyser.js";
 import { PcmStreamScheduler, type StreamChunkPayload } from "./playback/pcm-stream.js";
 import { stretchBuffer } from "./playback/time-stretch.js";
@@ -42,6 +47,16 @@ export const SKIP_SECONDS = 5;
 
 /** Silence after a seek cuts the audio, so the jump is audible and clean. */
 export const SEEK_GAP_MS = 120;
+
+/**
+ * Quiet time after playback ends, or after a user pause, before the AudioContext
+ * is suspended. Chromium keeps a running context's audio thread at 100 Hz even
+ * when it plays nothing.
+ */
+export const IDLE_SUSPEND_MS = 3000;
+
+/** Longest wait for an idle slot before the AudioContext is created anyway. */
+export const AUDIO_CONTEXT_WARM_TIMEOUT_MS = 2000;
 
 /** Key for held chunks with no reading identity (older build, helper scopes). */
 const ANONYMOUS_STREAM_READING = 0;
@@ -423,6 +438,17 @@ class PlaybackStore {
 
   private _audioEl: HTMLAudioElement | null = null;
   private _audioCtx: AudioContext | null = null;
+  /**
+   * True from an idle suspend until the next resume. `ctx.state` still reads
+   * "running" until a suspend applies, so the state alone misses a park that a
+   * reading starts into.
+   */
+  private _contextParked = false;
+  private _idleSuspendTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Cancels the pending idle-time creation of the AudioContext. */
+  private _cancelWarmup: (() => void) | null = null;
+  /** Bumped by teardown, so a warm-up scheduled before it does nothing. */
+  private _lifecycle = 0;
   private _decodedBuffer: AudioBuffer | null = null;
   private _originalBytes: ArrayBuffer | null = null;
   private _cachedPitchUrl: { ratio: number; effectId: EffectId; url: string } | null = null;
@@ -464,7 +490,7 @@ class PlaybackStore {
   private _lastCaptionReport = 0;
   // Mirrors `hud.enabled` (Experimental-gated). While false, no caption or
   // amplitude frame crosses to the HUD window; the Play page and `/status`
-  // still get every caption tick.
+  // still get every caption tick. The analyser's frame loop runs only while it is on.
   private _hudEnabled = false;
   private _streamCaptions = new Map<
     number,
@@ -524,6 +550,7 @@ class PlaybackStore {
     fragment: QueuedFragment,
     positionMs: number | null = null
   ): Promise<void> {
+    this._cancelIdleSuspend();
     this._fragmentLoad = { positionMs };
     this.isLoadingAudio = true;
     console.log("[PlaybackStore] activating fragment:", fragment.index, "of", fragment.total);
@@ -585,10 +612,10 @@ class PlaybackStore {
       hudStore.setAccurateDurationMs(pre.durationMs);
       // Emit to HUD window for cross-window state sync
       void this._emit?.("hud:audio-duration", pre.durationMs);
-      // Resume AudioContext if suspended (required on clean Windows 11 / strict autoplay policies)
-      if (ctx.state === "suspended") {
-        await ctx.resume();
-      }
+      // Resume a parked or suspended context (required on clean Windows 11 / strict autoplay policies).
+      // A paused reading plays nothing, so a fragment that lands while paused leaves the context alone.
+      const resuming = this.isPaused ? null : this._startContextIfNeeded();
+      if (resuming) await resuming;
       if (generation !== this._playbackGeneration) return;
       // Wire AnalyserNode once per audio element (guard prevents double-wiring)
       if (this._audioEl && !this._analyser.getAnalyser()) {
@@ -619,7 +646,11 @@ class PlaybackStore {
     if (positionMs !== null) el.currentTime = positionMs / 1000;
     this._fragmentLoad = null;
     this._analyser.start(); // Start amplitude capture BEFORE audio plays
-    if (this.isPaused) return;
+    if (this.isPaused) {
+      // Nothing plays while paused. Re-arm the park that handleAudioReady cancelled.
+      this._armIdleSuspend();
+      return;
+    }
     // A seek lands after a short silence; a plain fragment change plays at once.
     if (positionMs !== null) this._playAfterSeekGap();
     else await this.playAudio();
@@ -861,10 +892,7 @@ class PlaybackStore {
     const index = next.index;
     const promise = (async (): Promise<PrerenderedFragment | null> => {
       try {
-        const binary = atob(next.audioBase64);
-        const arrayBuffer = new ArrayBuffer(binary.length);
-        const bytes = new Uint8Array(arrayBuffer);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const arrayBuffer = decodeBase64(next.audioBase64).buffer;
         const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
         if (generation !== this._playbackGeneration) return null;
         const url = await this._renderPlaybackBuffer(
@@ -933,19 +961,108 @@ class PlaybackStore {
     this._dropPrerender(pre);
   }
 
+  /** The one AudioContext of this webview. Every creation goes through here. */
+  private _ensureAudioContext(): AudioContext {
+    this._audioCtx ??= new AudioContext();
+    return this._audioCtx;
+  }
+
+  /**
+   * Create the AudioContext once in idle time, then park it. It starts after the
+   * listeners, so the cold creation (~260 ms) stays off the first reading's path.
+   */
+  private _scheduleAudioContextWarmup(): void {
+    if (this._cancelWarmup !== null || this._audioCtx !== null) return;
+    const lifecycle = this._lifecycle;
+    const warm = () => {
+      if (lifecycle !== this._lifecycle) return;
+      this._cancelWarmup = null;
+      if (this._audioCtx !== null) return;
+      this._parkContext(this._ensureAudioContext());
+    };
+    if (globalThis.requestIdleCallback !== undefined) {
+      const id = requestIdleCallback(warm, { timeout: AUDIO_CONTEXT_WARM_TIMEOUT_MS });
+      this._cancelWarmup = () => cancelIdleCallback(id);
+    } else {
+      const id = setTimeout(warm, AUDIO_CONTEXT_WARM_TIMEOUT_MS);
+      this._cancelWarmup = () => clearTimeout(id);
+    }
+  }
+
+  /** Suspend the context. `_contextParked`, not `ctx.state`, records the park. */
+  private _parkContext(ctx: AudioContext): void {
+    this._contextParked = true;
+    void ctx.suspend();
+  }
+
+  /**
+   * Resume a parked or suspended context. Returns the resume promise, or null
+   * when the context already runs. The caller decides whether to await it.
+   */
+  private _startContextIfNeeded(): Promise<void> | null {
+    const ctx = this._audioCtx;
+    if (ctx === null || (!this._contextParked && ctx.state !== "suspended")) return null;
+    this._contextParked = false;
+    return ctx.resume();
+  }
+
+  /**
+   * A reading is starting: cancel the pending park, then resume without waiting,
+   * so the resume overlaps synthesis. A user-paused stream stays paused.
+   */
+  private _wakeForReading(): void {
+    this._cancelIdleSuspend();
+    this._ensureAudioContext();
+    if (this.isPaused) return;
+    void this._startContextIfNeeded();
+  }
+
+  /** Park the context once playback stays idle for IDLE_SUSPEND_MS. Each call restarts the countdown. */
+  private _armIdleSuspend(): void {
+    if (this._audioCtx === null) return;
+    this._cancelIdleSuspend();
+    this._idleSuspendTimer = setTimeout(() => {
+      this._idleSuspendTimer = null;
+      const ctx = this._audioCtx;
+      if (ctx !== null && this._playbackIdle()) this._parkContext(ctx);
+    }, IDLE_SUSPEND_MS);
+  }
+
+  private _cancelIdleSuspend(): void {
+    if (this._idleSuspendTimer === null) return;
+    clearTimeout(this._idleSuspendTimer);
+    this._idleSuspendTimer = null;
+  }
+
+  /**
+   * True when the context has nothing to keep awake. A user-paused element reading
+   * counts as idle: nothing plays until resume, and every element play awaits
+   * `_startContextIfNeeded`. Held stream runs cannot start while paused (both drain
+   * callers clear `isPaused` first). A paused stream never parks: pcm-stream suspends it.
+   */
+  private _playbackIdle(): boolean {
+    if (this.isPaused) return !this.isSynthesizing && !this._owner.ownsSpeakers();
+    return (
+      !this.isPlaying &&
+      !this.isLoadingAudio &&
+      !this.isSynthesizing &&
+      !this._owner.ownsSpeakers() &&
+      !this._owner.hasHeldRuns() &&
+      !this._fragmentQueue.isProcessing() &&
+      this._fragmentQueue.getQueueLength() === 0 &&
+      this._prerender === null
+    );
+  }
+
   async handleAudioReady(base64: string): Promise<void> {
     const generation = this._playbackGeneration;
+    this._cancelIdleSuspend();
     this.isLoadingAudio = true;
     this.error = null;
     this.hasCachedAudio = false;
     try {
       console.log("[PlaybackStore] handleAudioReady called, base64 length:", base64.length);
-      const binary = atob(base64);
-      const arrayBuffer = new ArrayBuffer(binary.length);
-      const bytes = new Uint8Array(arrayBuffer);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
+      const arrayBuffer = decodeBase64(base64).buffer;
 
       this._originalBytes = arrayBuffer.slice(0);
       if (this._cachedPitchUrl) {
@@ -953,25 +1070,23 @@ class PlaybackStore {
         this._cachedPitchUrl = null;
       }
 
-      if (!this._audioCtx) {
-        this._audioCtx = new AudioContext();
-      }
+      const ctx = this._ensureAudioContext();
 
-      // Resume AudioContext if suspended (required on clean Windows 11 / strict autoplay policies)
-      if (this._audioCtx.state === "suspended") {
-        await this._audioCtx.resume();
-      }
+      // Resume a parked or suspended context (required on clean Windows 11 / strict autoplay policies).
+      // A paused reading plays nothing, so a fragment that lands while paused leaves the context alone.
+      const resuming = this.isPaused ? null : this._startContextIfNeeded();
+      if (resuming) await resuming;
       if (generation !== this._playbackGeneration) return;
 
       // Wire AnalyserNode once per audio element (guard prevents double-wiring)
       if (this._audioEl && !this._analyser.getAnalyser()) {
-        this._analyser.setup(this._audioEl, this._audioCtx, {
+        this._analyser.setup(this._audioEl, ctx, {
           emitTo: this._emitTo,
           hudEnabled: () => this._hudEnabled
         });
       }
 
-      const decoded = await this._audioCtx.decodeAudioData(arrayBuffer.slice(0));
+      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
       if (generation !== this._playbackGeneration) return;
       this._decodedBuffer = decoded;
       if (this._decodedBuffer) {
@@ -1181,7 +1296,7 @@ class PlaybackStore {
   }
 
   /**
-   * Handle one PCM chunk of streaming synthesis audio. Lazily creates the
+   * Handle one PCM chunk of streaming synthesis audio. Creates the
    * scheduler (which prebuffers ~250ms before starting gap-free playback) and
    * feeds it the chunk. A chunk of another reading waits in that reading's own
    * held run: only the reading that owns the scheduler may feed it (M2, M5).
@@ -1204,14 +1319,10 @@ class PlaybackStore {
 
   /** Start the scheduler for a chunk it accepted, and feed the chunk. */
   private _playStreamChunk(payload: StreamChunkPayload, readingId: number | null): void {
-    if (!this._audioCtx) {
-      this._audioCtx = new AudioContext();
-    }
-    const ctx = this._audioCtx;
-    // Resume AudioContext if suspended (autoplay policies, or a paused stream)
-    if (ctx.state === "suspended" && !this.isPaused) {
-      void ctx.resume();
-    }
+    this._cancelIdleSuspend();
+    const ctx = this._ensureAudioContext();
+    // Resume a parked or suspended context, but never a user-paused stream (FAILURE_LOG Playback).
+    if (!this.isPaused) void this._startContextIfNeeded();
     let scheduler = this._owner.scheduler;
     if (scheduler === null) {
       console.log("[PlaybackStore] creating PCM scheduler for fragment", payload.fragment_index);
@@ -1314,22 +1425,26 @@ class PlaybackStore {
   }
 
   async playAudio() {
-    if (!this._audioEl) {
+    const el = this._audioEl;
+    if (!el) {
       throw new Error("Audio player is not ready");
     }
-    this._audioEl.volume = this.volume / 100;
+    el.volume = this.volume / 100;
     // Time-stretch rather than resample, so speed never shifts pitch.
-    this._audioEl.preservesPitch = true;
-    this._audioEl.playbackRate = this.speed;
+    el.preservesPitch = true;
+    el.playbackRate = this.speed;
     console.log(
       "[PlaybackStore] playAudio: volume",
       this.volume,
       "speed",
       this.speed,
       "src",
-      this._audioEl.src?.substring(0, 50)
+      el.src?.substring(0, 50)
     );
-    await this._audioEl.play();
+    // Every play path (replay included) resumes a parked context before the element plays.
+    const resuming = this._startContextIfNeeded();
+    if (resuming) await resuming;
+    await el.play();
   }
 
   async handleReplay(): Promise<void> {
@@ -1416,6 +1531,8 @@ class PlaybackStore {
   private emitPlaybackFinished(readingId: number | null): void {
     this._startedEmitted = false;
     void this._emit?.("playback-finished", { reading_id: readingId });
+    // Every terminal path (finish, stop, failure) ends here: start the idle countdown.
+    this._armIdleSuspend();
   }
 
   /**
@@ -1554,6 +1671,8 @@ class PlaybackStore {
     if (!this._audioEl) return;
     this._audioEl.pause();
     this.isPaused = true;
+    // A long pause parks the context too. Resume cancels this park.
+    this._armIdleSuspend();
   }
 
   /** Resume a paused reading. Idempotent, and a no-op when nothing is paused. */
@@ -1566,6 +1685,7 @@ class PlaybackStore {
       return;
     }
     if (!this._audioEl) return;
+    this._cancelIdleSuspend();
     this.isPaused = false;
     if (this._fragmentLoad === null) void this.playAudio().catch(() => {});
   }
@@ -1578,6 +1698,8 @@ class PlaybackStore {
   // Mirrors the HUD gate: no `hud:caption` or `hud:amplitude` frame crosses to the HUD window while it is off.
   setHudEnabled(enabled: boolean) {
     this._hudEnabled = enabled;
+    // Start or stop the amplitude frame loop with the gate, mid-reading included.
+    this._analyser.refreshHudGate();
   }
 
   // Keep volume/speed in sync with config (called by synthesize-page via $effect)
@@ -1620,6 +1742,8 @@ class PlaybackStore {
       if (this._listeners === pending) this._listeners = null;
       throw e;
     }
+    // A teardown that ran mid-setup must not leave a warm-up behind.
+    if (this._listeners === pending) this._scheduleAudioContextWarmup();
   }
 
   private async _registerListeners(): Promise<Array<() => void>> {
@@ -1637,8 +1761,8 @@ class PlaybackStore {
       };
       this._emit = emit;
       this._emitTo = emitTo;
-      // Legacy audio-ready carries only bytes. HUD metadata supplies its text;
-      // queued/streamed fragments carry their own text and take precedence.
+      // HUD metadata supplies the reading text for a fragment that carries none;
+      // a fragment with its own text takes precedence.
       const captionListeners = await Promise.all(
         ["hud:start", "hud:playback_start", "hud:synthesizing"].map((name) =>
           listen<{ text: string | null }>(name, (event) => {
@@ -1648,25 +1772,10 @@ class PlaybackStore {
       );
       console.log("[PlaybackStore] event API loaded");
 
-      // Note: AnalyserNode is set up in handleAudioReady once we have an AudioContext
-      // _audioCtx is null here until audio is first decoded
+      // Note: AnalyserNode is set up in handleAudioReady, once the AudioContext exists.
+      // The idle warm-up usually creates it first (see _scheduleAudioContextWarmup).
 
-      // Legacy single audio-ready event (for non-paginated playback)
-      const unAudioReady = await listen<string>("audio-ready", async (e) => {
-        console.log("[PlaybackStore] audio-ready received");
-        this._fragmentQueue.enqueue({
-          audioBase64: e.payload,
-          index: 0,
-          total: 1,
-          text: "",
-          readingId: null
-        });
-        if (!this._fragmentQueue.isProcessing() && !this._streamOwnsSpeakers()) {
-          await this._fragmentQueue.startProcessing();
-        }
-      });
-
-      // New streaming fragment-ready event
+      // Batch audio arrives here as fragments. A whole-reading replay is one fragment.
       const unFragmentReady = await listen<{
         audio_base64: string;
         fragment_index: number;
@@ -1774,6 +1883,8 @@ class PlaybackStore {
       // there and the already-buffered audio drains. Retained until the next
       // reading starts so the terminal report says "error", not "completed".
       const unReadingFailed = await listen<ReadingFailedPayload>("reading-failed", (event) => {
+        // A failure can leave nothing playing and no queue to finish; the idle check decides.
+        this._armIdleSuspend();
         const { message } = event.payload;
         const readingId = this._eventReadingId(event.payload.reading_id);
         // A waiting reading's failure is attributed (B4): drop only its held
@@ -1821,15 +1932,27 @@ class PlaybackStore {
           const { volume } = config.playback;
           const profile = config.tts.profiles.find((p) => p.id === config.tts.active_profile_id);
           const effect = effectiveEffect(config);
-          this._hudEnabled = isHudEffective(config);
+          this.setHudEnabled(isHudEffective(config));
           this.syncPlaybackConfig(volume, profile?.speed ?? 1.0, profile?.pitch ?? 1.0, effect);
         } catch (e) {
           console.error("[PlaybackStore] Failed to re-sync after config-changed:", e);
         }
       });
 
+      // The earliest reading signals: wake the parked context while synthesis starts.
+      const unSpeakRequest = await listen("speak-request", () => {
+        this._wakeForReading();
+        // A trigger can start no reading (e.g. "Nothing to speak"); park again then.
+        this._armIdleSuspend();
+      });
+      const unReadingStarted = await listen("reading-started", () => {
+        this._wakeForReading();
+        this._armIdleSuspend();
+      });
+
       const unSynthesis = await listen<boolean>("synthesis-state-change", (e) => {
         if (e.payload) {
+          this._wakeForReading();
           this.historyReadingId = null;
           this._streamStopped = false;
           this._stoppedReadingId = null;
@@ -1852,6 +1975,8 @@ class PlaybackStore {
           }
         }
         this.isSynthesizing = e.payload;
+        // Synthesis ended: the idle check decides whether the context parks.
+        if (!e.payload) this._armIdleSuspend();
       });
 
       const unAbort = await listen("synthesis-aborted", () => {
@@ -1861,7 +1986,6 @@ class PlaybackStore {
 
       return [
         ...captionListeners,
-        unAudioReady,
         unFragmentReady,
         unStreamChunk,
         unPaginationComplete,
@@ -1879,6 +2003,8 @@ class PlaybackStore {
         unReadingFailed,
         unTruncated,
         unConfigChanged,
+        unSpeakRequest,
+        unReadingStarted,
         unSynthesis,
         unAbort
       ];
@@ -1892,6 +2018,11 @@ class PlaybackStore {
 
   teardownListeners() {
     this.handleStop();
+    // Teardown owns the context lifecycle: no park or warm-up can outlive it.
+    this._lifecycle += 1;
+    this._cancelWarmup?.();
+    this._cancelWarmup = null;
+    this._cancelIdleSuspend();
     this._analyser.stop();
     this._analyser.destroy();
     this._owner.release();
@@ -1914,6 +2045,7 @@ class PlaybackStore {
       void this._audioCtx.close();
       this._audioCtx = null;
     }
+    this._contextParked = false;
     this._emit = null;
     this._emitTo = null;
     this._decodedBuffer = null;

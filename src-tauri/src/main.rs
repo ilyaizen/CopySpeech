@@ -139,9 +139,6 @@ fn main() {
             let history_manager = history_manager::HistoryManager::new();
             app.manage(std::sync::Mutex::new(history_manager));
 
-            // --- Init cached audio state (for replay) ---
-            app.manage(std::sync::Mutex::new(commands::CachedAudio::default()));
-
             // --- Init fragment queue (for sequential TTS playback) ---
             app.manage(std::sync::Mutex::new(fragment_queue::FragmentQueue::new()));
 
@@ -257,7 +254,6 @@ fn main() {
             commands::complete_onboarding,
             commands::speak_now,
             commands::regenerate_now,
-            commands::replay_cached,
             commands::speak_queued,
             commands::abort_synthesis,
             commands::stop_speaking,

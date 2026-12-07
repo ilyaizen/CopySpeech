@@ -25,7 +25,6 @@ export function useHudEvents() {
 
       unlisteners.push(
         await eventApi.listen<HudStartPayload>("hud:start", (event) => {
-          void eventApi.emit("hud:diag:start-received");
           hudStore.handleStart(event.payload);
         })
       );
@@ -107,10 +106,6 @@ export function useHudEvents() {
         cleanupEventListeners();
         return;
       }
-
-      // Diagnostic: confirm all listeners registered and IPC works
-      await eventApi.emit("hud:diag:listeners-ready");
-      console.log("[HUD] diagnostic listeners-ready event emitted");
     } catch (e) {
       console.error("[HUD] Failed to set up Tauri event listeners:", e);
     }

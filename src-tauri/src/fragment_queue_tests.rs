@@ -5,7 +5,7 @@ fn create_test_fragment(text: &str, index: usize, total: usize) -> TextFragment 
 }
 
 #[test]
-fn queue_lifecycle_add_get_audio_and_clear_resets_stop_flag() {
+fn queue_lifecycle_add_and_clear_resets_stop_flag() {
     let queue = FragmentQueue::new();
     assert!(queue.is_empty());
     assert_eq!(queue.len(), 0);
@@ -14,12 +14,6 @@ fn queue_lifecycle_add_get_audio_and_clear_resets_stop_flag() {
     queue.add_fragment(create_test_fragment("First", 0, 2));
     assert!(!queue.is_empty());
     assert_eq!(queue.len(), 1);
-    assert!(!queue.has_audio(0));
-
-    let fake_audio = vec![1, 2, 3, 4, 5];
-    queue.set_audio(0, fake_audio.clone());
-    assert!(queue.has_audio(0));
-    assert_eq!(queue.get_audio(0), Some(fake_audio));
 
     queue.add_fragments(vec![create_test_fragment("Second", 1, 2)]);
     assert_eq!(queue.len(), 2);

@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use regex::Regex;
 use serde::Serialize;
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
@@ -325,11 +325,13 @@ fn supervise(
 /// Returns as soon as the child is spawned. A supervisor thread then emits
 /// the terminal event (`done: true`) with the exit code, or with `None` when
 /// the run stalled and was killed. For `uv`, that thread also refreshes this process's PATH before it emits the event.
+/// `on_exit` gets the same exit code first, so it runs before the terminal event.
 fn spawn_streamed(
     app: tauri::AppHandle,
     engine: String,
     script_path: &PathBuf,
     extra_args: &[String],
+    on_exit: impl FnOnce(Option<i32>) + Send + 'static,
 ) -> Result<(), String> {
     let mut cmd = shell_command(script_path);
     cmd.args(extra_args);
@@ -353,6 +355,7 @@ fn spawn_streamed(
         if engine == "uv" {
             augment_path_for_local_engines();
         }
+        on_exit(exit_code);
         let _ = app.emit(
             "install-progress",
             InstallProgress {
@@ -676,6 +679,7 @@ fn spawn_external_console(
     engine: String,
     script_path: &PathBuf,
     extra_args: &[String],
+    on_exit: impl FnOnce(Option<i32>) + Send + 'static,
 ) -> Result<(), String> {
     static NEXT_LOG_ID: AtomicU64 = AtomicU64::new(0);
     let log_id = NEXT_LOG_ID.fetch_add(1, Ordering::Relaxed);
@@ -706,6 +710,7 @@ fn spawn_external_console(
         let _ = std::fs::remove_file(&log_path);
         // Any install can bootstrap uv on fresh Windows 11, so refresh PATH unconditionally.
         augment_path_for_local_engines();
+        on_exit(exit_code);
         let _ = app.emit(
             "install-progress",
             InstallProgress {
@@ -764,16 +769,33 @@ pub fn install_engine(
     );
 
     let args = installer_args(canonical, voice.as_deref(), cuda);
+    let hook_app = app.clone();
+    let on_exit = move |exit_code| note_install_finished(&hook_app, canonical, exit_code);
 
     #[cfg(target_os = "windows")]
     {
-        spawn_external_console(app, engine, &script_path, &args)?;
+        spawn_external_console(app, engine, &script_path, &args, on_exit)?;
         Ok(InstallOutput::Console)
     }
     #[cfg(not(target_os = "windows"))]
     {
-        spawn_streamed(app, engine, &script_path, &args)?;
+        spawn_streamed(app, engine, &script_path, &args, on_exit)?;
         Ok(InstallOutput::Streamed)
+    }
+}
+
+/// Runs when an installer run ends. A successful install clears the engine's
+/// unsupported verdict and prewarms the active engine. Without this, a prewarm
+/// that ran before the install would disable the daemon for the whole session.
+fn note_install_finished(app: &tauri::AppHandle, engine: &str, exit_code: Option<i32>) {
+    if exit_code != Some(0) {
+        return;
+    }
+    crate::tts::local_daemon::clear_unsupported(engine);
+    if let Some(config) = app.try_state::<std::sync::Mutex<crate::config::AppConfig>>() {
+        // Clone under the lock. The prewarm must not run while the config is held.
+        let tts = config.lock().unwrap_or_else(|p| p.into_inner()).tts.clone();
+        crate::commands::spawn_background_prewarm(tts);
     }
 }
 
@@ -832,7 +854,7 @@ pub fn uninstall_engine(app: tauri::AppHandle, engine: String) -> Result<(), Str
     );
     let args = vec!["--engine".to_string(), name.to_string()];
     // Tag events with the id the caller used so its dialog state matches.
-    spawn_streamed(app, engine, &script_path, &args)
+    spawn_streamed(app, engine, &script_path, &args, |_| {})
 }
 
 /// The uninstaller twin for this platform: `uninstall-engine.ps1` on Windows,

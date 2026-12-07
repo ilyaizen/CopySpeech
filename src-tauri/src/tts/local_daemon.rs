@@ -205,7 +205,8 @@ struct Slot {
     /// the SAME config wait for the resident model instead of forking a
     /// one-shot — on a 4GB GPU the overlap runs two model copies and OOMs.
     pending: Option<String>,
-    /// Key whose wrapper could not serve, so we stop paying the startup cost.
+    /// Key whose installed wrapper could not serve, so we stop paying the
+    /// startup cost. Cleared when the engine's install succeeds.
     unsupported: Option<String>,
     /// When the daemon last entered the pool (placed or returned). `None`
     /// while checked out (streaming) or while a start is pending, so the
@@ -490,6 +491,15 @@ pub fn prewarm(engine: &str, command: String, serve_args: Vec<String>) {
             }
         }
     });
+}
+
+/// Forget the unsupported verdict for `engine`, so its next prewarm starts the
+/// wrapper again. Call it when the engine's install succeeds: the wrapper on
+/// disk may be new, so the old verdict no longer describes it.
+pub fn clear_unsupported(engine: &str) {
+    if let Some(slot) = slots().get_mut(engine) {
+        slot.unsupported = None;
+    }
 }
 
 /// Whether this engine has an idle daemon. Deliberately not keyed on the exact
@@ -1092,6 +1102,91 @@ mod tests {
             started.elapsed() < Duration::from_secs(5),
             "a wedged pending start must not hang the caller, took {:?}",
             started.elapsed()
+        );
+        slots().remove(engine);
+    }
+
+    /// The startup prewarm can run before the installer writes the wrapper and
+    /// its `manifest.json`. That start fails for a reason the wrapper cannot
+    /// fix, so it must not set the unsupported verdict, or the daemon stays off
+    /// for the whole session. Once the install is complete, the same prewarm
+    /// must still probe the wrapper, so real wrapper failures stay guarded.
+    #[test]
+    fn prewarm_before_the_install_finishes_does_not_mark_unsupported() {
+        use crate::tts::TtsBackend;
+        let _lock = SLOTS_TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let engine = "tiny-voca";
+        slots().remove(engine);
+        let unsupported_of = || {
+            slots()
+                .get(engine)
+                .and_then(|slot| slot.unsupported.clone())
+        };
+
+        let root =
+            std::env::temp_dir().join(format!("copyspeech-prewarm-gate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let engine_root = root.join("tiny-voca");
+        let scripts = engine_root.join("scripts");
+        std::fs::create_dir_all(&scripts).expect("create engine dir");
+        let wrapper = scripts.join("copyspeech-tiny-voca.py");
+        std::fs::write(&wrapper, b"").expect("write wrapper");
+
+        // A command that cannot spawn fails at once, so the test never loads a model.
+        let backend = crate::tts::cli::CliTtsBackend::new(
+            "copyspeech-no-such-host".into(),
+            vec![wrapper.to_string_lossy().into_owned()],
+        );
+
+        backend.prewarm("voice");
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(
+            unsupported_of(),
+            None,
+            "a prewarm before the manifest exists must not mark the engine unsupported"
+        );
+
+        std::fs::write(engine_root.join("manifest.json"), b"{}").expect("write manifest");
+        backend.prewarm("voice");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while unsupported_of().is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        assert!(
+            unsupported_of().is_some(),
+            "a finished install must still start the wrapper and record its failure"
+        );
+
+        slots().remove(engine);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A wrapper that failed before its install finished leaves an unsupported
+    /// verdict behind. Clearing it on install success lets the next prewarm
+    /// start the daemon, instead of falling back to one-shot for the session.
+    #[cfg(windows)]
+    #[test]
+    fn clearing_an_unsupported_verdict_lets_the_next_prewarm_start() {
+        let _lock = SLOTS_TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let engine = "tts-unsupported-clear";
+        slots().remove(engine);
+        let args = wrapper_args(0, 10);
+        slots().entry(engine.to_string()).or_default().unsupported =
+            Some(key_of("powershell", &args));
+
+        prewarm(engine, "powershell".into(), args.clone());
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(
+            !is_ready(engine),
+            "an unsupported verdict must block the prewarm"
+        );
+
+        clear_unsupported(engine);
+        prewarm(engine, "powershell".into(), args);
+        wait_until(
+            || is_ready(engine),
+            Duration::from_secs(15),
+            "daemon ready after the verdict is cleared",
         );
         slots().remove(engine);
     }

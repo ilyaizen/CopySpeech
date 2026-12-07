@@ -19,13 +19,11 @@ pub enum QueueStatus {
     Stopped,
 }
 
-/// A queued fragment with its synthesized audio.
+/// A queued text fragment.
 #[derive(Clone)]
 pub struct QueuedFragment {
     /// The text fragment to speak
     pub fragment: TextFragment,
-    /// Synthesized audio bytes (None if not yet synthesized)
-    pub audio: Option<Vec<u8>>,
 }
 
 /// Fragment queue for sequential TTS playback.
@@ -53,10 +51,7 @@ impl FragmentQueue {
 
     /// Add a single text fragment to the queue.
     pub fn add_fragment(&self, fragment: TextFragment) {
-        let queued = QueuedFragment {
-            fragment,
-            audio: None,
-        };
+        let queued = QueuedFragment { fragment };
         let mut fragments = self.fragments.lock().unwrap();
         fragments.push(queued);
         log::debug!(
@@ -70,10 +65,7 @@ impl FragmentQueue {
     pub fn add_fragments(&self, fragments: Vec<TextFragment>) {
         let mut queue = self.fragments.lock().unwrap();
         for fragment in fragments {
-            queue.push(QueuedFragment {
-                fragment,
-                audio: None,
-            });
+            queue.push(QueuedFragment { fragment });
         }
         log::debug!(
             "[FragmentQueue] Added {} fragments to queue (total: {})",
@@ -155,26 +147,6 @@ impl FragmentQueue {
     pub fn get_fragment(&self, index: usize) -> Option<TextFragment> {
         let queue = self.fragments.lock().unwrap();
         queue.get(index).map(|q| q.fragment.clone())
-    }
-
-    /// Set synthesized audio for a fragment.
-    pub fn set_audio(&self, index: usize, audio: Vec<u8>) {
-        let mut queue = self.fragments.lock().unwrap();
-        if let Some(queued) = queue.get_mut(index) {
-            queued.audio = Some(audio);
-        }
-    }
-
-    /// Get synthesized audio for a fragment.
-    pub fn get_audio(&self, index: usize) -> Option<Vec<u8>> {
-        let queue = self.fragments.lock().unwrap();
-        queue.get(index).and_then(|q| q.audio.clone())
-    }
-
-    /// Check if a fragment has synthesized audio.
-    pub fn has_audio(&self, index: usize) -> bool {
-        let queue = self.fragments.lock().unwrap();
-        queue.get(index).map(|q| q.audio.is_some()).unwrap_or(false)
     }
 
     /// Move to the next fragment in the queue.

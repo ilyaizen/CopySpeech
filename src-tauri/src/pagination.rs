@@ -261,15 +261,48 @@ fn is_abbreviation(chars: &[char], pos: usize) -> bool {
     )
 }
 
+/// Character budget of the fragment at `index`: [`FIRST_FRAGMENT_CHARS`] for the
+/// first fragment, doubling for each later one, and capped at `max_size`. A
+/// `max_size` at or below the first budget gives every fragment `max_size`.
+fn fragment_budget(index: usize, max_size: usize) -> usize {
+    let mut budget = FIRST_FRAGMENT_CHARS.min(max_size);
+    for _ in 0..index {
+        if budget >= max_size {
+            break;
+        }
+        budget = budget.saturating_mul(2);
+    }
+    budget.min(max_size)
+}
+
+/// Shortest first fragment that stands alone: the trimmed text of `start..packed_end` is
+/// under [`MIN_FIRST_FRAGMENT_CHARS`], so the next sentence (ending at `next_end`) joins it.
+/// The join stops at `max_size` from `start`. The caller checks that no fragment precedes it.
+fn opener_takes_next(
+    chars: &[char],
+    start: usize,
+    packed_end: usize,
+    next_end: usize,
+    max_size: usize,
+) -> bool {
+    let opener: String = chars[start..packed_end].iter().collect();
+    opener.trim().chars().count() < MIN_FIRST_FRAGMENT_CHARS && next_end - start <= max_size
+}
+
 /// Split text into fragments at sentence boundaries, respecting the maximum fragment size.
-/// Each fragment will be as close to the target size as possible without splitting sentences.
+/// Each fragment holds whole sentences up to its budget from [`fragment_budget`], so the
+/// first fragment stays short and the first audio arrives sooner. A sentence longer than
+/// its budget stays whole while it fits `fragment_size`, and force-splits above that. A
+/// first fragment under [`MIN_FIRST_FRAGMENT_CHARS`] also takes the next sentence, within
+/// `fragment_size`.
 ///
 /// # Arguments
 /// * `text` - The text to split into fragments
 /// * `config` - Pagination configuration with fragment size setting
 ///
 /// # Returns
-/// A vector of text fragments. Returns a single fragment if pagination is disabled or text is short.
+/// A vector of text fragments. Returns a single fragment if pagination is disabled, or
+/// the text fits one first-fragment budget.
 pub fn paginate_text(text: &str, config: &PaginationConfig) -> Vec<TextFragment> {
     // If pagination is disabled or text is empty, return as single fragment
     if !config.enabled || text.is_empty() {
@@ -279,45 +312,52 @@ pub fn paginate_text(text: &str, config: &PaginationConfig) -> Vec<TextFragment>
     let max_size = config.fragment_size as usize;
     let text_len = text.chars().count();
 
-    // If text fits in one fragment, return as single fragment
-    if text_len <= max_size {
+    // Text within the first budget is one fragment. Longer text splits, so the
+    // first fragment is capped and the first audio starts sooner.
+    if text_len <= fragment_budget(0, max_size) {
         return vec![TextFragment::new(text.to_string(), 0, 1)];
     }
 
-    // Detect sentence boundaries
+    // Detect sentence boundaries. Non-empty text always yields at least one,
+    // because `detect_sentence_boundaries` falls back to a whole-text boundary.
     let boundaries = detect_sentence_boundaries(text);
-
     let chars: Vec<char> = text.chars().collect();
 
-    // If no boundaries found, force split at max_size (fallback)
-    if boundaries.is_empty() {
-        log::warn!(
-            "[Pagination] No sentence boundaries found, forcing split at {} chars",
-            max_size
-        );
-        let pieces = force_split_ranges(text, max_size);
-        return build_fragments(text, &chars, pieces);
-    }
-
-    // Build fragments by grouping sentences within max_size.
+    // Build fragments by grouping sentences within each fragment's budget.
     //
     // We iterate over sentence boundaries and accumulate sentences into the
-    // current fragment until adding the next sentence would exceed max_size,
+    // current fragment until adding the next sentence would exceed its budget,
     // then we cut. Pieces are kept as untrimmed char ranges so exact source
     // spans survive the trim.
     let mut pieces: Vec<(usize, usize)> = Vec::new(); // char ranges in `text`
     let mut fragment_start = 0; // start of the current accumulating fragment
 
     for (idx, boundary) in boundaries.iter().enumerate() {
-        let sentence_end = boundary.position + 1; // position after the delimiter
+        // Position after the delimiter.
+        let sentence_end = boundary.position + 1;
+        // The fragment being accumulated has index `pieces.len()`.
+        let budget = fragment_budget(pieces.len(), max_size);
         let current_fragment_len = sentence_end - fragment_start;
 
-        // Check if including this sentence would exceed the limit
-        if current_fragment_len > max_size {
+        // Check if including this sentence would exceed the budget
+        if current_fragment_len > budget {
             // If we already have accumulated sentences before this one, flush them
             if idx > 0 {
                 let prev_end = boundaries[idx - 1].position + 1;
                 if prev_end > fragment_start {
+                    // A too-short first fragment takes this sentence too, and the
+                    // next iteration flushes the pair.
+                    if pieces.is_empty()
+                        && opener_takes_next(
+                            &chars,
+                            fragment_start,
+                            prev_end,
+                            sentence_end,
+                            max_size,
+                        )
+                    {
+                        continue;
+                    }
                     let fragment: String = chars[fragment_start..prev_end].iter().collect();
                     if !fragment.trim().is_empty() {
                         pieces.push((fragment_start, prev_end));
@@ -328,6 +368,7 @@ pub fn paginate_text(text: &str, config: &PaginationConfig) -> Vec<TextFragment>
 
             // Now check if this single sentence is itself longer than max_size.
             // If so, force-split it, then continue from after this sentence.
+            // A sentence between its budget and max_size stays whole.
             let lone_len = sentence_end - fragment_start;
             if lone_len > max_size {
                 let lone_text: String = chars[fragment_start..sentence_end].iter().collect();
@@ -338,13 +379,31 @@ pub fn paginate_text(text: &str, config: &PaginationConfig) -> Vec<TextFragment>
             }
             // Otherwise this sentence starts a new fragment, continue accumulating
         }
-        // else: sentence fits within max_size from fragment_start, keep accumulating
+        // else: sentence fits within its budget from fragment_start, keep accumulating
     }
 
     // Add the final fragment (text from fragment_start to end). The tail is
     // often a single unpunctuated sentence (chat, a list, a pasted URL), so an
     // oversized tail must be split rather than accepted as one giant fragment.
     if fragment_start < chars.len() {
+        let tail_budget = fragment_budget(pieces.len(), max_size);
+        // Below the cap, the sentences before an oversized tail close first, so
+        // the tail starts its own fragment and gets its own budget check. At the
+        // cap, an oversized tail is force-split with the accumulated sentences.
+        if chars.len() - fragment_start > tail_budget && tail_budget < max_size {
+            let last_end = boundaries.last().map_or(0, |b| b.position + 1);
+            // A too-short first fragment keeps an unpunctuated tail that fits max_size.
+            let takes_tail = pieces.is_empty()
+                && last_end > fragment_start
+                && opener_takes_next(&chars, fragment_start, last_end, chars.len(), max_size);
+            if last_end > fragment_start && !takes_tail {
+                let accumulated: String = chars[fragment_start..last_end].iter().collect();
+                if !accumulated.trim().is_empty() {
+                    pieces.push((fragment_start, last_end));
+                }
+                fragment_start = last_end;
+            }
+        }
         let final_text: String = chars[fragment_start..].iter().collect();
         if !final_text.trim().is_empty() {
             if chars.len() - fragment_start > max_size {
@@ -358,9 +417,11 @@ pub fn paginate_text(text: &str, config: &PaginationConfig) -> Vec<TextFragment>
     }
 
     // Nothing splittable (e.g. whitespace-only input) — speak it verbatim. A
-    // single computed piece must still be built: collapsing it back to the
-    // whole text would discard the computed slice and lose source spans.
-    if pieces.is_empty() {
+    // single computed piece above fragment_size must still be built: collapsing
+    // it back to the whole text would discard the computed slice and lose source
+    // spans. Within fragment_size, one piece is the text as given, as before the
+    // first budget, so padding is kept.
+    if pieces.is_empty() || (pieces.len() == 1 && text_len <= max_size) {
         return vec![TextFragment::new(text.to_string(), 0, 1)];
     }
 
@@ -403,8 +464,18 @@ fn build_fragments(_text: &str, chars: &[char], pieces: Vec<(usize, usize)>) -> 
 /// input limit already enforced in the synthesis path (OpenAI rejects past it).
 const TOKEN_HARD_CAP: usize = 4096;
 
-/// Fallback: split text into `max_size`-bounded ranges when no usable sentence
-/// boundaries exist. Returns untrimmed char ranges into `text`.
+/// Character budget of the first fragment. Each later fragment doubles the
+/// budget (150, 300, 600, ...) until it reaches the configured `fragment_size`.
+/// The first fragment is the first audio, and a smaller one plays sooner.
+const FIRST_FRAGMENT_CHARS: usize = 150;
+
+/// Shortest first fragment that stands alone. A shorter opener (`Hello.`) takes
+/// the next whole sentence, even past [`FIRST_FRAGMENT_CHARS`], so the second
+/// fragment does not synthesize while the opener plays.
+const MIN_FIRST_FRAGMENT_CHARS: usize = 40;
+
+/// Split text into `max_size`-bounded ranges. Used for a sentence or tail that
+/// is longer than `max_size`. Returns untrimmed char ranges into `text`.
 ///
 /// Cuts land on whitespace whenever one is reachable, so a word is never broken
 /// in half. A token longer than `max_size` is kept whole (up to
@@ -499,12 +570,13 @@ fn is_cjk_clause_delimiter(c: char) -> bool {
     )
 }
 
-/// Check if text should be paginated based on length and configuration.
+/// Check if text should be paginated: it is longer than the first fragment's budget,
+/// so it takes the capped first fragment. Matches the fast path in [`paginate_text`].
 pub fn should_paginate(text: &str, config: &PaginationConfig) -> bool {
     if !config.enabled {
         return false;
     }
-    text.chars().count() > config.fragment_size as usize
+    text.chars().count() > fragment_budget(0, config.fragment_size as usize)
 }
 
 #[cfg(test)]

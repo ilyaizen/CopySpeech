@@ -6,7 +6,7 @@ use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
 use std::io::{BufReader, Cursor};
 use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::thread;
 
@@ -348,6 +348,21 @@ impl AudioPlayerInner {
     }
 }
 
+/// How long the player loop waits for a command while audio plays. The loop
+/// must poll then, because playback can end without a command.
+const PLAYING_POLL: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Wait for the next command. While audio plays, the wait ends after
+/// `PLAYING_POLL` so the loop sees the end of playback. While idle, the wait
+/// blocks: a stopped sink cannot start without a command.
+fn next_command<T>(rx: &Receiver<T>, playing: bool) -> Result<T, RecvTimeoutError> {
+    if playing {
+        rx.recv_timeout(PLAYING_POLL)
+    } else {
+        rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
+    }
+}
+
 /// Playback state information for the frontend.
 #[derive(Clone, serde::Serialize)]
 pub struct PlaybackState {
@@ -404,7 +419,7 @@ impl AudioPlayer {
                 }
                 prev_playing = now_playing;
 
-                match rx.recv_timeout(std::time::Duration::from_millis(50)) {
+                match next_command(&rx, now_playing) {
                     Ok(cmd) => match cmd {
                         AudioCommand::Play(wav_bytes) => {
                             if let Err(e) = player.play(wav_bytes) {
@@ -532,5 +547,31 @@ impl AudioPlayer {
     /// Get the currently playing history entry ID.
     pub fn get_playing_entry_id(&self) -> Option<String> {
         self.currently_playing_entry_id.lock().ok()?.clone()
+    }
+}
+
+#[cfg(test)]
+mod wait_tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn idle_wait_blocks_until_a_command_arrives() {
+        let (tx, rx) = channel::<u8>();
+        let (done_tx, done_rx) = channel();
+        std::thread::spawn(move || {
+            let _ = done_tx.send(next_command(&rx, false));
+        });
+        // An idle wait must not poll: no result within 200 ms.
+        assert!(done_rx.recv_timeout(Duration::from_millis(200)).is_err());
+        tx.send(7).unwrap();
+        let received = done_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(received, Ok(7));
+    }
+
+    #[test]
+    fn playing_wait_times_out_without_a_command() {
+        let (_tx, rx) = channel::<u8>();
+        assert_eq!(next_command(&rx, true), Err(RecvTimeoutError::Timeout));
     }
 }

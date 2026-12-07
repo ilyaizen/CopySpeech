@@ -7,10 +7,8 @@ use crate::hud;
 use std::sync::Mutex;
 use tauri::{Emitter, State};
 
-use super::CachedAudio;
-
-/// History replay functions (`replay_cached`, `play_history_entry`,
-/// `play_history_batch`) are intentional interjections: they claim unscoped
+/// History replay functions (`play_history_entry`, `play_history_batch`)
+/// are intentional interjections: they claim unscoped
 /// playback (no reading id) and emit immediately, bypassing the queued gate
 /// that serializes `speak_now` and `speak_queued`. This means a history replay
 /// can play between fragments of an active queued reading. The behavior is by
@@ -24,50 +22,6 @@ pub fn abort_synthesis(app: tauri::AppHandle) -> Result<(), String> {
         log::debug!("[IPC] abort_synthesis called");
     }
     crate::abort::do_abort_synthesis(&app);
-    Ok(())
-}
-
-/// Replay the most recently cached audio without re-synthesizing.
-/// Emits "audio-ready" event to frontend with base64-encoded audio.
-#[tauri::command]
-pub fn replay_cached(
-    app: tauri::AppHandle,
-    cache: State<'_, Mutex<CachedAudio>>,
-) -> Result<(), String> {
-    if crate::logging::is_debug_mode() {
-        log::debug!("[IPC] replay_cached called");
-    }
-    let (wav_bytes, text, captions) = {
-        let cache = cache.lock().unwrap();
-        (
-            cache
-                .wav_bytes
-                .clone()
-                .ok_or_else(|| "No cached audio to replay".to_string())?,
-            cache.text.clone().unwrap_or_default(),
-            cache.captions.clone(),
-        )
-    };
-
-    use base64::{engine::general_purpose, Engine as _};
-    let encoded = general_purpose::STANDARD.encode(&wav_bytes);
-    crate::speak_requests::claim_unscoped_playback();
-    if let Err(e) = app.emit(
-        "audio-fragment-ready",
-        super::AudioFragmentEvent {
-            audio_base64: encoded,
-            fragment_index: 0,
-            fragment_total: 1,
-            is_final: true,
-            text,
-            captions,
-            session_id: None,
-            reading_id: None,
-        },
-    ) {
-        log::warn!("Failed to emit audio-ready: {}", e);
-    }
-
     Ok(())
 }
 
@@ -222,7 +176,7 @@ pub fn set_volume(config: State<'_, Mutex<AppConfig>>, volume: u8) -> Result<(),
 }
 
 /// Play audio from a history entry if it has an output file.
-/// Emits "audio-ready" event to frontend with base64-encoded audio.
+/// Emits "audio-fragment-ready" event to frontend with base64-encoded audio.
 #[tauri::command]
 pub fn play_history_entry(
     app: tauri::AppHandle,
@@ -298,7 +252,7 @@ pub fn play_history_entry(
             reading_id: None,
         },
     ) {
-        log::warn!("Failed to emit audio-ready: {}", e);
+        log::warn!("Failed to emit audio-fragment-ready: {}", e);
     }
 
     log::info!("Playing history entry: {}", entry_id);

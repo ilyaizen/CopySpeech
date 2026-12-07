@@ -598,7 +598,7 @@ pub fn delete_history_batch(
 /// Play all audio fragments in a batch sequentially.
 /// Emits audio-fragment-ready events for each fragment.
 ///
-/// Like `replay_cached` and `play_history_entry`, this is an intentional
+/// Like `play_history_entry`, this is an intentional
 /// interjection: it claims unscoped playback (no reading id) for each fragment,
 /// bypassing the queued gate. A batch replay can therefore play between
 /// fragments of an active queued reading. This is by design — history replay is

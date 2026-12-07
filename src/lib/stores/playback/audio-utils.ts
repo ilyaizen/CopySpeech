@@ -87,14 +87,38 @@ export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
   v.setUint16(34, 16, true);
   ws(36, "data");
   v.setUint32(40, dataSize, true);
+  // Fetch each channel once: `getChannelData` per sample re-reads the buffer every time.
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
   let off = 44;
   for (let i = 0; i < N; i++) {
     for (let c = 0; c < numCh; c++) {
-      v.setInt16(off, Math.max(-1, Math.min(1, buffer.getChannelData(c)[i])) * 0x7fff, true);
+      v.setInt16(off, Math.max(-1, Math.min(1, channels[c][i])) * 0x7fff, true);
       off += 2;
     }
   }
   return new Blob([ab], { type: "audio/wav" });
+}
+
+/** Static `Uint8Array.fromBase64` (ES2026). Absent on engines without the Base64 proposal. */
+interface Base64Uint8ArrayCtor {
+  fromBase64?: (base64: string) => Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Decode standard base64 into bytes. Uses `Uint8Array.fromBase64` when the engine
+ * has it, and otherwise the byte-by-byte `atob` loop.
+ */
+export function decodeBase64(base64: string): Uint8Array<ArrayBuffer> {
+  // SAFETY: the optional `fromBase64` member models its absence on older engines; it is read only behind the truthiness check below.
+  const ctor = Uint8Array as Base64Uint8ArrayCtor;
+  if (ctor.fromBase64) return ctor.fromBase64(base64);
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
 }
 
 /**

@@ -537,9 +537,18 @@ fn start_unix_socket(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// True when a browser session is live. The audio listeners run on every
+/// synthesis event, so they check this before they parse the payload.
+fn has_browser_session(sessions: &Mutex<HashMap<String, Arc<BrowserSession>>>) -> bool {
+    !sessions.lock().unwrap().is_empty()
+}
+
 /// Record captions from an `audio-fragment-ready` payload onto the active
 /// session, verifying the fragment text tiles the expected spoken text.
 fn handle_fragment_event(app: &AppHandle, payload: &str) {
+    if !has_browser_session(&app.state::<BrowserBridge>().sessions) {
+        return;
+    }
     let Ok(event) = serde_json::from_str::<Value>(payload) else {
         return;
     };
@@ -562,6 +571,9 @@ fn handle_fragment_event(app: &AppHandle, payload: &str) {
 
 /// Same for the streaming path: chunks repeat per-fragment captions.
 fn handle_stream_chunk_event(app: &AppHandle, payload: &str) {
+    if !has_browser_session(&app.state::<BrowserBridge>().sessions) {
+        return;
+    }
     let Ok(event) = serde_json::from_str::<Value>(payload) else {
         return;
     };
@@ -946,8 +958,13 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                 .ok_or("Missing action")?;
 
             match action {
-                "pause" | "resume" => {
-                    let _ = app.emit("playback-toggle-pause", ());
+                // Explicit events: `playback-toggle-pause` would flip the state, so a
+                // resume sent while playing would pause the reading.
+                "pause" => {
+                    let _ = app.emit("playback-pause", ());
+                }
+                "resume" => {
+                    let _ = app.emit("playback-resume", ());
                 }
                 "skip-back" => {
                     let _ = app.emit("playback-skip-backward", ());
@@ -1736,6 +1753,20 @@ mod tests {
             #[cfg(not(target_os = "windows"))]
             stream: Mutex::new(None),
         }
+    }
+
+    /// The audio listeners skip their payload parse until a session exists.
+    #[test]
+    fn audio_listeners_see_a_session_only_after_one_is_registered() {
+        let sessions = Mutex::new(HashMap::new());
+        assert!(!has_browser_session(&sessions));
+
+        let session = session_with("Hi.", "Hi.", vec![("Hi.", 0, 3)], None);
+        sessions
+            .lock()
+            .unwrap()
+            .insert("r".to_string(), Arc::new(session));
+        assert!(has_browser_session(&sessions));
     }
 
     #[test]

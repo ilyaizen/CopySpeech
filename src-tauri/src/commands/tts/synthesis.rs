@@ -23,8 +23,8 @@ use super::helpers::{
     voice_display_name, SynthesisGuard,
 };
 use crate::commands::{
-    AudioFragmentEvent, AudioStreamChunkEvent, CachedAudio, PaginationEvent,
-    PlaybackStreamFailedEvent, ReadingFailedEvent,
+    AudioFragmentEvent, AudioStreamChunkEvent, PaginationEvent, PlaybackStreamFailedEvent,
+    ReadingFailedEvent,
 };
 
 // ── Helper Functions ──────────────────────────────────────────────────────────
@@ -472,7 +472,7 @@ fn add_history_with_metadata(
     );
 }
 
-/// Emit audio-ready event with base64 encoded audio
+/// Emit the whole reading as one `audio-fragment-ready` fragment (index 0 of 1).
 fn emit_audio_ready(
     app: &AppHandle,
     speech: &SpeechAudio,
@@ -852,16 +852,6 @@ fn save_to_history_storage(
     path
 }
 
-/// Cache audio for replay
-fn cache_audio(app: &AppHandle, speech: &SpeechAudio, text: &str) {
-    let wav_bytes = &speech.bytes;
-    let cache = app.state::<Mutex<CachedAudio>>();
-    let mut cache = cache.lock().unwrap();
-    cache.wav_bytes = Some(wav_bytes.to_vec());
-    cache.text = Some(text.to_string());
-    cache.captions = speech.captions.clone();
-}
-
 /// Content-addressed speech cache: audio saved under a hash of the sanitized
 /// text, engine and voice, so a repeated message replays without a provider
 /// request. It is independent of the history log: history auto-delete can evict
@@ -1142,7 +1132,6 @@ fn replay_saved_audio(
     session_id: Option<&str>,
     scope: AbortScope,
 ) {
-    cache_audio(app, speech, text);
     hud::show_hud(
         app,
         extract_envelope_or_default(&speech.bytes),
@@ -1588,6 +1577,9 @@ async fn speak_now_internal(
         playback_speed,
     ) && !cache_hit
         && !output_config.enabled;
+    // Set when the reading split: each fresh fragment recorded its own telemetry,
+    // and this is their combined generation time.
+    let mut paginated_generation_ms: Option<u64> = None;
     let (wav_bytes, already_streamed) = if let Some((speech, source)) = cached {
         match source {
             CachedSource::History => {
@@ -1603,7 +1595,7 @@ async fn speak_now_internal(
         // keep each request under the provider's input limit (OpenAI rejects
         // anything past 4096 characters). Each fragment then streams on its own,
         // so long text is both accepted and low-latency.
-        let (wav, emitted_fragments) = synthesize_paginated(
+        let (wav, emitted_fragments, generation_ms) = synthesize_paginated(
             &app,
             backend_arc.clone(),
             &text,
@@ -1623,6 +1615,7 @@ async fn speak_now_internal(
             &pagination_config,
         )
         .await?;
+        paginated_generation_ms = generation_ms;
         (wav, streaming_playback || emitted_fragments)
     } else if streaming_playback {
         let (wav, _ttfa_ms) = synthesize_streaming_and_emit(
@@ -1654,10 +1647,12 @@ async fn speak_now_internal(
     }
 
     let synthesis_duration = synthesis_start.elapsed();
-    let synthesis_ms = synthesis_duration.as_millis() as u64;
+    // A split reading's synthesis time is its fresh fragments' generation time. The
+    // wait between fragments is playback, and the whole span would skew estimates.
+    let synthesis_ms = paginated_generation_ms.unwrap_or(synthesis_duration.as_millis() as u64);
 
-    // A replay took no synthesis time; recording it would skew estimates.
-    if !cache_hit {
+    // A replay took no synthesis time, and a split reading recorded each fragment.
+    if !cache_hit && paginated_generation_ms.is_none() {
         record_telemetry(
             &telemetry_state,
             &engine_str(&eff.engine),
@@ -1818,6 +1813,11 @@ async fn wait_for_jit_window(
 /// therefore pays only for the fragment already in flight, and a pause freezes
 /// the playback position, which naturally stops further generation until the
 /// reading resumes.
+///
+/// Returns the joined audio, whether fragments were emitted as they synthesized,
+/// and the generation time of the fresh fragments (`None` when the text was one
+/// fragment and the caller records it as a whole). Each fresh fragment records its
+/// own telemetry sample: the JIT wait between fragments is playback, not synthesis.
 async fn synthesize_paginated(
     app: &AppHandle,
     backend_arc: Arc<Box<dyn TtsBackend>>,
@@ -1836,7 +1836,7 @@ async fn synthesize_paginated(
     session_id: Option<String>,
     scope: AbortScope,
     pagination_config: &crate::config::PaginationConfig,
-) -> Result<(SpeechAudio, bool), String> {
+) -> Result<(SpeechAudio, bool, Option<u64>), String> {
     let fragments = pagination::paginate_text(text, pagination_config);
 
     if fragments.len() <= 1 {
@@ -1865,7 +1865,7 @@ async fn synthesize_paginated(
             .await
             .map_err(|e| report_section_failure(app, 0, 1, scope, e))
         }?;
-        return Ok((speech, false));
+        return Ok((speech, false, None));
     }
 
     log::info!(
@@ -1892,11 +1892,13 @@ async fn synthesize_paginated(
     // The slowest generation cost seen so far in this reading sets the next
     // lead: provider latency is heavy-tailed, so the last cost alone underrates it.
     let mut peak_cost = Duration::ZERO;
+    // Generation time of the fresh fragments only: the JIT wait is playback time.
+    let mut generated_ms: u64 = 0;
     for (i, fragment) in fragments.iter().enumerate() {
         // Check for abort
         if scope.aborted() {
             log::info!("[TTS] Pagination aborted by user");
-            return Ok((Vec::new().into(), false));
+            return Ok((Vec::new().into(), false, Some(generated_ms)));
         }
 
         // Just-in-time: submit fragment i only once fragment i-1 is about to
@@ -1920,7 +1922,7 @@ async fn synthesize_paginated(
             )
             .await
             {
-                return Ok((Vec::new().into(), false));
+                return Ok((Vec::new().into(), false, Some(generated_ms)));
             }
         }
 
@@ -2008,29 +2010,14 @@ async fn synthesize_paginated(
             speech
         };
 
-        // Cache a fresh fragment as soon as it exists: an early stop must keep
-        // the audio it already paid for, so the next repeat replays it.
-        if !fragment_from_cache {
-            save_speech_cache(
-                &speech_cache_dir(),
-                &frag_wav,
-                &engine_str_val,
-                voice,
-                &fragment.text,
-            );
-        }
-
-        if scope.aborted() {
-            return Ok((Vec::new().into(), false));
-        }
-        if !streaming {
-            if i == 0 {
-                hud::show_hud(
-                    app,
-                    extract_envelope_or_default(&frag_wav.bytes),
-                    Some(text.to_string()),
-                );
-            }
+        // Generation time of this fragment, measured before the emit below.
+        let generation_ms = generation_started.elapsed().as_millis() as u64;
+        // A stopped reading draws and emits nothing. Its fresh audio still goes
+        // to the cache below: an early stop keeps the audio it already paid for.
+        let stopped = scope.aborted();
+        if !stopped && !streaming {
+            // Emit first, so the HUD envelope scan and the cache write below
+            // cannot delay first audio.
             emit_audio_fragment(
                 app,
                 &frag_wav,
@@ -2040,13 +2027,43 @@ async fn synthesize_paginated(
                 session_id.as_deref(),
                 scope,
             );
+            if i == 0 {
+                hud::show_hud(
+                    app,
+                    extract_envelope_or_default(&frag_wav.bytes),
+                    Some(text.to_string()),
+                );
+            }
+        }
+        if !fragment_from_cache {
+            save_speech_cache(
+                &speech_cache_dir(),
+                &frag_wav,
+                &engine_str_val,
+                voice,
+                &fragment.text,
+            );
+        }
+        if stopped {
+            return Ok((Vec::new().into(), false, Some(generated_ms)));
+        }
+        if !fragment_from_cache {
+            generated_ms += generation_ms;
+            // Telemetry rewrites its whole file, so it waits for the emit.
+            record_telemetry(
+                telemetry_state,
+                &engine_str_val,
+                voice,
+                fragment.text.len(),
+                generation_ms,
+            );
         }
         fragment_durations_ms.push(wav_duration_ms(&frag_wav.bytes).unwrap_or(0));
         fragment_audio.push((frag_wav, fragment.text.clone()));
     }
 
     crate::tts::captions::concat_speech(fragment_audio)
-        .map(|speech| (speech, !streaming))
+        .map(|speech| (speech, !streaming, Some(generated_ms)))
         // A concat failure lands after fragments were already emitted and may
         // be playing: surface it as a reading failure so the webview queue
         // stops waiting for the final fragment that will never arrive.
@@ -2162,8 +2179,16 @@ fn handle_playback_output(
     scope: AbortScope,
 ) -> Result<(), String> {
     let wav_bytes = &speech.bytes;
-    let envelope = extract_envelope_or_default(wav_bytes);
 
+    // Emit audio to frontend for browser-native playback. Skipped when PCM
+    // chunks were already forwarded by the streaming synthesis path.
+    if !already_streamed {
+        emit_audio_ready(app, speech, text, session_id, scope);
+    }
+
+    // History and HUD come after the emit: history rewrites its file, and the
+    // HUD envelope needs a full WAV scan.
+    let envelope = extract_envelope_or_default(wav_bytes);
     let engine_id = engine_identifier(engine);
     let voice_name = voice_display_name(engine, tts_config, voice, voice_label);
     let audio_ext = backend_arc.file_extension().to_string();
@@ -2186,17 +2211,8 @@ fn handle_playback_output(
         let _ = app.emit("history-updated", ());
     }
 
-    // Cache audio for replay
-    cache_audio(app, speech, text);
-
     // Show HUD with waveform visualization
     hud::show_hud(app, envelope, Some(text.to_string()));
-
-    // Emit audio to frontend for browser-native playback. Skipped when PCM
-    // chunks were already forwarded by the streaming synthesis path.
-    if !already_streamed {
-        emit_audio_ready(app, speech, text, session_id, scope);
-    }
 
     // Keep the content-addressed copy independent of history: history
     // auto-delete can evict its entry, and this copy still answers a repeat
@@ -2587,6 +2603,22 @@ async fn speak_queued_internal(
         }
         fragment_durations_ms.push(wav_duration_ms(&wav_bytes.bytes).unwrap_or(0));
 
+        // Emit before any disk write or WAV scan below, so the webview gets the
+        // audio as soon as it exists. Skipped when the PCM chunks were already
+        // forwarded by the streaming path above.
+        if !streamed {
+            emit_audio_fragment(
+                &app,
+                &wav_bytes,
+                index,
+                total,
+                fragment.text.clone(),
+                session_id.as_deref(),
+                scope,
+            );
+        }
+
+        // Telemetry rewrites its whole file, so it waits for the emit.
         if !replaying {
             record_telemetry(
                 &telemetry_state,
@@ -2595,12 +2627,6 @@ async fn speak_queued_internal(
                 fragment.text.len(),
                 fragment_duration.as_millis() as u64,
             );
-        }
-
-        // Store audio in queue
-        {
-            let q = queue.lock().unwrap();
-            q.set_audio(index, wav_bytes.bytes.clone());
         }
 
         log::debug!(
@@ -2662,20 +2688,6 @@ async fn speak_queued_internal(
             let _ = app.emit("history-updated", ());
         }
 
-        // Emit audio fragment for streaming playback. Skipped when the PCM
-        // chunks were already forwarded by the streaming path above.
-        if !streamed {
-            emit_audio_fragment(
-                &app,
-                &wav_bytes,
-                index,
-                total,
-                fragment.text.clone(),
-                session_id.as_deref(),
-                scope,
-            );
-        }
-
         // Emit fragment events
         let _ = app.emit(
             "pagination:fragment-ready",
@@ -2727,8 +2739,8 @@ pub async fn speak_history_entry(
     telemetry_state: State<'_, Mutex<telemetry::TelemetryLog>>,
     entry_id: String,
 ) -> Result<(), String> {
-    // A history replay is not a reading: it emits only `audio-ready` (a batch
-    // event with no reading identity), so its helper scope carries none. Its
+    // A history replay is not a reading: it emits only `audio-fragment-ready`
+    // with no reading identity, so its helper scope carries none. Its
     // audio claims "no reading" through `claim_unscoped_playback` semantics.
     let scope = AbortScope::begin();
     let _synthesis_guard = SynthesisGuard::new(&app);
@@ -2799,7 +2811,11 @@ pub async fn speak_history_entry(
     }
     let synthesis_ms = synthesis_start.elapsed().as_millis() as u64;
 
-    // Record telemetry
+    // Emit first, so the webview gets the audio before telemetry, history, the
+    // cache, or the HUD envelope scan below can delay first audio.
+    emit_audio_ready(&app, &wav_bytes, &text, None, scope);
+
+    // Telemetry, history, and the cache rewrite files, so they wait for the emit.
     record_telemetry(
         &telemetry_state,
         &engine_str_val,
@@ -2808,7 +2824,8 @@ pub async fn speak_history_entry(
         synthesis_ms,
     );
 
-    // Extract envelope
+    // The HUD envelope scans the whole WAV, and history stores its duration, so
+    // both come after the emit and before history.
     let envelope = extract_envelope_or_default(&wav_bytes.bytes);
 
     if history_on {
@@ -2840,9 +2857,6 @@ pub async fn speak_history_entry(
 
     // Show HUD with waveform visualization
     hud::show_hud(&app, envelope, Some(text.clone()));
-
-    // Emit audio to frontend
-    emit_audio_ready(&app, &wav_bytes, &text, None, scope);
 
     log::info!("Re-spoke history entry: {}", entry_id);
     Ok(())

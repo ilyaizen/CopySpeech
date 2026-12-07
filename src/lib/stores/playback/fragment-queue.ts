@@ -13,7 +13,7 @@ export interface QueuedFragment {
   /** Browser-companion session this clip belongs to, if one follows it */
   sessionId?: string | null;
   /** Reading this fragment belongs to; null for a helper-scope emit
-   * (history replay, cached replay, legacy audio-ready). The store
+   * (history replay, cached replay). The store
    * attributes its playback-finished to it, so a control-server /speak
    * --wait matches its own playback instead of a foreign reading's. */
   readingId: number | null;

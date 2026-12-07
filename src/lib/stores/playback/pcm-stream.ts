@@ -12,6 +12,7 @@
  * at) and letting not-yet-arrived chunks continue seamlessly afterwards.
  */
 import { TimeStretcher, type PcmChannel } from "./time-stretch";
+import { decodeBase64 } from "./audio-utils";
 
 /** Payload of one `audio-stream-chunk` event (matches AudioStreamChunkEvent). */
 export interface StreamChunkPayload {
@@ -97,16 +98,14 @@ const IDLE_COMPLETE_MS = 2000;
 /** Wall seconds of rendered audio kept around for rewind. */
 const REWIND_HISTORY_SECONDS = 30;
 
-/** Decode standard base64 into bytes (mirrors the browser atob path). */
+/** Decode standard base64 into bytes, placing any carried partial frame first. */
 function base64ToBytes(base64: string, prefix: Uint8Array | null): Uint8Array {
-  const binary = atob(base64);
-  const offset = prefix?.length ?? 0;
-  const bytes = new Uint8Array(offset + binary.length);
-  if (prefix) bytes.set(prefix);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[offset + i] = binary.charCodeAt(i);
-  }
-  return bytes;
+  const bytes = decodeBase64(base64);
+  if (!prefix) return bytes;
+  const joined = new Uint8Array(prefix.length + bytes.length);
+  joined.set(prefix);
+  joined.set(bytes, prefix.length);
+  return joined;
 }
 
 /**
