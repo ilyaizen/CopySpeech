@@ -249,7 +249,7 @@ impl EdgeTtsBackend {
             "python",
             "-c",
         ])
-        .arg(include_str!("../../../scripts/edge/copyspeech-edge.py"))
+        .arg(include_str!("../../../scripts/engines/copyspeech-edge.py"))
         .arg(&input_path)
         .arg(&output_path)
         .arg(voice)

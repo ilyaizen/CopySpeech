@@ -26,167 +26,22 @@ alignment.
 
 import argparse
 import contextlib
-import glob
 import json
-import os
-import re
 import sys
-import wave
 from pathlib import Path
 
+from copyspeech_wrapper_common import (
+    enable_cuda_dlls,
+    offset_timings,
+    pcm16,
+    read_text,
+    split_sentences,
+    utf16_len,
+    word_timings,
+    write_wav,
+)
+
 SAMPLE_RATE = 24000
-
-# Sentence end: terminal punctuation (CJK included) plus any closing quotes
-# and the trailing whitespace. The pieces concatenate back to the input text.
-_SENTENCE_END = re.compile(r"[.!?。！？]+[\"'”’)]*\s*")
-
-_WORD = re.compile(r"\S+")
-
-
-def enable_cuda_dlls() -> None:
-    """Put the nvidia-* wheel CUDA libraries where onnxruntime finds them.
-
-    onnxruntime-gpu and torch do not locate cuDNN/cuBLAS on their own. Since
-    Python 3.8 the process PATH is ignored for extension-module dependencies —
-    only os.add_dll_directory counts there — but onnxruntime then loads
-    cudnn64_9.dll and cublas64_13.dll with plain LoadLibrary, which ignores
-    add_dll_directory and honors PATH, so both are set. Globs both the CUDA 12
-    wheel layout (nvidia/<pkg>/bin) and CUDA 13, which consolidates under
-    nvidia/cu13/bin/<arch>.
-
-    Linux: the onnxruntime-gpu wheel has no RPATH into the nvidia-* wheels, so
-    ORT's own preload_dlls() dlopens them (it knows the CUDA 13 nvidia/cu13/lib
-    layout). It prints, and stdout is the daemon protocol, so it goes to stderr.
-
-    A no-op when the nvidia-* wheels are not installed; the caller then fails
-    loudly at session creation rather than silently on CPU.
-    """
-    try:
-        import nvidia
-    except ImportError:
-        print(
-            "WARNING: --device cuda but no nvidia-* runtime wheels in this project; "
-            "re-run the installer with -Cuda",
-            file=sys.stderr,
-            flush=True,
-        )
-        return
-    if os.name != "nt":
-        import onnxruntime
-
-        with contextlib.redirect_stdout(sys.stderr):
-            onnxruntime.preload_dlls()
-        return
-    root = list(nvidia.__path__)[0]
-    dirs = []
-    for pattern in ("*/bin", "*/bin/*"):
-        for path in glob.glob(os.path.join(root, pattern)):
-            if os.path.isdir(path):
-                os.add_dll_directory(path)
-                dirs.append(path)
-    if dirs:
-        os.environ["PATH"] = ";".join(dirs) + ";" + os.environ["PATH"]
-
-
-def read_text(args) -> str:
-    if args.text_file:
-        return Path(args.text_file).read_text(encoding="utf-8")
-    if args.text:
-        return args.text
-    print("ERROR: provide --text or --text-file", file=sys.stderr)
-    sys.exit(2)
-
-
-def utf16_len(s: str) -> int:
-    """UTF-16 code units — the offset unit CopySpeech's captions address."""
-    return len(s.encode("utf-16-le")) // 2
-
-
-def split_sentences(text: str) -> list[str]:
-    """Split on terminal punctuation; the pieces concatenate back to `text`.
-
-    Keeping each piece's original whitespace is what makes the cumulative
-    caption text byte-identical to the request text, so word offsets can stay
-    absolute.
-    """
-    parts, start = [], 0
-    for match in _SENTENCE_END.finditer(text):
-        parts.append(text[start : match.end()])
-        start = match.end()
-    tail = text[start:]
-    if tail:
-        if parts and not tail.strip():
-            parts[-1] += tail
-        else:
-            parts.append(tail)
-    return parts
-
-
-def word_timings(text: str, duration_ms: float) -> list[dict]:
-    """Exact UTF-16 word offsets; raw ms proportional to word length.
-
-    The sentence's real audio duration is spread across its words by character
-    weight — an honest estimate, since KittenTTS exposes no alignment. The last
-    word ends exactly at the audio's end. Values stay unrounded: rounding
-    happens once, in offset_timings, so a sentence's last word and its
-    neighbor's first word can never drift apart by a rounded 0.1 ms.
-    """
-    matches = list(_WORD.finditer(text))
-    if not matches:
-        return []
-    weights = [match.end() - match.start() for match in matches]
-    total = sum(weights)
-    timings = []
-    cursor = 0.0
-    units = 0
-    walked = 0
-    for index, (match, width) in enumerate(zip(matches, weights)):
-        units += utf16_len(text[walked : match.start()])
-        walked = match.start()
-        cursor_end = (
-            duration_ms if index == len(matches) - 1 else cursor + duration_ms * width / total
-        )
-        timings.append(
-            {
-                "text_start": units,
-                "text_end": units + utf16_len(match.group()),
-                "start_ms": cursor,
-                "end_ms": cursor_end,
-            }
-        )
-        units += utf16_len(match.group())
-        walked = match.end()
-        cursor = cursor_end
-    return timings
-
-
-def offset_timings(timings: list[dict], text_offset: int, ms_offset: float) -> list[dict]:
-    """Shift one sentence's timings into the request's text and audio clock.
-
-    The single rounding point: every emitted millisecond is rounded once, after
-    accumulation, so adjacent sentences' word times stay monotone.
-    """
-    return [
-        {
-            "text_start": timing["text_start"] + text_offset,
-            "text_end": timing["text_end"] + text_offset,
-            "start_ms": round(timing["start_ms"] + ms_offset, 1),
-            "end_ms": round(timing["end_ms"] + ms_offset, 1),
-        }
-        for timing in timings
-    ]
-
-
-def pcm16(samples) -> bytes:
-    """float32 in [-1, 1] -> signed 16-bit little-endian PCM bytes.
-
-    CopySpeech's player only accepts 16-bit samples, so the conversion belongs
-    here rather than in Rust.
-    """
-    import numpy as np
-
-    clipped = np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0)
-    return (clipped * 32767.0).astype("<i2").tobytes()
 
 
 def load_engine(model_name: str, device: str):
@@ -256,15 +111,6 @@ def stream(tts, voice: str, speed: float, text: str):
         joined += sentence
         offset_ms += duration_ms
         yield pcm, SAMPLE_RATE, 1, {"text": joined, "words": list(words)}
-
-
-def write_wav(output: str, pcm: bytes, rate: int, channels: int) -> None:
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(output, "wb") as wf:
-        wf.setnchannels(channels)
-        wf.setsampwidth(2)
-        wf.setframerate(rate)
-        wf.writeframes(pcm)
 
 
 def serve(tts, voice: str, speed: float) -> int:

@@ -8,10 +8,10 @@ import json
 import os
 import re
 import sys
-import wave
 from pathlib import Path
 
-_SENTENCE_END = re.compile(r'[.!?。！？]+["\'\u201d\u2019)]*\s*')
+from copyspeech_wrapper_common import pcm16, split_sentences, utf16_len, write_wav
+
 _WORD = re.compile(r"\S+")
 
 
@@ -56,24 +56,6 @@ def read_text(args) -> str:
     raise ValueError("provide --text or --text-file")
 
 
-def utf16_len(text: str) -> int:
-    return len(text.encode("utf-16-le")) // 2
-
-
-def split_sentences(text: str) -> list[str]:
-    parts, start = [], 0
-    for match in _SENTENCE_END.finditer(text):
-        parts.append(text[start : match.end()])
-        start = match.end()
-    tail = text[start:]
-    if tail:
-        if parts and not tail.strip():
-            parts[-1] += tail
-        else:
-            parts.append(tail)
-    return parts
-
-
 def word_timings(text: str, duration_ms: float, text_offset: int, ms_offset: float) -> list[dict]:
     """Map exact UTF-16 word offsets onto estimated proportional timings."""
     matches = list(_WORD.finditer(text))
@@ -95,13 +77,6 @@ def word_timings(text: str, duration_ms: float, text_offset: int, ms_offset: flo
         walked = match.end()
         cursor = end
     return result
-
-
-def pcm16(samples) -> bytes:
-    import numpy as np
-
-    clipped = np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0)
-    return (clipped * 32767.0).astype("<i2").tobytes()
 
 
 def load_engine(model_name: str, device: str):
@@ -144,15 +119,6 @@ def stream(tts, voice: str, text: str):
         joined += sentence
         offset_ms += duration_ms
         yield pcm, rate, 1, {"text": joined, "words": list(words)}
-
-
-def write_wav(output: str, pcm: bytes, rate: int, channels: int) -> None:
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(output, "wb") as wav:
-        wav.setnchannels(channels)
-        wav.setsampwidth(2)
-        wav.setframerate(rate)
-        wav.writeframes(pcm)
 
 
 def serve(tts, voice: str) -> int:

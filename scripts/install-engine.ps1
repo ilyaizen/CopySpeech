@@ -57,6 +57,20 @@ function Select-PrimaryEngine {
     } while ($true)
 }
 
+# Copy the shared wrapper helper before the wrapper that imports it.
+# Throw on failure so an installed wrapper is never replaced without its helper.
+function Copy-WrapperCommon {
+    param([Parameter(Mandatory)][string]$ScriptsDir)
+    $src = Join-Path $PSScriptRoot "lib/copyspeech_wrapper_common.py"
+    $dst = Join-Path $ScriptsDir "copyspeech_wrapper_common.py"
+    try {
+        Copy-Item $src $dst -Force -ErrorAction Stop
+    } catch {
+        throw "helper copy failed ($src -> $dst): $_"
+    }
+    Write-InstallLine "  Helper installed: $dst" Gray
+}
+
 function Install-KaleEngine {
     param([switch]$ForceInstall, [switch]$RunSmoke, [string[]]$RequestedVoices)
 
@@ -93,7 +107,7 @@ function Install-KaleEngine {
     New-Item -ItemType Directory -Force $outputDir | Out-Null
 
     Write-InstallLine "  Downloading weights and G2P data (about 29 MB)..." Gray
-    Invoke-Uv run --project $engineDir python (Join-Path $PSScriptRoot "kale/fetch-weights.py") --dest $weightsDir
+    Invoke-Uv run --project $engineDir python (Join-Path $PSScriptRoot "engines/fetch-kale-weights.py") --dest $weightsDir
 
     $model = Join-Path $weightsDir "kale-tts-1-nano.onnx"
     if (-not (Test-Path $model)) { throw "kale model missing after download: $model" }
@@ -113,8 +127,9 @@ function Install-KaleEngine {
         throw "kale front-end data missing after download: $frontendDir\words"
     }
 
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
     $dstWrapper = Join-Path $scriptsDir "copyspeech-kale.py"
-    Copy-Item (Join-Path $PSScriptRoot "kale/copyspeech-kale.py") $dstWrapper -Force
+    Copy-Item (Join-Path $PSScriptRoot "engines/copyspeech-kale.py") $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
     Write-InstallLine "  [DONE] engine" Green
 
@@ -207,7 +222,7 @@ function Install-TinyVocaEngine {
     New-Item -ItemType Directory -Force $outputDir | Out-Null
 
     Write-InstallLine "  Downloading weights (about 45 MB)..." Gray
-    Invoke-Uv run --project $engineDir python (Join-Path $PSScriptRoot "tiny-voca/fetch-weights.py") --dest $weightsDir
+    Invoke-Uv run --project $engineDir python (Join-Path $PSScriptRoot "engines/fetch-tiny-voca-weights.py") --dest $weightsDir
 
     $model = Join-Path $weightsDir "onnx\model.onnx"
     if (-not (Test-Path $model)) { throw "tiny-voca model missing after download: $model" }
@@ -217,8 +232,9 @@ function Install-TinyVocaEngine {
     }
     Write-InstallLine "  Model sha256 verified." Gray
 
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
     $dstWrapper = Join-Path $scriptsDir "copyspeech-tiny-voca.py"
-    Copy-Item (Join-Path $PSScriptRoot "tiny-voca/copyspeech-tiny-voca.py") $dstWrapper -Force
+    Copy-Item (Join-Path $PSScriptRoot "engines/copyspeech-tiny-voca.py") $dstWrapper -Force
     Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
     Write-InstallLine "  [DONE] engine" Green
 

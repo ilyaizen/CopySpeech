@@ -1215,7 +1215,6 @@ mod tests {
         installer_args, installer_target_for, latest_provider_in, provider_family,
         provider_verdict, spawn_child, supervise, tail_log_file, ProviderFamily, RunLimits,
     };
-    use regex::Regex;
     use std::path::Path;
     use std::process::Command;
     use std::time::{Duration, Instant};
@@ -1769,11 +1768,8 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// A packaged build only ships what `bundle.resources` lists; an installer
-    /// whose wrapper directory is missing there fails at the wrapper copy in
-    /// every release while dev runs (repo-relative) never notice. Bundling is
-    /// platform-independent, so this pins the Windows `.ps1` names regardless
-    /// of which platform's installer the app would actually launch.
+    /// Both installer families must find their wrapper and shared helper in a
+    /// packaged build, not just when running from the repository.
     #[test]
     fn every_installer_wrapper_dir_is_bundled() {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -1782,35 +1778,52 @@ mod tests {
         )
         .unwrap();
         let resources = conf["bundle"]["resources"].as_object().unwrap();
-        let wrapper = Regex::new(r#"\$PSScriptRoot "([\w-]+)/[^"]+\.py""#).unwrap();
+        assert_eq!(resources["../scripts/lib/*.py"], "scripts/lib/");
+        assert!(manifest
+            .join("../scripts/lib/copyspeech_wrapper_common.py")
+            .is_file());
 
-        let scripts: &[&str] = &["install-engine.ps1", "install-extra-engines.ps1"];
-        let mut bundled_dirs = std::collections::HashSet::new();
-
-        for script in scripts {
-            let src = std::fs::read_to_string(manifest.join("../scripts").join(script)).unwrap();
-            let dirs: Vec<String> = wrapper
-                .captures_iter(&src)
-                .map(|c| c[1].to_string())
-                .collect();
-            assert!(!dirs.is_empty(), "{script}: no wrapper copy found");
-            for dir in dirs {
-                let glob = format!("../scripts/{dir}/*.py");
+        assert_eq!(resources["../scripts/engines/*.py"], "scripts/engines/");
+        for (stem, files) in [
+            (
+                "install-engine",
+                &[
+                    "copyspeech-kale.py",
+                    "fetch-kale-weights.py",
+                    "copyspeech-tiny-voca.py",
+                    "fetch-tiny-voca-weights.py",
+                ][..],
+            ),
+            (
+                "install-extra-engines",
+                &[
+                    "copyspeech-kitten.py",
+                    "copyspeech-kokoro.py",
+                    "copyspeech-piper.py",
+                    "copyspeech-pocket.py",
+                    "copyspeech-qwen.py",
+                    "copyspeech-tontaube-flash.py",
+                    "tontaube_assets.py",
+                ][..],
+            ),
+        ] {
+            for ext in ["ps1", "sh"] {
+                let script = format!("{stem}.{ext}");
+                let src =
+                    std::fs::read_to_string(manifest.join("../scripts").join(&script)).unwrap();
                 assert!(
-                    resources.contains_key(&glob),
-                    "{script} copies from scripts/{dir}/ but tauri.conf.json does not bundle {glob}"
+                    src.contains("lib/copyspeech_wrapper_common.py"),
+                    "{script} does not copy the shared helper"
                 );
-                bundled_dirs.insert(dir);
+                for file in files {
+                    assert!(src.contains(file), "{script} does not reference {file}");
+                    assert!(
+                        manifest.join("../scripts/engines").join(file).is_file(),
+                        "scripts/engines/{file} is missing"
+                    );
+                }
             }
         }
-        assert!(bundled_dirs.contains("kale"));
-        assert!(bundled_dirs.contains("tiny-voca"));
-        assert!(bundled_dirs.contains("kitten"));
-        assert!(bundled_dirs.contains("kokoro"));
-        assert!(bundled_dirs.contains("piper"));
-        assert!(bundled_dirs.contains("pocket"));
-        assert!(bundled_dirs.contains("qwen"));
-        assert!(bundled_dirs.contains("tontaube-flash"));
     }
 }
 

@@ -24,8 +24,8 @@ import glob
 import json
 import os
 import sys
-import wave
-from pathlib import Path
+
+from copyspeech_wrapper_common import pcm16, read_text, write_wav
 
 
 def probe_cuda_kernels(torch) -> None:
@@ -74,38 +74,12 @@ def enable_cuda_dlls() -> None:
                 os.add_dll_directory(path)
 
 
-def read_text(args) -> str:
-    if args.text_file:
-        return Path(args.text_file).read_text(encoding="utf-8")
-    if args.text:
-        return args.text
-    print("ERROR: provide --text or --text-file", file=sys.stderr)
-    sys.exit(2)
-
-
-def pcm16(samples) -> bytes:
-    """float32 in [-1, 1] -> signed 16-bit little-endian PCM bytes."""
-    import numpy as np
-
-    clipped = np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0)
-    return (clipped * 32767.0).astype("<i2").tobytes()
-
-
 def stream(model, voice_state, text: str):
     """Yield (pcm16_le_bytes, sample_rate, channels)."""
     audio = model.generate_audio(voice_state, text)
     # generate_audio returns a tensor on the model's device, so a CUDA run has
     # to come back to the host before numpy can see it.
     yield pcm16(audio.detach().cpu().numpy()), model.sample_rate, 1
-
-
-def write_wav(output: str, pcm: bytes, rate: int, channels: int) -> None:
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(output, "wb") as wf:
-        wf.setnchannels(channels)
-        wf.setsampwidth(2)
-        wf.setframerate(rate)
-        wf.writeframes(pcm)
 
 
 def serve(model, voice_state) -> int:

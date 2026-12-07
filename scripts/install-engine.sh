@@ -79,6 +79,18 @@ sha256_file() {
     fi
 }
 
+# Copy the shared wrapper helper before the wrapper that imports it. Exit on
+# failure so the installed wrapper is not replaced without its helper.
+copy_wrapper_common() {
+    local scripts_dir=$1
+    local dst="$scripts_dir/copyspeech_wrapper_common.py"
+    if ! cp -f "$SCRIPT_DIR/lib/copyspeech_wrapper_common.py" "$dst"; then
+        log C_RED "  [ERROR] helper copy failed: $dst"
+        exit 1
+    fi
+    log C_GRAY "  Helper installed: $dst"
+}
+
 install_kale() {
     write_engine_banner "kale-tts-1-nano Installer"
     ensure_uv 0
@@ -117,7 +129,7 @@ install_kale() {
     fi
 
     log C_GRAY "  Downloading weights and G2P data (about 29 MB)..."
-    invoke_uv run --project "$engine_dir" python "$SCRIPT_DIR/kale/fetch-weights.py" --dest "$weights_dir"
+    invoke_uv run --project "$engine_dir" python "$SCRIPT_DIR/engines/fetch-kale-weights.py" --dest "$weights_dir"
     local model="$weights_dir/kale-tts-1-nano.onnx"
     if [[ ! -f "$model" ]]; then
         log C_RED "  [ERROR] kale model missing after download: $model"
@@ -141,8 +153,9 @@ install_kale() {
         exit 1
     fi
 
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-kale.py"
-    cp -f "$SCRIPT_DIR/kale/copyspeech-kale.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-kale.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
     log C_GREEN "  [DONE] engine"
 
@@ -233,7 +246,7 @@ install_tiny_voca() {
     fi
 
     log C_GRAY "  Downloading weights (about 45 MB)..."
-    invoke_uv run --project "$engine_dir" python "$SCRIPT_DIR/tiny-voca/fetch-weights.py" --dest "$weights_dir"
+    invoke_uv run --project "$engine_dir" python "$SCRIPT_DIR/engines/fetch-tiny-voca-weights.py" --dest "$weights_dir"
 
     local model="$weights_dir/onnx/model.onnx"
     if [[ ! -f "$model" ]]; then
@@ -248,8 +261,9 @@ install_tiny_voca() {
     fi
     log C_GRAY "  Model sha256 verified."
 
+    copy_wrapper_common "$scripts_dir"
     local dst_wrapper="$scripts_dir/copyspeech-tiny-voca.py"
-    cp -f "$SCRIPT_DIR/tiny-voca/copyspeech-tiny-voca.py" "$dst_wrapper"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-tiny-voca.py" "$dst_wrapper"
     log C_GRAY "  Wrapper installed: $dst_wrapper"
     log C_GREEN "  [DONE] engine"
 

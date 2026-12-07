@@ -51,8 +51,9 @@ import os
 import re
 import sys
 import unicodedata
-import wave
 from pathlib import Path
+
+from copyspeech_wrapper_common import pcm16, read_text, utf16_len, write_wav
 
 SAMPLE_RATE = 24000
 VOICE = "Marcus"
@@ -77,15 +78,6 @@ def _force_utf8_mode() -> None:
     sys.exit(result.returncode)
 
 
-def read_text(args) -> str:
-    if args.text_file:
-        return Path(args.text_file).read_text(encoding="utf-8")
-    if args.text:
-        return args.text
-    print("ERROR: provide --text or --text-file", file=sys.stderr)
-    sys.exit(2)
-
-
 def resolve_voice(name: str) -> str:
     if name.strip().lower() != VOICE.lower():
         raise ValueError(f"unknown voice {name!r}: Tontaube Flash has one voice, {VOICE}")
@@ -104,11 +96,6 @@ def has_readable_text(text: str) -> bool:
         for char in text
     )
 _WORD_TOKEN = re.compile(r"(?u)\b\w+\b")
-
-
-def utf16_len(text: str) -> int:
-    """Count UTF-16 code units, the offset unit used by CopySpeech captions."""
-    return len(text.encode("utf-16-le")) // 2
 
 
 def _word_key(word: str) -> str:
@@ -202,17 +189,6 @@ def estimate_captions(text: str, spoken: str, duration_ms: float) -> dict | None
             "end_ms": cursor_ms,
         })
     return {"text": text, "words": words}
-
-
-def pcm16(samples) -> bytes:
-    """float32 in [-1, 1] -> signed 16-bit little-endian PCM bytes.
-
-    CopySpeech's player only accepts 16-bit samples, so the conversion belongs here.
-    """
-    import numpy as np
-
-    clipped = np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0)
-    return (clipped * 32767.0).astype("<i2").tobytes()
 
 
 def claim_protocol_stdout():
@@ -340,15 +316,6 @@ def stream(
         yield pcm16(tail)
     if not spoken:
         raise ValueError("nothing in the text could be read: Tontaube reads English text only")
-
-
-def write_wav(output: str, pcm: bytes, rate: int, channels: int) -> None:
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(output, "wb") as wf:
-        wf.setnchannels(channels)
-        wf.setsampwidth(2)
-        wf.setframerate(rate)
-        wf.writeframes(pcm)
 
 
 def serve(engine, out, stdin, *, captions_enabled: bool = False) -> int:

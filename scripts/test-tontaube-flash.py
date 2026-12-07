@@ -24,7 +24,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-HERE = Path(__file__).parent / "tontaube-flash"
+HERE = Path(__file__).parent / "engines"
+COMMON = Path(__file__).parent / "lib"
+sys.path.insert(0, str(COMMON))
 
 
 def load(name, filename):
@@ -448,6 +450,7 @@ class StdoutClaimTests(unittest.TestCase):
         code = (
             "import os, sys\n"
             f"sys.path.insert(0, {str(HERE)!r})\n"
+            f"sys.path.insert(0, {str(COMMON)!r})\n"
             "import importlib.util\n"
             f"spec = importlib.util.spec_from_file_location('w', {str(HERE / 'copyspeech-tontaube-flash.py')!r})\n"
             "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
