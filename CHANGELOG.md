@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster first audio** – A reading over 150 characters now starts with a short first part of whole sentences, so sound starts before the rest is synthesized. Later parts grow back to the full fragment size. Measured on Kale, first audio for a 300-character text fell from about 1.2 s to 0.2 s.
+- **Lower idle CPU** – The app releases its audio output 3 seconds after playback ends and during a long pause, and wakes it when the next reading starts. Measured idle wakeups fell from about 230 to 7 per second.
+
+### Fixed
+
+- **Local engines stay warm after a fresh install** – A first launch that started an engine before its installer finished kept that engine cold for the whole session, so every reading waited about 2 seconds for the model to load. The engine now loads when its install ends.
+- **Browser Resume no longer pauses** – A Resume sent from the browser companion while a reading played paused it. Pause and Resume now do only what they say.
+
 ## [0.3.4] - 2026-12-07
 
 ### Added
