@@ -184,7 +184,7 @@ mod tests {
         let once = migrate_tts_config(TtsConfig::default());
         let twice = migrate_tts_config(once.clone());
         assert_eq!(once.profiles.len(), twice.profiles.len());
-        assert_eq!(twice.schema_version, 2);
+        assert_eq!(twice.schema_version, 8);
     }
 
     #[test]
@@ -500,6 +500,66 @@ mod tests {
     }
 
     #[test]
+    fn current_config_does_not_recreate_deleted_bundled_profiles() {
+        let path = temp_config_path("current-deleted-profile");
+        let config = AppConfig::default();
+        save_to(&path, &config).unwrap();
+
+        let loaded = load_or_default_from(&path);
+        assert_eq!(loaded.tts.schema_version, 8);
+        assert_eq!(loaded.tts.profiles.len(), config.tts.profiles.len());
+        for (actual, expected) in loaded.tts.profiles.iter().zip(&config.tts.profiles) {
+            assert_eq!(actual.id, expected.id);
+        }
+        discard_temp_config(&path);
+    }
+
+    #[test]
+    fn saved_config_omits_only_default_post_process_settings() {
+        let path = temp_config_path("post-process-defaults");
+        let mut config = AppConfig::default();
+        save_to(&path, &config).unwrap();
+        let disk: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(disk.get("post_process").is_none());
+        assert!(disk["tts"]["profiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|profile| profile.get("post_process").is_none()));
+        assert!(serde_json::to_value(&config)
+            .unwrap()
+            .get("post_process")
+            .is_some());
+        let loaded = load_or_default_from(&path);
+        assert!(!loaded.post_process.enabled);
+        assert!(!loaded.post_process.providers.is_empty());
+
+        config.post_process.providers[0].model = "custom-model".into();
+        config.post_process.providers[0].api_key = "test-key".into();
+        config.tts.profiles[0].post_process.active_template_id = Some("custom".into());
+        save_to(&path, &config).unwrap();
+        let loaded = load_or_default_from(&path);
+        assert!(!loaded.post_process.enabled);
+        assert_eq!(loaded.post_process.providers[0].model, "custom-model");
+        assert_eq!(loaded.post_process.providers[0].api_key, "test-key");
+        assert_eq!(
+            loaded.tts.profiles[0]
+                .post_process
+                .active_template_id
+                .as_deref(),
+            Some("custom")
+        );
+        config.post_process.enabled = true;
+        config.tts.profiles[0].post_process.enabled = true;
+        save_to(&path, &config).unwrap();
+        let loaded = load_or_default_from(&path);
+        assert!(loaded.post_process.enabled);
+        assert!(loaded.tts.profiles[0].post_process.enabled);
+        discard_temp_config(&path);
+    }
+
+    #[test]
     fn legacy_on_disk_config_migrates_to_v8_and_seeds_post_process() {
         let path = temp_config_path("legacy-v0");
         std::fs::write(
@@ -608,23 +668,23 @@ mod tests {
         }
 
         let mut edited = migrated;
-        let kokoro = edited
+        let kale = edited
             .tts
             .profiles
             .iter_mut()
-            .find(|p| p.id == crate::config::tts::KOKORO_DEFAULT_PROFILE_ID)
-            .expect("bundled Kokoro profile");
-        kokoro.post_process = ProfilePostProcess {
+            .find(|p| p.id == crate::config::tts::KALE_DEFAULT_PROFILE_ID)
+            .expect("bundled Kale profile");
+        kale.post_process = ProfilePostProcess {
             enabled: true,
             active_template_id: Some("my-custom-template".into()),
         };
-        let kitten = edited
+        let tiny_voca = edited
             .tts
             .profiles
             .iter_mut()
-            .find(|p| p.id == crate::config::tts::KITTEN_DEFAULT_PROFILE_ID)
-            .expect("bundled Kitten profile");
-        kitten.post_process = ProfilePostProcess {
+            .find(|p| p.id == crate::config::tts::TINY_VOCA_DEFAULT_PROFILE_ID)
+            .expect("bundled tiny-voca profile");
+        tiny_voca.post_process = ProfilePostProcess {
             enabled: false,
             active_template_id: None,
         };
@@ -633,25 +693,25 @@ mod tests {
         let reloaded = load_or_default_from(&path);
         assert_eq!(reloaded.tts.schema_version, 8);
         assert_eq!(reloaded.tts.profiles.len(), edited.tts.profiles.len());
-        let kokoro = reloaded
+        let kale = reloaded
             .tts
             .profiles
             .iter()
-            .find(|p| p.id == crate::config::tts::KOKORO_DEFAULT_PROFILE_ID)
+            .find(|p| p.id == crate::config::tts::KALE_DEFAULT_PROFILE_ID)
             .unwrap();
-        assert!(kokoro.post_process.enabled);
+        assert!(kale.post_process.enabled);
         assert_eq!(
-            kokoro.post_process.active_template_id.as_deref(),
+            kale.post_process.active_template_id.as_deref(),
             Some("my-custom-template")
         );
-        let kitten = reloaded
+        let tiny_voca = reloaded
             .tts
             .profiles
             .iter()
-            .find(|p| p.id == crate::config::tts::KITTEN_DEFAULT_PROFILE_ID)
+            .find(|p| p.id == crate::config::tts::TINY_VOCA_DEFAULT_PROFILE_ID)
             .unwrap();
-        assert!(!kitten.post_process.enabled);
-        assert_eq!(kitten.post_process.active_template_id, None);
+        assert!(!tiny_voca.post_process.enabled);
+        assert_eq!(tiny_voca.post_process.active_template_id, None);
         assert!(reloaded.post_process.enabled);
 
         discard_temp_config(&path);

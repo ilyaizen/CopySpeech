@@ -377,9 +377,6 @@ fn load_or_default_from(path: &Path) -> AppConfig {
                 AppConfig::default()
             });
 
-            // The legacy migration resets the version to 2 on every load.
-            // Capture the on-disk version before it for the one-time v8 seed.
-            let original_tts_schema_version = cfg.tts.schema_version;
             // Migrate legacy single-engine TTS config into the profile model.
             cfg.tts = migrate_tts_config(cfg.tts);
 
@@ -414,10 +411,9 @@ fn load_or_default_from(path: &Path) -> AppConfig {
             }
 
             // Migrate v7 -> v8: per-profile post-process ownership.
-            if original_tts_schema_version < 8 {
+            if cfg.tts.schema_version < 8 {
                 migrate_post_process_to_profiles_v8(&mut cfg);
             }
-            cfg.tts.schema_version = 8;
 
             clamp_profile_rates(&mut cfg);
 
@@ -452,7 +448,19 @@ fn save_to(path: &Path, config: &AppConfig) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create config dir: {e}"))?;
     }
-    let json = serde_json::to_string_pretty(config).map_err(|e| format!("Serialize error: {e}"))?;
+    // Keep IPC payloads complete; compact only the persisted representation.
+    let mut disk = serde_json::to_value(config).map_err(|e| format!("Serialize error: {e}"))?;
+    if config.post_process == PostProcessConfig::default() {
+        disk.as_object_mut().unwrap().remove("post_process");
+    }
+    if let Some(profiles) = disk["tts"]["profiles"].as_array_mut() {
+        for (profile, saved) in config.tts.profiles.iter().zip(profiles) {
+            if profile.post_process == ProfilePostProcess::default() {
+                saved.as_object_mut().unwrap().remove("post_process");
+            }
+        }
+    }
+    let json = serde_json::to_string_pretty(&disk).map_err(|e| format!("Serialize error: {e}"))?;
     std::fs::write(path, json).map_err(|e| format!("Write error: {e}"))?;
     Ok(())
 }

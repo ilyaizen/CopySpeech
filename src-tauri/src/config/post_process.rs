@@ -100,7 +100,7 @@ pub fn builtin_templates() -> Vec<PostProcessTemplate> {
     ]
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct PostProcessConfig {
     pub enabled: bool,

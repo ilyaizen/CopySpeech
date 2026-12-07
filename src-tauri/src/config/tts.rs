@@ -467,7 +467,7 @@ impl HttpTtsConfig {
 
 // ── Voice profiles ────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct ProfilePostProcess {
     pub enabled: bool,
@@ -1589,8 +1589,6 @@ impl Default for TtsConfig {
     }
 }
 
-/// Migrate a legacy single-engine TTS config into the profile model.
-/// Idempotent: a config already at schema_version 1 with profiles is returned unchanged.
 pub fn sync_active_backend_mirror(tts: &mut TtsConfig) {
     if let Some(profile) = tts.profiles.iter().find(|p| p.id == tts.active_profile_id) {
         tts.active_backend = profile.engine.clone();
@@ -1697,7 +1695,7 @@ pub fn migrate_tts_config(mut tts: TtsConfig) -> TtsConfig {
             profile.voice_label = catalog_voice_label(&profile.engine, &profile.voice);
         }
     }
-    tts.schema_version = 2;
+    tts.schema_version = tts.schema_version.max(2);
     sync_active_backend_mirror(&mut tts);
 
     tts

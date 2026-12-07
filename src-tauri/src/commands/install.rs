@@ -1031,7 +1031,7 @@ pub fn augment_path_for_local_engines() {
     for dir in uv_candidates().iter().filter_map(|c| c.parent()) {
         let dir = dir.to_path_buf();
         if dir.is_dir() && !paths.contains(&dir) {
-            log::info!("Adding to PATH for local engines: {}", dir.display());
+            log::debug!("Adding to PATH for local engines: {}", dir.display());
             paths.insert(0, dir);
             added = true;
         }
