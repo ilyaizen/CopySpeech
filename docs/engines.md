@@ -1,3 +1,13 @@
+---
+title: engines
+owner: TBD
+sources:
+  - src-tauri/src/tts/**
+  - src-tauri/src/config/tts.rs
+verified: deb7653
+status: current
+---
+
 # CopySpeech Engines
 
 CopySpeech is a TTS **orchestrator**: it drives engines you choose, it does not
