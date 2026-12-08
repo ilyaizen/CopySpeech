@@ -1,10 +1,20 @@
+---
+title: CONTRIBUTING
+owner: TBD
+sources:
+  - src-tauri/src/tts/**
+  - src-tauri/src/config/tts.rs
+verified: deb7653
+status: current
+---
+
 # Contributing to CopySpeech
 
 Thank you for your interest in contributing to CopySpeech! This guide will help you get started with contributing to this open source text-to-speech application.
 
 ## 📖 Philosophy
 
-CopySpeech aims to make AI text-to-speech accessible to everyone. The goal is to create both a useful tool and a foundation for others to build upon—a well-patterned, simple codebase that serves the community. We prioritize:
+CopySpeech aims to make AI text-to-speech accessible to everyone. The goal is to create both a useful tool and a foundation for others to build upon – a well-patterned, simple codebase that serves the community. We prioritize:
 
 - **Simplicity**: Clear, maintainable code over clever solutions
 - **Extensibility**: Make it easy for others to fork and customize

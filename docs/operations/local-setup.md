@@ -97,7 +97,7 @@ Engine names: `uv`, `kale`, `tiny-voca`, `kitten`, `kokoro`, `piper`, `pocket`, 
 |---|---|---|
 | Dev server does not start | Port 5173 is in use (`strictPort: true`) | Stop the process that uses 5173. |
 | Log shows `[Control] Failed to bind` | Port 43117 is in use (`control_server.rs`, `start`) | Stop the other process, or set `COPYSPEECH_CONTROL_ADDR` to another loopback address. |
-| Shortcut does not register on Linux | `WAYLAND_DISPLAY` is set, so the app skips registration (`src-tauri/src/hotkey.rs`) | Bind the key in the compositor to `POST /speak`. The log prints an example. Or use double-copy or the tray. See the [README](../../README.md#install). |
+| Shortcut does not register on Linux | `WAYLAND_DISPLAY` is set, so the app skips registration (`src-tauri/src/hotkey.rs`) | Use double-copy or the tray. The log hint names port 8078 and raw text, which do not match the control server (`127.0.0.1:43117`, JSON body). See the [README](../../README.md#install). |
 
 ## Open questions
 

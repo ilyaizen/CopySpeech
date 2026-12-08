@@ -49,7 +49,7 @@ The app reads three inputs: environment variables, a `.env` file beside the app,
 
 - Path: `<config dir>/CopySpeech/config.json` (`src-tauri/src/config/mod.rs`, `config_path`). The folder name comes from `APP_DIR` in `src-tauri/src/paths.rs`. On Windows, the config dir is `%APPDATA%`.
 - > Inferred: On Linux and macOS, the config dir comes from the `dirs` crate. That is `~/.config` on Linux and `~/Library/Application Support` on macOS.
-- Load: at startup (`src-tauri/src/main.rs`, setup, `config::load_or_default`). Update checks read the file again (`src-tauri/src/commands/update.rs`, `trigger_update_check`). A missing file gives defaults. A file that does not parse logs a warning and gives defaults (`load_or_default_from`).
+- Load: at startup (`src-tauri/src/main.rs`, setup, `config::load_or_default`). Update checks read the flag at startup (`src/lib/components/update-checker.svelte`). A missing file gives defaults. A file that does not parse logs a warning and gives defaults (`load_or_default_from`).
 - Writes: `config::save` runs from these paths:
   - `set_config`, called by the Settings, Play, and Effects pages (`src-tauri/src/commands/config.rs`)
   - onboarding (`src-tauri/src/commands/onboarding.rs`)
@@ -111,10 +111,10 @@ These flags live in `config.json`. Each one changes behavior at runtime.
 |---|---|---|---|---|
 | `general.experimental_enabled` | On for new configs. Off when an older file lacks the key. | Master switch for Experimental features. Off hides them in the UI and turns off hotkey, history, and HUD. Saved values stay in the file. | Advanced settings (`advanced-settings.svelte`) | `config/general.rs`; `config/mod.rs` (`effective_hotkey`, `is_history_effective`, `is_hud_effective`) |
 | `general.effects_enabled` | On for new configs. Off when an older file lacks the key. | Effects on or off. The toggle shows only while Experimental is on. | Advanced settings (`advanced-settings.svelte`) | `config/general.rs` |
-| `general.update_checks_enabled` | On | Off skips the startup update check and the update-check trigger. | Other settings (`other-settings.svelte`) | `config/general.rs`; `commands/update.rs` (`trigger_update_check`); `update-checker.svelte` |
+| `general.update_checks_enabled` | On | Off skips the startup update check. | Other settings (`other-settings.svelte`) | `config/general.rs`; `update-checker.svelte` |
 | `general.debug_mode` | Off | Turns debug logging on or off. The app applies it on save and through the `set_debug_mode` command. | Other settings (`other-settings.svelte`) | `config/general.rs`; `commands/config.rs`; `logging.rs` |
 | `general.start_minimized` | On | On later starts, the window stays in the tray when a config exists and the tray is available. | General settings (`general-settings.svelte`) | `config/mod.rs`; `main.rs`; `tray.rs` (`should_start_hidden`) |
-| `trigger.listen_enabled` | On | Turns double-copy listening on or off. The app sets the flag that the clipboard listener reads. | Settings page (`settings-page.svelte`) and Play page (`play-page.svelte`) | `config/trigger.rs`; `commands/config.rs`; `clipboard/mod.rs` |
+| `trigger.listen_enabled` | On | Turns double-copy listening on or off. The app sets the flag that the clipboard listener reads. | Settings page (`settings-page.svelte`) | `config/trigger.rs`; `commands/config.rs`; `clipboard/mod.rs` |
 | `hotkey.enabled` | Off | Registers the shortcut in `hotkey.shortcut`. Off while Experimental is off. | Hotkey settings (`hotkey-settings.svelte`) | `config/hotkey.rs`; `config/mod.rs` (`effective_hotkey`) |
 | `hud.enabled` | Off | Shows the HUD overlay during playback. Off while Experimental is off. | Advanced settings (`advanced-settings.svelte`) | `config/hud.rs`; `config/mod.rs` (`is_hud_effective`) |
 | `history.enabled` | Off | Turns speech history on. Off while Experimental is off. | History settings (`history-settings.svelte`) | `config/output.rs`; `config/mod.rs` (`is_history_effective`) |

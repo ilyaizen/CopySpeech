@@ -1,3 +1,14 @@
+---
+title: Profile engine settings
+owner: TBD
+sources:
+  - src-tauri/src/control_server.rs
+  - src-tauri/src/config/tts.rs
+  - src/lib/components/engine/profile-manager.svelte
+verified: deb7653
+status: current
+---
+
 # Profile Engine Settings
 
 CopySpeech profiles are the user-facing synthesis abstraction. Users should pick `Cartesia - Katie`, `Narrator`, or `Rachel`, not rebuild a long engine/voice/model/effect command every time.
@@ -62,24 +73,7 @@ Static catalog entries are fallbacks. Provider APIs win when available.
 
 ## HTTP and CLI semantics
 
-`POST /speak` with a profile is request-local by default:
-
-```json
-{ "profile": "pi", "text": "hello" }
-```
-
-It must not silently change the active desktop profile. Persisting active profile is explicit:
-
-```json
-{ "profile": "pi", "text": "hello", "persist_selection": true }
-```
-
-or:
-
-```http
-POST /profiles/active
-{ "profile": "pi" }
-```
+The control server does not select profiles. `POST /speak` accepts `text`, `engine`, `effect`, `post_process`, `wait`, and `request_id`. A `profile` field is ignored. The active profile changes only in the desktop app, through the footer or the profile manager. No `/profiles/active` route exists.
 
 The CLI is a thin wrapper over the localhost control server:
 
