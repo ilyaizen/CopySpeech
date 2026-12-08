@@ -74,16 +74,16 @@ sequenceDiagram
     Sig->>Sig: release_audible, restore ducked apps
 ```
 
-| Step | Code |
-|---|---|
-| Entry | `synthesis.rs:speak_now`, `speak_queued`, `speak_now_internal`, `speak_queued_internal` |
+| Step                    | Code                                                                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry                   | `synthesis.rs:speak_now`, `speak_queued`, `speak_now_internal`, `speak_queued_internal`                                                                                          |
 | Order in `speak_queued` | No `wait_for_queue`. Takes `queued_gate`, runs post-process, emits `reading-started`, emits `pagination:started`, then creates `SynthesisGuard` (`synthesis-state-change true`). |
-| Scope and queue | `abort.rs:AbortScope::begin_reading_for_request`, `synthesis.rs:wait_for_queue`, `helpers.rs:SynthesisGuard`, `queued_gate.rs:QueuedGate::acquire` |
-| Streamed decision | `synthesis.rs:allows_streaming_playback`. Needs streaming on, backend support, runtime ready, live effect or none, and speed 1.0 |
-| Stream emit | `synthesis.rs:synthesize_streaming_and_emit`, `drain_chunk_stream`, `emit_audio_stream_chunk` |
-| Stream feed | `playback-store.svelte.ts:handleStreamChunk`, `_playStreamChunk`, `StreamOwner.accept`, `pcm-stream.ts:handleChunk` |
-| Batch emit | `synthesis.rs:emit_audio_fragment` (claims the owner), `playback-store.svelte.ts:handleFragmentReady`, `handleAudioReady` |
-| Ducking | `playback_signal.rs:listen` (claims audible), `audio_duck.rs:listen` (duck and restore) |
+| Scope and queue         | `abort.rs:AbortScope::begin_reading_for_request`, `synthesis.rs:wait_for_queue`, `helpers.rs:SynthesisGuard`, `queued_gate.rs:QueuedGate::acquire`                               |
+| Streamed decision       | `synthesis.rs:allows_streaming_playback`. Needs streaming on, backend support, runtime ready, live effect or none, and speed 1.0                                                 |
+| Stream emit             | `synthesis.rs:synthesize_streaming_and_emit`, `drain_chunk_stream`, `emit_audio_stream_chunk`                                                                                    |
+| Stream feed             | `playback-store.svelte.ts:handleStreamChunk`, `_playStreamChunk`, `StreamOwner.accept`, `pcm-stream.ts:handleChunk`                                                              |
+| Batch emit              | `synthesis.rs:emit_audio_fragment` (claims the owner), `playback-store.svelte.ts:handleFragmentReady`, `handleAudioReady`                                                        |
+| Ducking                 | `playback_signal.rs:listen` (claims audible), `audio_duck.rs:listen` (duck and restore)                                                                                          |
 
 ## Pause, resume, and seek
 
@@ -125,14 +125,14 @@ sequenceDiagram
     Ctl-->>Client: ok true, outcome seeked
 ```
 
-| Step | Code |
-|---|---|
-| Route and wait | `control_server.rs` pause, resume, and seek branches. `speak_requests.rs:dispatch_to_owner`, `CONTROL_OWNER_WAIT` (2 s), `CONTROL_OWNER_POLL` (25 ms) |
-| Emit | `commands/playback.rs:emit_playback_pause`, `emit_playback_resume`, `emit_playback_seek` |
-| Store handlers | `playback-store.svelte.ts:pausePlayback`, `resumePlayback`, `seekBy`, `skipForward`, `skipBackward` |
-| Scheduler | `pcm-stream.ts:pause`, `resume`, `skipForward`, `skipBackward`, `_rebuildFrom` |
-| Batch seek gap | `SEEK_GAP_MS` (120 ms) in `playback-store.svelte.ts` |
-| Hold while paused | `jit.rs:JitWaiter::observe` with the paused progress from `playback_signal.rs:current_progress` |
+| Step              | Code                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route and wait    | `control_server.rs` pause, resume, and seek branches. `speak_requests.rs:dispatch_to_owner`, `CONTROL_OWNER_WAIT` (2 s), `CONTROL_OWNER_POLL` (25 ms) |
+| Emit              | `commands/playback.rs:emit_playback_pause`, `emit_playback_resume`, `emit_playback_seek`                                                              |
+| Store handlers    | `playback-store.svelte.ts:pausePlayback`, `resumePlayback`, `seekBy`, `skipForward`, `skipBackward`                                                   |
+| Scheduler         | `pcm-stream.ts:pause`, `resume`, `skipForward`, `skipBackward`, `_rebuildFrom`                                                                        |
+| Batch seek gap    | `SEEK_GAP_MS` (120 ms) in `playback-store.svelte.ts`                                                                                                  |
+| Hold while paused | `jit.rs:JitWaiter::observe` with the paused progress from `playback_signal.rs:current_progress`                                                       |
 
 ## Stop or abort mid-synthesis
 
@@ -168,13 +168,13 @@ sequenceDiagram
     end
 ```
 
-| Step | Code |
-|---|---|
-| Webview stop | `play-page.svelte:handleStop`, `playback-store.svelte.ts:handleStop` |
-| Abort command | `commands/playback.rs:abort_synthesis`, `abort.rs:do_abort_synthesis` |
-| Process and generation | `tts/cli.rs:kill_active_process`, `abort.rs:ABORT_GENERATION` |
-| Synthesis end | `AbortScope::aborted`, `synthesize_async` (returns empty bytes), `speak_now_internal` (returns Ok) |
-| Scoped stop | `control_server.rs` stop branch, `speak_requests.rs:cancel`, `commands/playback.rs:stop_all_audio`, `playback-store.svelte.ts` reading-dropped listener |
+| Step                   | Code                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Webview stop           | `play-page.svelte:handleStop`, `playback-store.svelte.ts:handleStop`                                                                                    |
+| Abort command          | `commands/playback.rs:abort_synthesis`, `abort.rs:do_abort_synthesis`                                                                                   |
+| Process and generation | `tts/cli.rs:kill_active_process`, `abort.rs:ABORT_GENERATION`                                                                                           |
+| Synthesis end          | `AbortScope::aborted`, `synthesize_async` (returns empty bytes), `speak_now_internal` (returns Ok)                                                      |
+| Scoped stop            | `control_server.rs` stop branch, `speak_requests.rs:cancel`, `commands/playback.rs:stop_all_audio`, `playback-store.svelte.ts` reading-dropped listener |
 
 The control body has `ok`, `request_id`, and `outcome` (`paused`, `resumed`, `seeked`, or `not_playing`). It has no `applied` field (`control_server.rs` `control_body`).
 
@@ -217,13 +217,13 @@ sequenceDiagram
     end
 ```
 
-| Step | Code |
-|---|---|
-| Stream failure | `synthesis.rs:drain_chunk_stream` (`Failed` item), `synthesize_streaming_and_emit` emits `playback-stream-failed` unless the scope is aborted |
-| Section failure | `synthesis.rs:report_section_failure` emits `reading-failed` with the reading id |
-| Retry | `synthesis.rs:synthesize_async` (500 ms base), `retry_synthesis` (3 attempts, `retry_delay * (attempt + 1)`), `transient_synthesis_error` |
-| Store, stream | `playback-store.svelte.ts:handleStreamFailed`, `StreamOwner.fail`, `_stopFailedOwner` |
-| Store, batch | `playback-store.svelte.ts` reading-failed listener, `fragment-queue.ts:markTerminal` |
+| Step            | Code                                                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stream failure  | `synthesis.rs:drain_chunk_stream` (`Failed` item), `synthesize_streaming_and_emit` emits `playback-stream-failed` unless the scope is aborted |
+| Section failure | `synthesis.rs:report_section_failure` emits `reading-failed` with the reading id                                                              |
+| Retry           | `synthesis.rs:synthesize_async` (500 ms base), `retry_synthesis` (3 attempts, `retry_delay * (attempt + 1)`), `transient_synthesis_error`     |
+| Store, stream   | `playback-store.svelte.ts:handleStreamFailed`, `StreamOwner.fail`, `_stopFailedOwner`                                                         |
+| Store, batch    | `playback-store.svelte.ts` reading-failed listener, `fragment-queue.ts:markTerminal`                                                          |
 
 > Inferred: A single-fragment `speak_now` with streaming returns its error to the invoke caller only. It emits `playback-stream-failed` but no `reading-failed`, because `speak_now_internal` propagates the error with `?` and skips `report_section_failure`. The Play page must show that error itself. It is not reproduced.
 

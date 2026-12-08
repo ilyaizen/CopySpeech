@@ -39,13 +39,13 @@ Text preparation turns copied text into the text an engine speaks. It cleans the
 
 ## Who uses it
 
-| Who | How it uses this feature | Code |
-|---|---|---|
-| Readers: double-copy, hotkey, tray, Play page, control server | Start a reading. Sanitize runs first. | `src-tauri/src/commands/tts/synthesis.rs:speak_now_internal`, `src-tauri/src/clipboard/mod.rs` |
-| Browser companion | Gets the text map and fragment spans for highlights. | `src-tauri/src/browser_bridge.rs:start_browser_reading`, `src-tauri/src/browser_bridge.rs:begin_trigger` |
-| Captions | Strip emote tags and tokenize words with the same rules. | `src-tauri/src/tts/captions.rs:estimate_alignment`, `src-tauri/src/tts/captions.rs:stripped_of_emote_tags` |
-| History and speech cache | Look up saved audio by fragment text. | `src-tauri/src/commands/tts/synthesis.rs:find_cached_reading` |
-| Settings | Edit sanitization, pagination, providers, and templates. | `src/lib/components/settings/` |
+| Who                                                           | How it uses this feature                                 | Code                                                                                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Readers: double-copy, hotkey, tray, Play page, control server | Start a reading. Sanitize runs first.                    | `src-tauri/src/commands/tts/synthesis.rs:speak_now_internal`, `src-tauri/src/clipboard/mod.rs`             |
+| Browser companion                                             | Gets the text map and fragment spans for highlights.     | `src-tauri/src/browser_bridge.rs:start_browser_reading`, `src-tauri/src/browser_bridge.rs:begin_trigger`   |
+| Captions                                                      | Strip emote tags and tokenize words with the same rules. | `src-tauri/src/tts/captions.rs:estimate_alignment`, `src-tauri/src/tts/captions.rs:stripped_of_emote_tags` |
+| History and speech cache                                      | Look up saved audio by fragment text.                    | `src-tauri/src/commands/tts/synthesis.rs:find_cached_reading`                                              |
+| Settings                                                      | Edit sanitization, pagination, providers, and templates. | `src/lib/components/settings/`                                                                             |
 
 > Inferred: The Concise template targets long reads. Its prompt says "fast to listen to" (`src-tauri/src/config/post_process.rs:CONCISE_PROMPT`).
 
@@ -94,22 +94,22 @@ Each entry point sanitizes once before the gate. `speak_queued` does not sanitiz
 
 ## Components
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Sanitizer | Runs three passes in order: markdown, TTS normalize, cleanup | `src-tauri/src/sanitize/mod.rs:sanitize_text` |
-| Markdown stripper | Removes the markdown kinds the config enables | `src-tauri/src/sanitize/markdown.rs:strip_markdown` |
-| TTS normalizer | Folds Unicode, removes URLs and citations, expands symbols and units | `src-tauri/src/sanitize/tts_normalize.rs:sanitize_tts` |
-| Cleanup | Fixes spacing and punctuation left by earlier passes | `src-tauri/src/sanitize/cleanup.rs:cleanup_artifacts` |
-| Tag-safe sanitizer | Sanitizes LLM output and keeps `[...]` tags intact | `src-tauri/src/sanitize/mod.rs:sanitize_text_tag_safe` |
-| Post-process gate | Decides run or skip for one reading, with a reason | `src-tauri/src/post_process/mod.rs:post_process_skip_reason_for_profile` |
-| Post-process runner | Calls the provider. Returns the original text on any failure | `src-tauri/src/post_process/mod.rs:try_process_for_profile`, `src-tauri/src/post_process/mod.rs:process` |
-| Word check | Confirms that a Dramatize reply keeps every spoken word | `src-tauri/src/post_process/mod.rs:words_preserved` |
-| Engine gate inputs | Builds the gate from the engine, model, and Experimental switch | `src-tauri/src/commands/tts/helpers.rs:post_process_gate_for_effective` |
-| Emote tag scanner | Finds `[...]` and `<...>` spans with byte and UTF-16 offsets | `src-tauri/src/emote.rs:find_tag_spans`, `src-tauri/src/emote.rs:find_angle_tag_spans` |
-| Paginator | Splits text into fragments with UTF-16 source spans | `src-tauri/src/pagination.rs:paginate_text` |
-| Text map | Aligns spoken words to copied words and maps offsets back | `src-tauri/src/text_map.rs:align`, `src-tauri/src/text_map.rs:TextAlignment` |
-| Config | Stores settings, folds legacy fields, repairs dangling ids | `src-tauri/src/config/sanitization.rs`, `src-tauri/src/config/post_process.rs:PostProcessConfig::normalize` |
-| Commands | Returns builtin templates and checks the provider key | `src-tauri/src/commands/post_process.rs:get_builtin_post_process_templates`, `src-tauri/src/commands/post_process.rs:check_post_process_credentials` |
+| Component           | Responsibility                                                       | Code                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sanitizer           | Runs three passes in order: markdown, TTS normalize, cleanup         | `src-tauri/src/sanitize/mod.rs:sanitize_text`                                                                                                        |
+| Markdown stripper   | Removes the markdown kinds the config enables                        | `src-tauri/src/sanitize/markdown.rs:strip_markdown`                                                                                                  |
+| TTS normalizer      | Folds Unicode, removes URLs and citations, expands symbols and units | `src-tauri/src/sanitize/tts_normalize.rs:sanitize_tts`                                                                                               |
+| Cleanup             | Fixes spacing and punctuation left by earlier passes                 | `src-tauri/src/sanitize/cleanup.rs:cleanup_artifacts`                                                                                                |
+| Tag-safe sanitizer  | Sanitizes LLM output and keeps `[...]` tags intact                   | `src-tauri/src/sanitize/mod.rs:sanitize_text_tag_safe`                                                                                               |
+| Post-process gate   | Decides run or skip for one reading, with a reason                   | `src-tauri/src/post_process/mod.rs:post_process_skip_reason_for_profile`                                                                             |
+| Post-process runner | Calls the provider. Returns the original text on any failure         | `src-tauri/src/post_process/mod.rs:try_process_for_profile`, `src-tauri/src/post_process/mod.rs:process`                                             |
+| Word check          | Confirms that a Dramatize reply keeps every spoken word              | `src-tauri/src/post_process/mod.rs:words_preserved`                                                                                                  |
+| Engine gate inputs  | Builds the gate from the engine, model, and Experimental switch      | `src-tauri/src/commands/tts/helpers.rs:post_process_gate_for_effective`                                                                              |
+| Emote tag scanner   | Finds `[...]` and `<...>` spans with byte and UTF-16 offsets         | `src-tauri/src/emote.rs:find_tag_spans`, `src-tauri/src/emote.rs:find_angle_tag_spans`                                                               |
+| Paginator           | Splits text into fragments with UTF-16 source spans                  | `src-tauri/src/pagination.rs:paginate_text`                                                                                                          |
+| Text map            | Aligns spoken words to copied words and maps offsets back            | `src-tauri/src/text_map.rs:align`, `src-tauri/src/text_map.rs:TextAlignment`                                                                         |
+| Config              | Stores settings, folds legacy fields, repairs dangling ids           | `src-tauri/src/config/sanitization.rs`, `src-tauri/src/config/post_process.rs:PostProcessConfig::normalize`                                          |
+| Commands            | Returns builtin templates and checks the provider key                | `src-tauri/src/commands/post_process.rs:get_builtin_post_process_templates`, `src-tauri/src/commands/post_process.rs:check_post_process_credentials` |
 
 ## Dependencies
 

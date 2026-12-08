@@ -77,40 +77,40 @@ flowchart TB
     hist -->|"history-updated"| hstore
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| History log | Entries in a ring of 1000, file tracking, JSON load and save | `src-tauri/src/history.rs` `HistoryLog`, `load`, `save` |
-| Audio storage | Write one audio file per entry into the temp or persistent folder | `history.rs` `save_audio_to_storage` |
-| History commands | List, rename, delete, batch delete, cleanup | `src-tauri/src/commands/history.rs` |
-| Replay commands | Play one entry or one batch from its stored file | `src-tauri/src/commands/playback.rs` `play_history_entry`; `commands/history.rs` `play_history_batch` |
-| Speech cache | Content-addressed audio files with a 256 MiB budget | `src-tauri/src/commands/tts/synthesis.rs` |
-| Cache lookup | Find saved audio by history first, cache second | `synthesis.rs` `find_cached_speech_in`, `find_cached_reading` |
-| Cleanup thread | Run retention once at start, then every 24 h | `history.rs` `start_cleanup_service`, `run_full_cleanup` |
-| History config | Switch, storage mode, folder, retention | `src-tauri/src/config/output.rs` `HistoryConfig` |
-| History store | UI list, play, rename, delete, restore | `src/lib/stores/history-store.svelte.ts` |
-| Startup data guard | Check config files before the app starts | `src-tauri/src/startup_data_guard.rs` |
+| Component          | Responsibility                                                    | Code                                                                                                  |
+| ------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| History log        | Entries in a ring of 1000, file tracking, JSON load and save      | `src-tauri/src/history.rs` `HistoryLog`, `load`, `save`                                               |
+| Audio storage      | Write one audio file per entry into the temp or persistent folder | `history.rs` `save_audio_to_storage`                                                                  |
+| History commands   | List, rename, delete, batch delete, cleanup                       | `src-tauri/src/commands/history.rs`                                                                   |
+| Replay commands    | Play one entry or one batch from its stored file                  | `src-tauri/src/commands/playback.rs` `play_history_entry`; `commands/history.rs` `play_history_batch` |
+| Speech cache       | Content-addressed audio files with a 256 MiB budget               | `src-tauri/src/commands/tts/synthesis.rs`                                                             |
+| Cache lookup       | Find saved audio by history first, cache second                   | `synthesis.rs` `find_cached_speech_in`, `find_cached_reading`                                         |
+| Cleanup thread     | Run retention once at start, then every 24 h                      | `history.rs` `start_cleanup_service`, `run_full_cleanup`                                              |
+| History config     | Switch, storage mode, folder, retention                           | `src-tauri/src/config/output.rs` `HistoryConfig`                                                      |
+| History store      | UI list, play, rename, delete, restore                            | `src/lib/stores/history-store.svelte.ts`                                                              |
+| Startup data guard | Check config files before the app starts                          | `src-tauri/src/startup_data_guard.rs`                                                                 |
 
 `history_manager.rs` holds a second `HistoryManager`. The app registers it in Tauri state, and no code reads it. See [data](data.md#known-mismatches).
 
 ## Where data goes
 
-| Data | Place | Written when |
-|---|---|---|
-| History index | `history.json` in the config folder | Each entry add, rename, delete, and cleanup |
-| History audio | Documents folder or a chosen folder (persistent), or a temp folder | Each reading, with history on |
-| Speech cache | `speech-cache` in the cache folder | Each fresh synthesis, with history on or off |
-| Caption sidecar | Next to each audio file above | With the audio, when captions exist |
+| Data            | Place                                                              | Written when                                 |
+| --------------- | ------------------------------------------------------------------ | -------------------------------------------- |
+| History index   | `history.json` in the config folder                                | Each entry add, rename, delete, and cleanup  |
+| History audio   | Documents folder or a chosen folder (persistent), or a temp folder | Each reading, with history on                |
+| Speech cache    | `speech-cache` in the cache folder                                 | Each fresh synthesis, with history on or off |
+| Caption sidecar | Next to each audio file above                                      | With the audio, when captions exist          |
 
 Exact paths and fields are in [data](data.md).
 
 ## External dependencies
 
-| Dependency | Used for | Code |
-|---|---|---|
+| Dependency   | Used for                             | Code                                                           |
+| ------------ | ------------------------------------ | -------------------------------------------------------------- |
 | `dirs` crate | Config, cache, and documents folders | `history.rs` `history_path`, `synthesis.rs` `speech_cache_dir` |
-| `serde_json` | `history.json` format | `history.rs` `save`, `load` |
-| `chrono` | Timestamps and file names | `history.rs` `save_audio_to_storage` |
-| Tauri events | `history-updated` and replay events | `synthesis.rs`, `commands/history.rs` |
+| `serde_json` | `history.json` format                | `history.rs` `save`, `load`                                    |
+| `chrono`     | Timestamps and file names            | `history.rs` `save_audio_to_storage`                           |
+| Tauri events | `history-updated` and replay events  | `synthesis.rs`, `commands/history.rs`                          |
 
 ## Depends on and used by
 

@@ -27,12 +27,12 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
-| State | Meaning | Code |
-|---|---|---|
+| State      | Meaning                                           | Code                |
+| ---------- | ------------------------------------------------- | ------------------- |
 | Registered | Id is reserved. Synthesis has not produced audio. | `speak_requests.rs` |
-| Audible | Audio plays. A `wait: false` speak answers here. | `control_server.rs` |
-| Finished | Playback ended. | `speak_requests.rs` |
-| Cancelled | A stop with the id arrived. | `speak_requests.rs` |
+| Audible    | Audio plays. A `wait: false` speak answers here.  | `control_server.rs` |
+| Finished   | Playback ended.                                   | `speak_requests.rs` |
+| Cancelled  | A stop with the id arrived.                       | `speak_requests.rs` |
 
 A stop that arrives before its speak registers answers `preempted`. A duplicate id while the request is registered gets 409. A stop for an id that already ended returns `already_finished` or `already_cancelled`.
 

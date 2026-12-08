@@ -85,29 +85,29 @@ flowchart LR
     settings -->|"set_listening"| flag
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Clipboard listener | Detects copies and reads the text, one transport per platform | `src-tauri/src/clipboard/win32.rs:clipboard_wndproc`, `macos.rs:run_clipboard_listener`, `wayland.rs:run_clipboard_listener` |
-| TriggerContext | Emits the change event, checks listening, decides, sanitizes, truncates, emits `speak-request` | `src-tauri/src/clipboard/mod.rs:TriggerContext::handle_change` |
-| ClipboardState | Double-copy decision with a 50 ms debounce and the window check | `src-tauri/src/clipboard/mod.rs:ClipboardState::on_change_at` |
-| Listening flag | Runtime on or off switch that the listener reads | `src-tauri/src/main.rs:150`, `commands/config.rs:set_listening`, `tray.rs:set_listening` |
-| Hotkey handler | Checks that the hotkey is enabled, then starts a clipboard reading | `src-tauri/src/hotkey.rs:plugin` |
-| Hotkey register | Parses the shortcut, registers it, records the error, skips Wayland | `src-tauri/src/hotkey.rs:register`, `try_register`, `parse_hotkey` |
-| Tray menu | Builds the menu and routes clicks | `src-tauri/src/tray.rs:build`, `src-tauri/src/tray_labels.rs:labels_for` |
-| Tray icon | Picks the icon from synthesis, playback, pause, and listening | `src-tauri/src/tray.rs:icon_state`, `refresh` |
-| speak_clipboard | Starts a reading from the tray or hotkey on the backend | `src-tauri/src/commands/tts/synthesis.rs:speak_clipboard` |
-| speak-request listener | Forwards double-copy text to `speak_queued` | `src/routes/layout-startup.ts` |
-| Trigger settings | Edit the listen switch, the window, and the hotkey | `src/lib/components/settings-page.svelte`, `settings/hotkey-settings.svelte`, `hotkey-capture.svelte`, `quick-settings.svelte`, `src/lib/stores/listening-store.svelte.ts` |
-| HUD copy notice | Shows that the first copy is waiting for a second | `src-tauri/src/hud.rs:show_hud_clipboard_copied` |
+| Component              | Responsibility                                                                                 | Code                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clipboard listener     | Detects copies and reads the text, one transport per platform                                  | `src-tauri/src/clipboard/win32.rs:clipboard_wndproc`, `macos.rs:run_clipboard_listener`, `wayland.rs:run_clipboard_listener`                                               |
+| TriggerContext         | Emits the change event, checks listening, decides, sanitizes, truncates, emits `speak-request` | `src-tauri/src/clipboard/mod.rs:TriggerContext::handle_change`                                                                                                             |
+| ClipboardState         | Double-copy decision with a 50 ms debounce and the window check                                | `src-tauri/src/clipboard/mod.rs:ClipboardState::on_change_at`                                                                                                              |
+| Listening flag         | Runtime on or off switch that the listener reads                                               | `src-tauri/src/main.rs:150`, `commands/config.rs:set_listening`, `tray.rs:set_listening`                                                                                   |
+| Hotkey handler         | Checks that the hotkey is enabled, then starts a clipboard reading                             | `src-tauri/src/hotkey.rs:plugin`                                                                                                                                           |
+| Hotkey register        | Parses the shortcut, registers it, records the error, skips Wayland                            | `src-tauri/src/hotkey.rs:register`, `try_register`, `parse_hotkey`                                                                                                         |
+| Tray menu              | Builds the menu and routes clicks                                                              | `src-tauri/src/tray.rs:build`, `src-tauri/src/tray_labels.rs:labels_for`                                                                                                   |
+| Tray icon              | Picks the icon from synthesis, playback, pause, and listening                                  | `src-tauri/src/tray.rs:icon_state`, `refresh`                                                                                                                              |
+| speak_clipboard        | Starts a reading from the tray or hotkey on the backend                                        | `src-tauri/src/commands/tts/synthesis.rs:speak_clipboard`                                                                                                                  |
+| speak-request listener | Forwards double-copy text to `speak_queued`                                                    | `src/routes/layout-startup.ts`                                                                                                                                             |
+| Trigger settings       | Edit the listen switch, the window, and the hotkey                                             | `src/lib/components/settings-page.svelte`, `settings/hotkey-settings.svelte`, `hotkey-capture.svelte`, `quick-settings.svelte`, `src/lib/stores/listening-store.svelte.ts` |
+| HUD copy notice        | Shows that the first copy is waiting for a second                                              | `src-tauri/src/hud.rs:show_hud_clipboard_copied`                                                                                                                           |
 
 ## Platform behavior
 
-| Platform | How copies arrive | Identical re-copy counts | Code |
-|---|---|---|---|
-| Windows | `WM_CLIPBOARDUPDATE` event | Yes | `src-tauri/src/clipboard/win32.rs` |
-| macOS | `changeCount` checked every 250 ms | Yes | `src-tauri/src/clipboard/macos.rs:POLL_INTERVAL_MS` |
-| Linux, Wayland, `wl-paste` found | `wl-paste --watch echo`, one line per copy | Yes | `src-tauri/src/clipboard/wayland.rs:spawn_watch_listener` |
-| Linux, `wl-paste` not found | Clipboard read every 1000 ms | No. The poll skips text it already saw | `src-tauri/src/clipboard/wayland.rs:run_poll_fallback` |
+| Platform                         | How copies arrive                          | Identical re-copy counts               | Code                                                      |
+| -------------------------------- | ------------------------------------------ | -------------------------------------- | --------------------------------------------------------- |
+| Windows                          | `WM_CLIPBOARDUPDATE` event                 | Yes                                    | `src-tauri/src/clipboard/win32.rs`                        |
+| macOS                            | `changeCount` checked every 250 ms         | Yes                                    | `src-tauri/src/clipboard/macos.rs:POLL_INTERVAL_MS`       |
+| Linux, Wayland, `wl-paste` found | `wl-paste --watch echo`, one line per copy | Yes                                    | `src-tauri/src/clipboard/wayland.rs:spawn_watch_listener` |
+| Linux, `wl-paste` not found      | Clipboard read every 1000 ms               | No. The poll skips text it already saw | `src-tauri/src/clipboard/wayland.rs:run_poll_fallback`    |
 
 > Inferred: The hotkey plugin path runs on Windows, macOS, and Linux sessions without `WAYLAND_DISPLAY`. Not tested in this pass.
 

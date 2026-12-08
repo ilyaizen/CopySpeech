@@ -54,16 +54,16 @@ flowchart LR
     clip -->|"speak-request, trigger"| bridge
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Content script | Reads page text, shows the highlight, sends claims | `browser-extension/src/content.ts` |
-| Extension worker | Holds the native port, routes messages, sets the badge | `browser-extension/src/worker.ts` |
-| Protocol types | Frame and command shapes shared by the extension | `browser-extension/src/protocol.ts` |
-| Options page | Stores the extension settings | `browser-extension/src/options.ts` |
-| Native host | Relays stdio frames to the desktop bridge | `browser-native-host/src/main.rs`, `browser-native-host/src/lib.rs` |
-| Browser bridge | Server, sessions, frame handling, progress ticker | `src-tauri/src/browser_bridge.rs` |
-| Registration | Writes the host manifest and the Chrome registry key | `src-tauri/src/browser_registration.rs` |
-| Playback store | Reports progress and finish, handles pause and seek events | `src/lib/stores/playback-store.svelte.ts` |
+| Component        | Responsibility                                             | Code                                                                |
+| ---------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| Content script   | Reads page text, shows the highlight, sends claims         | `browser-extension/src/content.ts`                                  |
+| Extension worker | Holds the native port, routes messages, sets the badge     | `browser-extension/src/worker.ts`                                   |
+| Protocol types   | Frame and command shapes shared by the extension           | `browser-extension/src/protocol.ts`                                 |
+| Options page     | Stores the extension settings                              | `browser-extension/src/options.ts`                                  |
+| Native host      | Relays stdio frames to the desktop bridge                  | `browser-native-host/src/main.rs`, `browser-native-host/src/lib.rs` |
+| Browser bridge   | Server, sessions, frame handling, progress ticker          | `src-tauri/src/browser_bridge.rs`                                   |
+| Registration     | Writes the host manifest and the Chrome registry key       | `src-tauri/src/browser_registration.rs`                             |
+| Playback store   | Reports progress and finish, handles pause and seek events | `src/lib/stores/playback-store.svelte.ts`                           |
 
 ## Depends on / used by
 

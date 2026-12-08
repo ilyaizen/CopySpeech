@@ -50,22 +50,22 @@ bun run tauri dev
 
 ## Ports
 
-| Port | Used by | Set in | Notes |
-|---|---|---|---|
-| 5173 | Vite dev server and the Tauri dev URL | `vite.config.js` (`server.port`) | `strictPort: true`. Startup fails when the port is busy. |
-| 5174 | Hot-reload websocket | `vite.config.js` (`server.hmr`) | Used only when `TAURI_DEV_HOST` is set. |
-| 43117 | Control server (loopback HTTP) | `src-tauri/src/control_server.rs` (`DEFAULT_ADDR`) | Set `COPYSPEECH_CONTROL_ADDR` to change it. Non-loopback addresses are refused. |
+| Port  | Used by                               | Set in                                             | Notes                                                                           |
+| ----- | ------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 5173  | Vite dev server and the Tauri dev URL | `vite.config.js` (`server.port`)                   | `strictPort: true`. Startup fails when the port is busy.                        |
+| 5174  | Hot-reload websocket                  | `vite.config.js` (`server.hmr`)                    | Used only when `TAURI_DEV_HOST` is set.                                         |
+| 43117 | Control server (loopback HTTP)        | `src-tauri/src/control_server.rs` (`DEFAULT_ADDR`) | Set `COPYSPEECH_CONTROL_ADDR` to change it. Non-loopback addresses are refused. |
 
 ## Test commands
 
-| Command | Runs | Directory |
-|---|---|---|
-| `bun run check` | `svelte-kit sync`, `svelte-check`, then `vp check` | repo root |
-| `bun run test` | `vp test run` (Vitest) | repo root |
-| `cd src-tauri && cargo test` | Rust tests | repo root |
-| `bun run check` | `tsc --noEmit` | `browser-extension/` |
-| `bun run test` | Four Bun test files in `tests/` | `browser-extension/` |
-| `bun run test:browser` | `bun run build`, then Playwright (`browser-tests/`) | `browser-extension/` |
+| Command                      | Runs                                                | Directory            |
+| ---------------------------- | --------------------------------------------------- | -------------------- |
+| `bun run check`              | `svelte-kit sync`, `svelte-check`, then `vp check`  | repo root            |
+| `bun run test`               | `vp test run` (Vitest)                              | repo root            |
+| `cd src-tauri && cargo test` | Rust tests                                          | repo root            |
+| `bun run check`              | `tsc --noEmit`                                      | `browser-extension/` |
+| `bun run test`               | Four Bun test files in `tests/`                     | `browser-extension/` |
+| `bun run test:browser`       | `bun run build`, then Playwright (`browser-tests/`) | `browser-extension/` |
 
 > Inferred: Run `bun run test`, not bare `bun test`. Bare `bun test` uses Bun's own runner. The project test script is `vp test run`. This page's author did not run bare `bun test`.
 
@@ -93,11 +93,11 @@ Engine names: `uv`, `kale`, `tiny-voca`, `kitten`, `kokoro`, `piper`, `pocket`, 
 
 ## Common problems
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| Dev server does not start | Port 5173 is in use (`strictPort: true`) | Stop the process that uses 5173. |
-| Log shows `[Control] Failed to bind` | Port 43117 is in use (`control_server.rs`, `start`) | Stop the other process, or set `COPYSPEECH_CONTROL_ADDR` to another loopback address. |
-| Shortcut does not register on Linux | `WAYLAND_DISPLAY` is set, so the app skips registration (`src-tauri/src/hotkey.rs`) | Use double-copy or the tray. The log hint names port 8078 and raw text, which do not match the control server (`127.0.0.1:43117`, JSON body). See the [README](../../README.md#install). |
+| Symptom                              | Cause                                                                               | Fix                                                                                                                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dev server does not start            | Port 5173 is in use (`strictPort: true`)                                            | Stop the process that uses 5173.                                                                                                                                                         |
+| Log shows `[Control] Failed to bind` | Port 43117 is in use (`control_server.rs`, `start`)                                 | Stop the other process, or set `COPYSPEECH_CONTROL_ADDR` to another loopback address.                                                                                                    |
+| Shortcut does not register on Linux  | `WAYLAND_DISPLAY` is set, so the app skips registration (`src-tauri/src/hotkey.rs`) | Use double-copy or the tray. The log hint names port 8078 and raw text, which do not match the control server (`127.0.0.1:43117`, JSON body). See the [README](../../README.md#install). |
 
 ## Open questions
 

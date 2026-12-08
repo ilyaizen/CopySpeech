@@ -49,13 +49,13 @@ sequenceDiagram
     end
 ```
 
-| Step | Code |
-|---|---|
-| Queue path | `synthesis.rs` `speak_queued_internal`. An abort before the save returns without saving the in-flight fragment |
-| Speak-now path | `synthesis.rs` `handle_playback_output` saves one joined entry for the whole reading |
-| File-output mode | Speak-now writes the user's file. The entry holds that path. The cache saves a copy |
-| Cache write | `synthesis.rs` `save_speech_cache`, `evict_speech_cache` |
-| History write | `synthesis.rs` `save_to_history_storage`, `add_history_with_metadata`; `history.rs` `save_audio_to_storage`, `add_entry_with_batch` |
+| Step             | Code                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Queue path       | `synthesis.rs` `speak_queued_internal`. An abort before the save returns without saving the in-flight fragment                      |
+| Speak-now path   | `synthesis.rs` `handle_playback_output` saves one joined entry for the whole reading                                                |
+| File-output mode | Speak-now writes the user's file. The entry holds that path. The cache saves a copy                                                 |
+| Cache write      | `synthesis.rs` `save_speech_cache`, `evict_speech_cache`                                                                            |
+| History write    | `synthesis.rs` `save_to_history_storage`, `add_history_with_metadata`; `history.rs` `save_audio_to_storage`, `add_entry_with_batch` |
 
 Failure paths:
 
@@ -98,12 +98,12 @@ sequenceDiagram
     end
 ```
 
-| Step | Code |
-|---|---|
-| Lookup order | `synthesis.rs` `find_cached_speech_in`: history first when the gate is on, cache second |
-| Whole reading | `find_cached_reading`: one entry with this text, else every fragment that `speak_queued` makes, joined in order |
-| Hit | `replay_saved_audio`. No streaming and no telemetry. |
-| Queue path | `speak_queued_internal` has no saved-audio lookup. Lookups run only in `speak_now_internal` and `synthesize_paginated`. |
+| Step          | Code                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Lookup order  | `synthesis.rs` `find_cached_speech_in`: history first when the gate is on, cache second                                 |
+| Whole reading | `find_cached_reading`: one entry with this text, else every fragment that `speak_queued` makes, joined in order         |
+| Hit           | `replay_saved_audio`. No streaming and no telemetry.                                                                    |
+| Queue path    | `speak_queued_internal` has no saved-audio lookup. Lookups run only in `speak_now_internal` and `synthesize_paginated`. |
 
 A history entry matches only when it has `success`, the same text, voice, and engine, and its audio file still exists. A cache file with no sidecar replays without captions.
 
@@ -138,12 +138,12 @@ sequenceDiagram
     Store->>Play: plain restore sets the profile and saves config. regenerate=1 calls regenerate_now
 ```
 
-| Step | Code |
-|---|---|
-| Single | `commands/playback.rs` `play_history_entry`. The UI calls `show_hud_for_playback` first |
-| Batch | `commands/history.rs` `play_history_batch`. Refuses when the player is busy. Sorts by fragment index. A missing file raises `batch:warning` |
-| Restore | `src/lib/models/history.ts` `historyProfile`. Throws when no profile has the engine and voice |
-| Re-speak | `synthesis.rs` `speak_history_entry` uses the active engine with the saved voice id. No UI caller |
+| Step     | Code                                                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Single   | `commands/playback.rs` `play_history_entry`. The UI calls `show_hud_for_playback` first                                                     |
+| Batch    | `commands/history.rs` `play_history_batch`. Refuses when the player is busy. Sorts by fragment index. A missing file raises `batch:warning` |
+| Restore  | `src/lib/models/history.ts` `historyProfile`. Throws when no profile has the engine and voice                                               |
+| Re-speak | `synthesis.rs` `speak_history_entry` uses the active engine with the saved voice id. No UI caller                                           |
 
 A replay claims playback without a reading id. It can play between fragments of a live queued reading by design (comment on `play_history_batch`).
 
@@ -173,13 +173,13 @@ sequenceDiagram
     Clean->>Disk: remove files, then save history.json
 ```
 
-| Step | Code |
-|---|---|
-| Delete one | `commands/history.rs` `delete_history_entry` |
-| Delete batch | `commands/history.rs` `delete_history_batch` |
-| Retention | `history.rs` `cleanup_old_entries`, `run_full_cleanup`, `start_cleanup_service` |
-| Manual run | `commands/history.rs` `run_history_cleanup` |
-| Orphan scan | `history.rs` `cleanup_orphaned_files`, `HistoryLog::get_orphaned_files`. It scans the wrong folder. See [states](states.md#findings) |
+| Step         | Code                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Delete one   | `commands/history.rs` `delete_history_entry`                                                                                         |
+| Delete batch | `commands/history.rs` `delete_history_batch`                                                                                         |
+| Retention    | `history.rs` `cleanup_old_entries`, `run_full_cleanup`, `start_cleanup_service`                                                      |
+| Manual run   | `commands/history.rs` `run_history_cleanup`                                                                                          |
+| Orphan scan  | `history.rs` `cleanup_orphaned_files`, `HistoryLog::get_orphaned_files`. It scans the wrong folder. See [states](states.md#findings) |
 
 The cache copy is never part of these steps. Delete and retention leave the matching speech cache files in place, so a repeat of the same text can still replay.
 

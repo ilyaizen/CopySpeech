@@ -17,12 +17,12 @@ The app stores all settings in one JSON file. There is no database. The in-memor
 
 ## Storage
 
-| Item | Value | Code |
-|---|---|---|
-| File | `config.json` in the platform config directory, under `CopySpeech/` | `src-tauri/src/config/mod.rs` |
-| Format | JSON, serialized with serde | `src-tauri/src/config/mod.rs` |
-| Schema version | `TtsConfig.schema_version`, current value 8 | `src-tauri/src/config/tts.rs` |
-| App version stamp | `CONFIG_VERSION`, written on every save | `src-tauri/src/config/mod.rs` |
+| Item              | Value                                                               | Code                          |
+| ----------------- | ------------------------------------------------------------------- | ----------------------------- |
+| File              | `config.json` in the platform config directory, under `CopySpeech/` | `src-tauri/src/config/mod.rs` |
+| Format            | JSON, serialized with serde                                         | `src-tauri/src/config/mod.rs` |
+| Schema version    | `TtsConfig.schema_version`, current value 8                         | `src-tauri/src/config/tts.rs` |
+| App version stamp | `CONFIG_VERSION`, written on every save                             | `src-tauri/src/config/mod.rs` |
 
 > Inferred: the app version stamp and the schema version change for different reasons. The stamp follows the app release. The schema version follows the data format.
 
@@ -30,20 +30,20 @@ The app stores all settings in one JSON file. There is no database. The in-memor
 
 `AppConfig` holds one object for each feature area.
 
-| Field | Scope | Holds |
-|---|---|---|
-| `version` | Global | App version stamp |
-| `general` | Global | Locale, theme, launch at login, experimental switch, auto-save option |
-| `trigger` | Global | Double-copy window, listening, hotkey trigger |
-| `tts` | Mixed | Profiles, active profile id, per-engine credentials and endpoints |
-| `playback` | Global | Volume, retrigger rule, ducking, streaming |
-| `hud` | Global | Caption window options |
-| `output` | Global | Output file settings |
-| `sanitization` | Global | Text cleanup rules |
-| `pagination` | Global | Long-text splitting |
-| `history` | Global | Storage mode and retention |
-| `hotkey` | Global | Global shortcut |
-| `post_process` | Global | Language model provider templates and keys |
+| Field          | Scope  | Holds                                                                 |
+| -------------- | ------ | --------------------------------------------------------------------- |
+| `version`      | Global | App version stamp                                                     |
+| `general`      | Global | Locale, theme, launch at login, experimental switch, auto-save option |
+| `trigger`      | Global | Double-copy window, listening, hotkey trigger                         |
+| `tts`          | Mixed  | Profiles, active profile id, per-engine credentials and endpoints     |
+| `playback`     | Global | Volume, retrigger rule, ducking, streaming                            |
+| `hud`          | Global | Caption window options                                                |
+| `output`       | Global | Output file settings                                                  |
+| `sanitization` | Global | Text cleanup rules                                                    |
+| `pagination`   | Global | Long-text splitting                                                   |
+| `history`      | Global | Storage mode and retention                                            |
+| `hotkey`       | Global | Global shortcut                                                       |
+| `post_process` | Global | Language model provider templates and keys                            |
 
 Code: `src-tauri/src/config/mod.rs`, struct `AppConfig`.
 
@@ -56,16 +56,16 @@ Code: `src-tauri/src/config/mod.rs`, struct `AppConfig`.
 
 `VoiceProfile` fields:
 
-| Field | Meaning |
-|---|---|
-| `id`, `name`, `description` | Identity and labels |
-| `engine` | Engine kind, for example Kokoro or Edge |
-| `voice`, `voice_label` | Voice id and its display name |
-| `speed`, `pitch` | Playback shape values, clamped on load |
-| `effects` | Effect settings for this profile |
-| `post_process` | Post-processing choice for this profile |
-| `text_processing` | Text handling choices |
-| `engine_options` | Engine-specific options, a free-form map |
+| Field                       | Meaning                                  |
+| --------------------------- | ---------------------------------------- |
+| `id`, `name`, `description` | Identity and labels                      |
+| `engine`                    | Engine kind, for example Kokoro or Edge  |
+| `voice`, `voice_label`      | Voice id and its display name            |
+| `speed`, `pitch`            | Playback shape values, clamped on load   |
+| `effects`                   | Effect settings for this profile         |
+| `post_process`              | Post-processing choice for this profile  |
+| `text_processing`           | Text handling choices                    |
+| `engine_options`            | Engine-specific options, a free-form map |
 
 Code: `VoiceProfile` in `src-tauri/src/config/tts.rs`. A fresh install seeds three profiles (`src-tauri/src/config/tts.rs` lines 1542–1550): tiny-voca is active, with Kale and Edge also present. A missing field in a saved profile falls back to the Kokoro value from `VoiceProfile::default` (`config/tts.rs` lines 1095–1097).
 
@@ -85,10 +85,10 @@ Keys can come from two places:
 
 ## Validation
 
-| Function | Checks | Called from |
-|---|---|---|
-| `AppConfig::validate` | Trigger, TTS, HUD, history, hotkey | `set_config`, `validate_config` |
-| `TtsConfig::validate` | Active profile's engine and its settings | Same |
+| Function              | Checks                                   | Called from                     |
+| --------------------- | ---------------------------------------- | ------------------------------- |
+| `AppConfig::validate` | Trigger, TTS, HUD, history, hotkey       | `set_config`, `validate_config` |
+| `TtsConfig::validate` | Active profile's engine and its settings | Same                            |
 
 `config::save` does not call `validate`. Load does not call `validate`. Speed and pitch clamp on load only – `src-tauri/src/config/mod.rs`.
 

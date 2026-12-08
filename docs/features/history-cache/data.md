@@ -58,13 +58,13 @@ erDiagram
 
 Source: `src-tauri/src/config/output.rs` `HistoryConfig`, `AutoDeleteMode`, `StorageMode`.
 
-| Field | Type | Meaning | Valid values | Default | Written by |
-|---|---|---|---|---|---|
-| `history.enabled` | bool | History switch. Needs `general.experimental_enabled` too. | true, false | false | Settings, `set_config` |
-| `history.storage_mode` | enum | Audio folder kind. | `persistent`, `temp` | `persistent` | Config file. The settings page only reads it |
-| `history.persistent_dir` | path, optional | Audio folder for persistent mode. | Any path. `validate` does not check it | none, meaning `<Documents>/CopySpeech` | Settings, `set_config` |
-| `history.auto_delete` | enum | Retention. | `never`, `{ keep_latest: N }` with N from 1 to 50000, `{ after_days: N }` with N from 1 to 365 (`HistoryConfig::validate`) | `keep_latest` 15 | Settings, `set_config` |
-| `history.cleanup_orphaned_files` | bool | Also run the orphan scan during cleanup. | true, false | true | `set_config` |
+| Field                            | Type           | Meaning                                                   | Valid values                                                                                                               | Default                                | Written by                                   |
+| -------------------------------- | -------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------- |
+| `history.enabled`                | bool           | History switch. Needs `general.experimental_enabled` too. | true, false                                                                                                                | false                                  | Settings, `set_config`                       |
+| `history.storage_mode`           | enum           | Audio folder kind.                                        | `persistent`, `temp`                                                                                                       | `persistent`                           | Config file. The settings page only reads it |
+| `history.persistent_dir`         | path, optional | Audio folder for persistent mode.                         | Any path. `validate` does not check it                                                                                     | none, meaning `<Documents>/CopySpeech` | Settings, `set_config`                       |
+| `history.auto_delete`            | enum           | Retention.                                                | `never`, `{ keep_latest: N }` with N from 1 to 50000, `{ after_days: N }` with N from 1 to 365 (`HistoryConfig::validate`) | `keep_latest` 15                       | Settings, `set_config`                       |
+| `history.cleanup_orphaned_files` | bool           | Also run the orphan scan during cleanup.                  | true, false                                                                                                                | true                                   | `set_config`                                 |
 
 Fixed values in code:
 
@@ -76,23 +76,23 @@ Fixed values in code:
 
 Source: `src-tauri/src/history.rs` `HistoryEntry`, written by `add_entry_with_batch`.
 
-| Field | Type | Meaning | Valid values | Units | Written by |
-|---|---|---|---|---|---|
-| `id` | string | Entry id. | `hist_<ms>_<hex>`. The hex part depends only on the millisecond (`generate_id`) | – | `add_entry_with_batch` |
-| `timestamp` | datetime | Creation time. | UTC | – | Same |
-| `text` | string | Spoken text after sanitize and post-process. Stored as plain text. | Any text | – | Same |
-| `text_length` | int | Length of `text`. | `text.len()`, so UTF-8 bytes | bytes | Same |
-| `tts_engine` | string | Engine id. | Serde names of `TtsEngine` | – | Same |
-| `voice` | string | Engine voice id. | Engine specific | – | Same |
-| `speed` | float | Always 1.0. | 1.0 | factor | Same |
-| `output_format` | string, optional | Always none. | none | – | Same |
-| `output_path` | string, optional | Audio file path, or the user's export file in file-output mode. None when the audio write failed. | Path | – | Same |
-| `duration_ms` | int | Audio length from the amplitude envelope. | 0 or more | milliseconds | Same |
-| `batch_id` | string, optional | Groups fragments of one queued reading. | `batch_<ms>` | – | Queue path only |
-| `success` | bool | Always true. | true | – | Same |
-| `attempts` | int | Always 1. | 1 | – | Same |
-| `app_name`, `source`, `filters_applied`, `error_message`, `tags` | various | Never written. | empty | – | Nothing |
-| `metadata` | map | Extra keys. | `synthesis_ms`, `fragment_index`, `fragment_total`, `title` | ms, index | Synthesis paths, `rename_history_reading` |
+| Field                                                            | Type             | Meaning                                                                                           | Valid values                                                                    | Units        | Written by                                |
+| ---------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------ | ----------------------------------------- |
+| `id`                                                             | string           | Entry id.                                                                                         | `hist_<ms>_<hex>`. The hex part depends only on the millisecond (`generate_id`) | –            | `add_entry_with_batch`                    |
+| `timestamp`                                                      | datetime         | Creation time.                                                                                    | UTC                                                                             | –            | Same                                      |
+| `text`                                                           | string           | Spoken text after sanitize and post-process. Stored as plain text.                                | Any text                                                                        | –            | Same                                      |
+| `text_length`                                                    | int              | Length of `text`.                                                                                 | `text.len()`, so UTF-8 bytes                                                    | bytes        | Same                                      |
+| `tts_engine`                                                     | string           | Engine id.                                                                                        | Serde names of `TtsEngine`                                                      | –            | Same                                      |
+| `voice`                                                          | string           | Engine voice id.                                                                                  | Engine specific                                                                 | –            | Same                                      |
+| `speed`                                                          | float            | Always 1.0.                                                                                       | 1.0                                                                             | factor       | Same                                      |
+| `output_format`                                                  | string, optional | Always none.                                                                                      | none                                                                            | –            | Same                                      |
+| `output_path`                                                    | string, optional | Audio file path, or the user's export file in file-output mode. None when the audio write failed. | Path                                                                            | –            | Same                                      |
+| `duration_ms`                                                    | int              | Audio length from the amplitude envelope.                                                         | 0 or more                                                                       | milliseconds | Same                                      |
+| `batch_id`                                                       | string, optional | Groups fragments of one queued reading.                                                           | `batch_<ms>`                                                                    | –            | Queue path only                           |
+| `success`                                                        | bool             | Always true.                                                                                      | true                                                                            | –            | Same                                      |
+| `attempts`                                                       | int              | Always 1.                                                                                         | 1                                                                               | –            | Same                                      |
+| `app_name`, `source`, `filters_applied`, `error_message`, `tags` | various          | Never written.                                                                                    | empty                                                                           | –            | Nothing                                   |
+| `metadata`                                                       | map              | Extra keys.                                                                                       | `synthesis_ms`, `fragment_index`, `fragment_total`, `title`                     | ms, index    | Synthesis paths, `rename_history_reading` |
 
 A "reading" in the UI is one entry, or all entries of one `batch_id`.
 
@@ -105,13 +105,13 @@ A "reading" in the UI is one entry, or all entries of one `batch_id`.
 
 ## Audio files
 
-| Kind | Folder | Name | Source |
-|---|---|---|---|
+| Kind                      | Folder                                          | Name                                                                                           | Source                               |
+| ------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------ |
 | History audio, persistent | `persistent_dir`, else `<Documents>/CopySpeech` | `<engine>-<voice>-<yymmdd-HHMM>.wav`, lowercase. A counter adds `-2`, `-3` for the same minute | `history.rs` `save_audio_to_storage` |
-| History audio, temp | `<temp>/CopySpeech_Generations` | Same | Same |
-| File output | The user's output folder | The file-output name | `synthesis.rs` `handle_file_output` |
-| Speech cache | `<cache_dir>/CopySpeech/speech-cache` | `<16 hex digits>.audio` | `synthesis.rs` `speech_cache_file` |
-| Sidecar | Beside each audio file | The audio path plus `.captions.json` | `src-tauri/src/tts/captions.rs` |
+| History audio, temp       | `<temp>/CopySpeech_Generations`                 | Same                                                                                           | Same                                 |
+| File output               | The user's output folder                        | The file-output name                                                                           | `synthesis.rs` `handle_file_output`  |
+| Speech cache              | `<cache_dir>/CopySpeech/speech-cache`           | `<16 hex digits>.audio`                                                                        | `synthesis.rs` `speech_cache_file`   |
+| Sidecar                   | Beside each audio file                          | The audio path plus `.captions.json`                                                           | `src-tauri/src/tts/captions.rs`      |
 
 The minute counter lives in memory (`config/mod.rs` `get_and_increment_minute_counter`). It resets when the app restarts.
 
@@ -121,24 +121,24 @@ Speech cache size: the budget counts audio plus sidecar bytes. After each write,
 
 ## Events and commands
 
-| Name | Kind | Meaning | Code |
-|---|---|---|---|
-| `history-updated` | event | The list changed. The store fetches the full list again. | `synthesis.rs` |
-| `audio-fragment-ready` | event | Replay sends audio and captions to the webview. | `commands/playback.rs`, `commands/history.rs` |
-| `batch:warning` | event | A batch replay found missing fragment files. | `commands/history.rs` `play_history_batch` |
-| `get_history` | command | Whole entry list, no paging. | `commands/history.rs` |
-| `rename_history_reading` | command | Sets `metadata.title`. | `commands/history.rs` |
-| `delete_history_entry`, `delete_history_batch` | command | Remove entries and files. | `commands/history.rs` |
-| `run_history_cleanup` | command | Run retention now. | `commands/history.rs` |
-| `play_history_entry`, `play_history_batch` | command | Replay stored audio. | `commands/playback.rs`, `commands/history.rs` |
+| Name                                           | Kind    | Meaning                                                  | Code                                          |
+| ---------------------------------------------- | ------- | -------------------------------------------------------- | --------------------------------------------- |
+| `history-updated`                              | event   | The list changed. The store fetches the full list again. | `synthesis.rs`                                |
+| `audio-fragment-ready`                         | event   | Replay sends audio and captions to the webview.          | `commands/playback.rs`, `commands/history.rs` |
+| `batch:warning`                                | event   | A batch replay found missing fragment files.             | `commands/history.rs` `play_history_batch`    |
+| `get_history`                                  | command | Whole entry list, no paging.                             | `commands/history.rs`                         |
+| `rename_history_reading`                       | command | Sets `metadata.title`.                                   | `commands/history.rs`                         |
+| `delete_history_entry`, `delete_history_batch` | command | Remove entries and files.                                | `commands/history.rs`                         |
+| `run_history_cleanup`                          | command | Run retention now.                                       | `commands/history.rs`                         |
+| `play_history_entry`, `play_history_batch`     | command | Replay stored audio.                                     | `commands/playback.rs`, `commands/history.rs` |
 
 ## Memory only
 
-| State | Where | Lifetime |
-|---|---|---|
-| Entry list | `Mutex<HistoryLog>` registered in `main.rs` | Per process. Saved to `history.json` on each change |
-| Minute counter | `config/mod.rs` | Per process |
-| UI list | `historyStore.items` | Per webview |
+| State          | Where                                       | Lifetime                                            |
+| -------------- | ------------------------------------------- | --------------------------------------------------- |
+| Entry list     | `Mutex<HistoryLog>` registered in `main.rs` | Per process. Saved to `history.json` on each change |
+| Minute counter | `config/mod.rs`                             | Per process                                         |
+| UI list        | `historyStore.items`                        | Per webview                                         |
 
 ## Retention
 

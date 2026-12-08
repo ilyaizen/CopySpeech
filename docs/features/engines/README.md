@@ -78,24 +78,24 @@ flowchart TB
     http -->|"HTTP"| custom
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| TtsBackend | Common contract: synthesize, stream, health check, prewarm, failure policy | `src-tauri/src/tts/mod.rs` `TtsBackend` |
-| Engine catalog | One entry per engine: label, options, flags, built-in voices | `src-tauri/src/tts/catalog.rs` `list_engines` |
-| Engine config | Global credentials and daemon idle timeout | `src-tauri/src/config/tts.rs` `TtsConfig` |
-| Profile engine options | Typed knobs per engine, carried by a voice profile | `src-tauri/src/config/tts.rs` `ProfileEngineOptions` |
-| Backend factory | Builds one backend from the effective request | `src-tauri/src/commands/tts/helpers.rs` `create_backend_from_effective` |
-| CLI runner | Local engines: resident daemon first, one-shot process otherwise | `src-tauri/src/tts/cli.rs` `CliTtsBackend` |
-| Daemon manager | Pool of resident wrapper processes: start, reuse, reap, kill | `src-tauri/src/tts/local_daemon.rs` `prewarm`, `try_stream`, `reap_expired` |
-| Cloud clients | One module per provider: request, error mapping, streams | `src-tauri/src/tts/openai.rs` and seven sibling files |
-| Edge-TTS backend | Runs the pinned edge-tts client through uv, with a shared cooldown | `src-tauri/src/tts/edge.rs` `EdgeTtsBackend` |
-| HTTP backend | Sends a templated request to a user-set server | `src-tauri/src/tts/http.rs` `HttpTtsBackend` |
-| Retry and failure policy | Batch retries, streaming failure handling | `src-tauri/src/commands/tts/synthesis.rs` `synthesize_async`, `retry_synthesis`, `drain_chunk_stream` |
-| Voice commands and cache | Provider voice lists, cache file, previews | `src-tauri/src/commands/tts/voices.rs` `list_tts_voices`, `get_cached_voices` |
-| Setup tests | Local engines: one clip. Cloud engines: key check only. Edge-TTS: one request. | `src-tauri/src/commands/tts/health.rs` `test_local_engine`, `test_tts_engine_config`, `test_tts_engine` |
-| Credential checks | Key checks per provider | `src-tauri/src/commands/tts/credentials.rs` `has_engine_credentials`, `check_*_credentials` |
-| Python wrappers | Engine scripts with a one-shot CLI and a `--serve` mode | `scripts/engines/copyspeech-*.py`, `scripts/lib/copyspeech_wrapper_common.py` |
-| Runtime status | Installed flag and CPU or CUDA verdict for the Engines page | `src-tauri/src/commands/install.rs` `engine_runtime_status`, `EngineRuntimeStatus` |
+| Component                | Responsibility                                                                 | Code                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| TtsBackend               | Common contract: synthesize, stream, health check, prewarm, failure policy     | `src-tauri/src/tts/mod.rs` `TtsBackend`                                                                 |
+| Engine catalog           | One entry per engine: label, options, flags, built-in voices                   | `src-tauri/src/tts/catalog.rs` `list_engines`                                                           |
+| Engine config            | Global credentials and daemon idle timeout                                     | `src-tauri/src/config/tts.rs` `TtsConfig`                                                               |
+| Profile engine options   | Typed knobs per engine, carried by a voice profile                             | `src-tauri/src/config/tts.rs` `ProfileEngineOptions`                                                    |
+| Backend factory          | Builds one backend from the effective request                                  | `src-tauri/src/commands/tts/helpers.rs` `create_backend_from_effective`                                 |
+| CLI runner               | Local engines: resident daemon first, one-shot process otherwise               | `src-tauri/src/tts/cli.rs` `CliTtsBackend`                                                              |
+| Daemon manager           | Pool of resident wrapper processes: start, reuse, reap, kill                   | `src-tauri/src/tts/local_daemon.rs` `prewarm`, `try_stream`, `reap_expired`                             |
+| Cloud clients            | One module per provider: request, error mapping, streams                       | `src-tauri/src/tts/openai.rs` and seven sibling files                                                   |
+| Edge-TTS backend         | Runs the pinned edge-tts client through uv, with a shared cooldown             | `src-tauri/src/tts/edge.rs` `EdgeTtsBackend`                                                            |
+| HTTP backend             | Sends a templated request to a user-set server                                 | `src-tauri/src/tts/http.rs` `HttpTtsBackend`                                                            |
+| Retry and failure policy | Batch retries, streaming failure handling                                      | `src-tauri/src/commands/tts/synthesis.rs` `synthesize_async`, `retry_synthesis`, `drain_chunk_stream`   |
+| Voice commands and cache | Provider voice lists, cache file, previews                                     | `src-tauri/src/commands/tts/voices.rs` `list_tts_voices`, `get_cached_voices`                           |
+| Setup tests              | Local engines: one clip. Cloud engines: key check only. Edge-TTS: one request. | `src-tauri/src/commands/tts/health.rs` `test_local_engine`, `test_tts_engine_config`, `test_tts_engine` |
+| Credential checks        | Key checks per provider                                                        | `src-tauri/src/commands/tts/credentials.rs` `has_engine_credentials`, `check_*_credentials`             |
+| Python wrappers          | Engine scripts with a one-shot CLI and a `--serve` mode                        | `scripts/engines/copyspeech-*.py`, `scripts/lib/copyspeech_wrapper_common.py`                           |
+| Runtime status           | Installed flag and CPU or CUDA verdict for the Engines page                    | `src-tauri/src/commands/install.rs` `engine_runtime_status`, `EngineRuntimeStatus`                      |
 
 ## Request path in brief
 
@@ -108,15 +108,15 @@ Step details and failure paths live in [flows](flows.md). Daemon states live in 
 
 ## External dependencies
 
-| Dependency | Used for | Code |
-|---|---|---|
-| Cloud TTS APIs | Synthesis and voice lists | `openai.rs`, `elevenlabs.rs`, `cartesia.rs`, `fish.rs`, `xai.rs`, `mistral.rs`, `google.rs`, `microsoft.rs` |
-| Microsoft Read Aloud | Edge-TTS voices, through the pinned edge-tts 7.3.1 client | `src-tauri/src/tts/edge.rs` `EdgeTtsBackend::request` |
-| uv | Runs the Edge-TTS client and each local engine project | `src-tauri/src/tts/edge.rs`, `src-tauri/src/commands/tts/helpers.rs` `first_class_local_cli` |
-| Python runtime inside each engine project | Runs the wrappers | `scripts/engines/` |
-| Engine model files | Model weights for local engines | Installers and first use. See [engines.md](../../engines.md) |
-| User HTTP server | HTTP engine target | `src-tauri/src/tts/http.rs` `HttpTtsBackend::synthesize` |
-| OS process tools | Abort kills the CLI process tree | `src-tauri/src/tts/cli.rs` `kill_process_tree` |
+| Dependency                                | Used for                                                  | Code                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Cloud TTS APIs                            | Synthesis and voice lists                                 | `openai.rs`, `elevenlabs.rs`, `cartesia.rs`, `fish.rs`, `xai.rs`, `mistral.rs`, `google.rs`, `microsoft.rs` |
+| Microsoft Read Aloud                      | Edge-TTS voices, through the pinned edge-tts 7.3.1 client | `src-tauri/src/tts/edge.rs` `EdgeTtsBackend::request`                                                       |
+| uv                                        | Runs the Edge-TTS client and each local engine project    | `src-tauri/src/tts/edge.rs`, `src-tauri/src/commands/tts/helpers.rs` `first_class_local_cli`                |
+| Python runtime inside each engine project | Runs the wrappers                                         | `scripts/engines/`                                                                                          |
+| Engine model files                        | Model weights for local engines                           | Installers and first use. See [engines.md](../../engines.md)                                                |
+| User HTTP server                          | HTTP engine target                                        | `src-tauri/src/tts/http.rs` `HttpTtsBackend::synthesize`                                                    |
+| OS process tools                          | Abort kills the CLI process tree                          | `src-tauri/src/tts/cli.rs` `kill_process_tree`                                                              |
 
 ## Depends on and used by
 

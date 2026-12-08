@@ -63,14 +63,14 @@ erDiagram
 
 Source: `src-tauri/src/config/hud.rs` `HudConfig`, `src-tauri/src/config/mod.rs` `AppConfig::default`, `src-tauri/src/config/playback.rs`.
 
-| Field | Type | Meaning | Valid values | Default | Written by |
-|---|---|---|---|---|---|
-| `hud.enabled` | bool | HUD switch. The HUD also needs `general.experimental_enabled`. | true, false | false | Advanced settings (`advanced-settings.svelte`), `set_config` |
-| `hud.position` | string | Screen preset for the HUD. | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (`HudPresetPosition`) | `bottom-left` | Advanced settings |
-| `hud.width` | int | Width used for position math. Not a window size. | At least 50 (`HudConfig::validate`) | 300 | `set_config`. No UI control |
-| `hud.height` | int | Height used for position math. Not a window size. | At least 20 | 100 | `set_config`. No UI control |
-| `hud.opacity` | float | Validated. No Rust code reads it. | 0.0 to 1.0 | 0.85 | `set_config`. No UI control |
-| `playback.caption_animation` | bool | Animates the highlight pill. | true, false | true (`default_caption_animation`) | Appearance settings (`appearance-settings.svelte`) |
+| Field                        | Type   | Meaning                                                        | Valid values                                                                                                | Default                            | Written by                                                   |
+| ---------------------------- | ------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| `hud.enabled`                | bool   | HUD switch. The HUD also needs `general.experimental_enabled`. | true, false                                                                                                 | false                              | Advanced settings (`advanced-settings.svelte`), `set_config` |
+| `hud.position`               | string | Screen preset for the HUD.                                     | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (`HudPresetPosition`) | `bottom-left`                      | Advanced settings                                            |
+| `hud.width`                  | int    | Width used for position math. Not a window size.               | At least 50 (`HudConfig::validate`)                                                                         | 300                                | `set_config`. No UI control                                  |
+| `hud.height`                 | int    | Height used for position math. Not a window size.              | At least 20                                                                                                 | 100                                | `set_config`. No UI control                                  |
+| `hud.opacity`                | float  | Validated. No Rust code reads it.                              | 0.0 to 1.0                                                                                                  | 0.85                               | `set_config`. No UI control                                  |
+| `playback.caption_animation` | bool   | Animates the highlight pill.                                   | true, false                                                                                                 | true (`default_caption_animation`) | Appearance settings (`appearance-settings.svelte`)           |
 
 The settings select in Advanced settings shows one list: `disabled` plus the six presets. Choosing `disabled` sets `hud.enabled` to false (`advanced-settings.svelte`).
 
@@ -80,13 +80,13 @@ The native window size comes from `src-tauri/tauri.conf.json`, not from `hud.wid
 
 Source: `src-tauri/src/tts/captions.rs`. The TypeScript copy is in `src/lib/models/captions.ts`.
 
-| Field | Type | Meaning | Valid values | Units | Written by |
-|---|---|---|---|---|---|
-| `text` | string | The text the timings refer to. | Any text | – | Engine, `estimate_alignment` |
-| `words[].text_start` | int | Word start in `text`. | At or after the previous `text_end`. On a code point boundary | UTF-16 code units | Engine, `estimate_alignment` |
-| `words[].text_end` | int | Word end in `text`. | After `text_start`, at most the length of `text` | UTF-16 code units | Same |
-| `words[].start_ms` | float | Word start in the audio. | Finite. At or after the previous `end_ms` | milliseconds | Same |
-| `words[].end_ms` | float | Word end in the audio. | Finite. At or after `start_ms` | milliseconds | Same |
+| Field                | Type   | Meaning                        | Valid values                                                  | Units             | Written by                   |
+| -------------------- | ------ | ------------------------------ | ------------------------------------------------------------- | ----------------- | ---------------------------- |
+| `text`               | string | The text the timings refer to. | Any text                                                      | –                 | Engine, `estimate_alignment` |
+| `words[].text_start` | int    | Word start in `text`.          | At or after the previous `text_end`. On a code point boundary | UTF-16 code units | Engine, `estimate_alignment` |
+| `words[].text_end`   | int    | Word end in `text`.            | After `text_start`, at most the length of `text`              | UTF-16 code units | Same                         |
+| `words[].start_ms`   | float  | Word start in the audio.       | Finite. At or after the previous `end_ms`                     | milliseconds      | Same                         |
+| `words[].end_ms`     | float  | Word end in the audio.         | Finite. At or after `start_ms`                                | milliseconds      | Same                         |
 
 Rust checks these rules in `CaptionAlignment::validate`. The webview checks the same rules in `validCaptionAlignment`. Both drop captions that fail. The audio plays without highlight.
 
@@ -98,32 +98,32 @@ Estimation (`estimate_alignment`): strip `[...]` emote tags, split the text into
 
 Source: `src/lib/types/hud.ts` `HudCaptionPayload`, `src/lib/stores/playback-store.svelte.ts` `publishCaption`. The playback store builds one frame every 25 ms while a reading plays.
 
-| Field | Type | Meaning | Valid values | Units |
-|---|---|---|---|---|
-| `text` | string | Text of the audible fragment. | Any text | – |
-| `captions` | alignment, optional | Timings for `text`. | Valid alignment or absent | See above |
-| `position_ms` | float | Playhead inside this fragment. | 0 or more | milliseconds |
-| `duration_ms` | float | Length of this fragment. | 0 or more | milliseconds |
-| `paused` | bool | Reading is paused. | true, false | – |
-| `active` | bool | Audio is audible now. False while buffering, seeking, or ended. | true, false | – |
-| `fragment_index` | int, optional | Zero-based fragment under the playhead. | 0 or more | – |
-| `reading_progress` | float, optional | Progress through the whole reading. Absent until a fragment length is known. | 0 to 1 | fraction |
+| Field              | Type                | Meaning                                                                      | Valid values              | Units        |
+| ------------------ | ------------------- | ---------------------------------------------------------------------------- | ------------------------- | ------------ |
+| `text`             | string              | Text of the audible fragment.                                                | Any text                  | –            |
+| `captions`         | alignment, optional | Timings for `text`.                                                          | Valid alignment or absent | See above    |
+| `position_ms`      | float               | Playhead inside this fragment.                                               | 0 or more                 | milliseconds |
+| `duration_ms`      | float               | Length of this fragment.                                                     | 0 or more                 | milliseconds |
+| `paused`           | bool                | Reading is paused.                                                           | true, false               | –            |
+| `active`           | bool                | Audio is audible now. False while buffering, seeking, or ended.              | true, false               | –            |
+| `fragment_index`   | int, optional       | Zero-based fragment under the playhead.                                      | 0 or more                 | –            |
+| `reading_progress` | float, optional     | Progress through the whole reading. Absent until a fragment length is known. | 0 to 1                    | fraction     |
 
 The same frame goes to three places: the HUD (`emitTo("hud", "hud:caption")`, only when the HUD is on), the Play page, and Rust (`report_playback_caption`, at most every 100 ms).
 
 ## HUD events
 
-| Event | Sender | Payload | Code |
-|---|---|---|---|
-| `hud:start` | Rust, 50 ms after the window shows | `envelope` (amplitude values and duration), `text`, `provider`, `voice` | `hud.rs` `show_hud`, `HudStartPayload` |
-| `hud:synthesizing` | Rust, 50 ms after the window shows | `text`, `provider`, `voice`, `duration_ms` | `hud.rs` `show_hud_synthesizing` |
-| `hud:playback_start` | Rust, 50 ms after the window shows | `text`, `provider`, `voice`, `audio_duration_ms` | `hud.rs` `show_hud_playback` |
-| `hud:synthesis-progress` | Rust | `estimated_total_ms`, `elapsed_ms`, `fragment_index`, `fragment_total`, `is_paginated`, `confidence`, `text_preview`, `total_chars`, `processed_chars` | `hud.rs` `emit_synthesis_progress` |
-| `hud:clipboard-copied` | Rust, at once | `trigger_window_ms` | `hud.rs` `show_hud_clipboard_copied` |
-| `hud:stop` | Rust `hide_hud` or the playback store | none | `hud.rs` `hide_hud`, `playback-store.svelte.ts` `handleStop` |
-| `hud:caption` | Playback store | Caption frame | `playback-store.svelte.ts` `publishCaption` |
-| `hud:amplitude` | Analyser | `bars` (list of numbers) | `src/lib/stores/playback/analyser.ts` |
-| `pagination:started`, `pagination:fragment-started`, `pagination:fragment-ready` | Rust | `current_index`, `total`, `is_paginated` | `use-hud-events.ts` |
+| Event                                                                            | Sender                                | Payload                                                                                                                                                | Code                                                         |
+| -------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `hud:start`                                                                      | Rust, 50 ms after the window shows    | `envelope` (amplitude values and duration), `text`, `provider`, `voice`                                                                                | `hud.rs` `show_hud`, `HudStartPayload`                       |
+| `hud:synthesizing`                                                               | Rust, 50 ms after the window shows    | `text`, `provider`, `voice`, `duration_ms`                                                                                                             | `hud.rs` `show_hud_synthesizing`                             |
+| `hud:playback_start`                                                             | Rust, 50 ms after the window shows    | `text`, `provider`, `voice`, `audio_duration_ms`                                                                                                       | `hud.rs` `show_hud_playback`                                 |
+| `hud:synthesis-progress`                                                         | Rust                                  | `estimated_total_ms`, `elapsed_ms`, `fragment_index`, `fragment_total`, `is_paginated`, `confidence`, `text_preview`, `total_chars`, `processed_chars` | `hud.rs` `emit_synthesis_progress`                           |
+| `hud:clipboard-copied`                                                           | Rust, at once                         | `trigger_window_ms`                                                                                                                                    | `hud.rs` `show_hud_clipboard_copied`                         |
+| `hud:stop`                                                                       | Rust `hide_hud` or the playback store | none                                                                                                                                                   | `hud.rs` `hide_hud`, `playback-store.svelte.ts` `handleStop` |
+| `hud:caption`                                                                    | Playback store                        | Caption frame                                                                                                                                          | `playback-store.svelte.ts` `publishCaption`                  |
+| `hud:amplitude`                                                                  | Analyser                              | `bars` (list of numbers)                                                                                                                               | `src/lib/stores/playback/analyser.ts`                        |
+| `pagination:started`, `pagination:fragment-started`, `pagination:fragment-ready` | Rust                                  | `current_index`, `total`, `is_paginated`                                                                                                               | `use-hud-events.ts`                                          |
 
 Every `show_*` function returns early when `is_hud_effective` is false. `emit_synthesis_progress` does the same.
 
@@ -142,11 +142,11 @@ The sidecar sits beside every audio file the app keeps. Retention follows the au
 
 ## Memory only
 
-| State | Where | Lifetime |
-|---|---|---|
-| Caption snapshot | `RECENT_CAPTION` in `src-tauri/src/playback_signal.rs` | Per process. Fresh for 4 s after its last report (`CAPTION_FRESH`). |
-| HUD content state | `hud-store.svelte.ts` fields such as `caption`, `isVisible`, `isSynthesizing`, `audibleRun` | Per HUD webview. Cleared by `handleStop`. |
-| Caption clock state | `_captionTimer`, `_lastCaption`, `_streamCaptions` in `playback-store.svelte.ts` | Per reading. Cleared by `stopCaptionClock`. |
+| State               | Where                                                                                       | Lifetime                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Caption snapshot    | `RECENT_CAPTION` in `src-tauri/src/playback_signal.rs`                                      | Per process. Fresh for 4 s after its last report (`CAPTION_FRESH`). |
+| HUD content state   | `hud-store.svelte.ts` fields such as `caption`, `isVisible`, `isSynthesizing`, `audibleRun` | Per HUD webview. Cleared by `handleStop`.                           |
+| Caption clock state | `_captionTimer`, `_lastCaption`, `_streamCaptions` in `playback-store.svelte.ts`            | Per reading. Cleared by `stopCaptionClock`.                         |
 
 ## Known mismatches
 

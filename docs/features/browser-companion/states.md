@@ -28,12 +28,12 @@ stateDiagram-v2
     Error --> Disconnected: next capture or wake
 ```
 
-| State | Meaning |
-|---|---|
-| Disconnected | No native port. |
-| Connected | Port open. Each reading uses the port and then releases it. |
-| Automatic | Port open and kept. The desktop app sends trigger events. |
-| Error | The badge shows `!`. The next capture or wake clears it. |
+| State        | Meaning                                                     |
+| ------------ | ----------------------------------------------------------- |
+| Disconnected | No native port.                                             |
+| Connected    | Port open. Each reading uses the port and then releases it. |
+| Automatic    | Port open and kept. The desktop app sends trigger events.   |
+| Error        | The badge shows `!`. The next capture or wake clears it.    |
 
 > Inferred: with automatic mode off, the port closes after each reading.
 
@@ -55,14 +55,14 @@ stateDiagram-v2
     Rejected --> [*]
 ```
 
-| State | Meaning | Code |
-|---|---|---|
-| Pending | Session exists. `accepted` not yet sent. | `browser_bridge.rs` |
-| Accepted | The app took the text. | `browser_bridge.rs` `start_browser_reading` |
-| Playing | Speech runs. The ticker reports progress. | `browser_bridge.rs` ticker |
-| Finished | `browser_reading_finished` removed it. | `browser_bridge.rs` `finish_session` |
-| Cancelled | `stop` or a new start replaced it. | `browser_bridge.rs` |
-| Error | Speech failed before audio was delivered. | `browser_bridge.rs` |
+| State     | Meaning                                   | Code                                        |
+| --------- | ----------------------------------------- | ------------------------------------------- |
+| Pending   | Session exists. `accepted` not yet sent.  | `browser_bridge.rs`                         |
+| Accepted  | The app took the text.                    | `browser_bridge.rs` `start_browser_reading` |
+| Playing   | Speech runs. The ticker reports progress. | `browser_bridge.rs` ticker                  |
+| Finished  | `browser_reading_finished` removed it.    | `browser_bridge.rs` `finish_session`        |
+| Cancelled | `stop` or a new start replaced it.        | `browser_bridge.rs`                         |
+| Error     | Speech failed before audio was delivered. | `browser_bridge.rs`                         |
 
 ## Highlight (page)
 

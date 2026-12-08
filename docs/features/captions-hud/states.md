@@ -35,15 +35,15 @@ stateDiagram-v2
 
 "Parked" means moved to (-10000, -10000) on Windows and hidden on Linux. macOS has no park step.
 
-| ID | From | To | Trigger | Guard | Code |
-|---|---|---|---|---|---|
-| W1 | Created | Parked (Windows) | App setup | Not macOS. Sets click-through, moves off screen, then shows. | `hud.rs` `park_at_startup`; `main.rs` setup |
-| W2 | Created | Parked (Linux) | App setup | Shows once to realize the window. A thread waits 150 ms, sets click-through, then hides. | `hud.rs` `park_at_startup` |
-| W3 | Created | OnScreen (macOS) | First show function | macOS skips `park_at_startup` (`cfg(not(target_os = "macos"))`). | `hud.rs` `show_hud` and siblings |
-| W4 | Parked | OnScreen | `show_hud`, `show_hud_synthesizing`, `show_hud_playback`, `show_hud_clipboard_copied` | `is_hud_effective` is true | `hud.rs` |
-| W5 | OnScreen | OnScreen | Another show function | Same guard. Moves the window again. | `hud.rs` `position_hud_window` |
-| W6 | OnScreen | Parked | `hide_hud` | None | `hud.rs` `hide_hud`, `move_hud_offscreen` |
-| W7 | OnScreen | Parked (Linux) | Global `hud:stop` event | Linux only | `hud.rs` `listen_for_stop`; `main.rs` setup |
+| ID  | From     | To               | Trigger                                                                               | Guard                                                                                    | Code                                        |
+| --- | -------- | ---------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------- |
+| W1  | Created  | Parked (Windows) | App setup                                                                             | Not macOS. Sets click-through, moves off screen, then shows.                             | `hud.rs` `park_at_startup`; `main.rs` setup |
+| W2  | Created  | Parked (Linux)   | App setup                                                                             | Shows once to realize the window. A thread waits 150 ms, sets click-through, then hides. | `hud.rs` `park_at_startup`                  |
+| W3  | Created  | OnScreen (macOS) | First show function                                                                   | macOS skips `park_at_startup` (`cfg(not(target_os = "macos"))`).                         | `hud.rs` `show_hud` and siblings            |
+| W4  | Parked   | OnScreen         | `show_hud`, `show_hud_synthesizing`, `show_hud_playback`, `show_hud_clipboard_copied` | `is_hud_effective` is true                                                               | `hud.rs`                                    |
+| W5  | OnScreen | OnScreen         | Another show function                                                                 | Same guard. Moves the window again.                                                      | `hud.rs` `position_hud_window`              |
+| W6  | OnScreen | Parked           | `hide_hud`                                                                            | None                                                                                     | `hud.rs` `hide_hud`, `move_hud_offscreen`   |
+| W7  | OnScreen | Parked (Linux)   | Global `hud:stop` event                                                               | Linux only                                                                               | `hud.rs` `listen_for_stop`; `main.rs` setup |
 
 On Windows, `park_at_startup` calls `show()` once and the show functions never call it. The HUD page also calls `show()` when it mounts (`src/routes/hud/+page.svelte`). A comment there calls this a WebView2 first-paint workaround. Other platforms call `show()` inside each show function.
 
@@ -81,16 +81,16 @@ stateDiagram-v2
     Toast --> Hidden : toast timer ends
 ```
 
-| ID | From | To | Trigger | Guard | Code |
-|---|---|---|---|---|---|
-| H1 | Hidden | Synthesizing | `hud:synthesizing` | The audible-run latch is false | `hudStore.handleSynthesizing` |
-| H2 | Hidden or Synthesizing | Playing | `hud:start` | Latch is false | `hudStore.handleStart` |
-| H3 | Hidden or Synthesizing | Playing | `hud:playback_start` | None | `hudStore.handlePlaybackStart` |
-| H4 | Any | Playing | `hud:caption` | None. Sets the latch. Clears Synthesizing when `active` is true. | `hudStore.handleCaption` |
-| H5 | Playing | Paused | A frame with `paused: true`, or `playback-toggle-pause` | None | `handleCaption`, `togglePause` |
-| H6 | Paused | Playing | A frame with `paused: false`, or `playback-toggle-pause` | None | `handleCaption`, `togglePause` |
-| H7 | Any | Hidden | `hud:stop` | None. Clears the latch, caption, bars, and progress fields. | `hudStore.handleStop` |
-| H8 | Hidden | Toast | `hud:clipboard-copied` | Not visible and not synthesizing | `hudStore.handleClipboardCopied` |
+| ID  | From                   | To           | Trigger                                                  | Guard                                                            | Code                             |
+| --- | ---------------------- | ------------ | -------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| H1  | Hidden                 | Synthesizing | `hud:synthesizing`                                       | The audible-run latch is false                                   | `hudStore.handleSynthesizing`    |
+| H2  | Hidden or Synthesizing | Playing      | `hud:start`                                              | Latch is false                                                   | `hudStore.handleStart`           |
+| H3  | Hidden or Synthesizing | Playing      | `hud:playback_start`                                     | None                                                             | `hudStore.handlePlaybackStart`   |
+| H4  | Any                    | Playing      | `hud:caption`                                            | None. Sets the latch. Clears Synthesizing when `active` is true. | `hudStore.handleCaption`         |
+| H5  | Playing                | Paused       | A frame with `paused: true`, or `playback-toggle-pause`  | None                                                             | `handleCaption`, `togglePause`   |
+| H6  | Paused                 | Playing      | A frame with `paused: false`, or `playback-toggle-pause` | None                                                             | `handleCaption`, `togglePause`   |
+| H7  | Any                    | Hidden       | `hud:stop`                                               | None. Clears the latch, caption, bars, and progress fields.      | `hudStore.handleStop`            |
+| H8  | Hidden                 | Toast        | `hud:clipboard-copied`                                   | Not visible and not synthesizing                                 | `hudStore.handleClipboardCopied` |
 
 > Inferred: the toast ends on a timer inside `clipboard-notification.svelte`. This page did not read that component.
 
@@ -110,11 +110,11 @@ stateDiagram-v2
     Running --> Stopped : finish, stream failure, or stop
 ```
 
-| ID | From | To | Trigger | Guard | Code |
-|---|---|---|---|---|---|
-| C1 | Stopped | Running | Batch audio element `onplay`, or the first accepted stream chunk | None | `playback-store.svelte.ts` `startCaptionClock` |
-| C2 | Running | Running | Timer tick | Builds a frame. Skips when no source gives a position. | `publishCaption` |
-| C3 | Running | Stopped | Reading finishes, a stream owner fails, or Stop | Clears the timer, frames, stream captions, and progress | `stopCaptionClock` from `finishPlayback`, `_stopFailedOwner`, `handleStop` |
+| ID  | From    | To      | Trigger                                                          | Guard                                                   | Code                                                                       |
+| --- | ------- | ------- | ---------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| C1  | Stopped | Running | Batch audio element `onplay`, or the first accepted stream chunk | None                                                    | `playback-store.svelte.ts` `startCaptionClock`                             |
+| C2  | Running | Running | Timer tick                                                       | Builds a frame. Skips when no source gives a position.  | `publishCaption`                                                           |
+| C3  | Running | Stopped | Reading finishes, a stream owner fails, or Stop                  | Clears the timer, frames, stream captions, and progress | `stopCaptionClock` from `finishPlayback`, `_stopFailedOwner`, `handleStop` |
 
 A pause does not stop the clock. Frames keep flowing with `paused: true`. The stop path sends one `{"active": false}` report to Rust.
 
@@ -122,11 +122,11 @@ A pause does not stop the clock. Frames keep flowing with `paused: true`. The st
 
 `RECENT_CAPTION` in `playback_signal.rs` holds the last report and its time.
 
-| State | Meaning | Code |
-|---|---|---|
-| Empty | No report yet | `current_caption` returns none |
-| Fresh | Last report is younger than 4 s (`CAPTION_FRESH`) | `CaptionSnapshot::fresh` |
-| Stale | Last report is 4 s old or older | `current_caption` returns none |
+| State | Meaning                                           | Code                           |
+| ----- | ------------------------------------------------- | ------------------------------ |
+| Empty | No report yet                                     | `current_caption` returns none |
+| Fresh | Last report is younger than 4 s (`CAPTION_FRESH`) | `CaptionSnapshot::fresh`       |
+| Stale | Last report is 4 s old or older                   | `current_caption` returns none |
 
 `GET /status` returns the snapshot while fresh. Otherwise it returns `{"active":false}` (`control_server.rs` `status_body`). The 4 s window covers a hidden webview that throttles its timers.
 

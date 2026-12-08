@@ -62,15 +62,15 @@ flowchart LR
     ci -->|"installers, latest.json"| gh
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Update checker | Calls the updater, shows status, installs and relaunches | `src/lib/components/update-checker.svelte` |
-| Update commands | Backend trigger for a check | `src-tauri/src/commands/update.rs` |
-| Updater config | Endpoint, public key, install mode | `src-tauri/tauri.conf.json` |
-| Engine install | Runs install and uninstall scripts, streams progress | `src-tauri/src/commands/install.rs` |
-| Engine scripts | Fetch and set up each optional engine | `scripts/install-engine.*`, `scripts/install-extra-engines.*`, `scripts/uninstall-engine.*`, `scripts/lib/` |
-| Release workflows | Build and sign installers per OS | `.github/workflows/build-windows.yml`, `build-macos.yml`, `build-linux.yml` |
-| Version bumper | Writes the new version into the app files | `scripts/version-bumper.mjs` |
+| Component         | Responsibility                                           | Code                                                                                                        |
+| ----------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Update checker    | Calls the updater, shows status, installs and relaunches | `src/lib/components/update-checker.svelte`                                                                  |
+| Update commands   | Backend trigger for a check                              | `src-tauri/src/commands/update.rs`                                                                          |
+| Updater config    | Endpoint, public key, install mode                       | `src-tauri/tauri.conf.json`                                                                                 |
+| Engine install    | Runs install and uninstall scripts, streams progress     | `src-tauri/src/commands/install.rs`                                                                         |
+| Engine scripts    | Fetch and set up each optional engine                    | `scripts/install-engine.*`, `scripts/install-extra-engines.*`, `scripts/uninstall-engine.*`, `scripts/lib/` |
+| Release workflows | Build and sign installers per OS                         | `.github/workflows/build-windows.yml`, `build-macos.yml`, `build-linux.yml`                                 |
+| Version bumper    | Writes the new version into the app files                | `scripts/version-bumper.mjs`                                                                                |
 
 ## Depends on / used by
 
@@ -79,11 +79,11 @@ flowchart LR
 
 ## Supported platforms
 
-| OS | Installer | Architecture | Autostart |
-|---|---|---|---|
-| Windows | `-setup.exe` and `.msi` | x64 | Current-user Run key |
-| macOS | `.dmg` | Intel | LaunchAgent |
-| Linux | `.AppImage`, `.deb`, `.rpm` | x64 | XDG `.desktop` file |
+| OS      | Installer                   | Architecture | Autostart            |
+| ------- | --------------------------- | ------------ | -------------------- |
+| Windows | `-setup.exe` and `.msi`     | x64          | Current-user Run key |
+| macOS   | `.dmg`                      | Intel        | LaunchAgent          |
+| Linux   | `.AppImage`, `.deb`, `.rpm` | x64          | XDG `.desktop` file  |
 
 ## See also
 

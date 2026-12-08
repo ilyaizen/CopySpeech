@@ -35,16 +35,16 @@ stateDiagram-v2
 
 "Deleted" removes the entry, its audio file, and its sidecar. "Dropped" removes only the entry. The audio file stays on disk.
 
-| ID | From | To | Trigger | Guard | Code |
-|---|---|---|---|---|---|
-| E1 | none | Saved | A reading finishes | History gate on. Audio write succeeds. | `history.rs` `save_audio_to_storage`, `add_entry_with_batch`; `synthesis.rs` `add_history_with_metadata` |
-| E2 | none | TextOnly | A reading finishes | History gate on. The audio write fails, so `output_path` is none. A write error logs and the entry still saves. | `history.rs` `save_audio_to_storage` |
-| E3 | Saved or TextOnly | same | `rename_history_reading` | Entry exists. Sets `metadata.title`. | `commands/history.rs` |
-| E4 | Saved | Deleted | `delete_history_entry` | The entry is not the one playing. Removes it from memory, saves `history.json`, then deletes the files. | `commands/history.rs` |
-| E5 | Saved | Deleted | `delete_history_batch` | Removes every entry with the `batch_id`, saves, then deletes the files | `commands/history.rs` |
-| E6 | Saved | Deleted | Retention | `keep_latest N` keeps the newest N entries. `after_days N` drops older entries. Files go first, then the save. | `history.rs` `cleanup_old_entries` |
-| E7 | Any | Dropped | A new entry arrives | The ring holds 1000 entries (`MAX_ENTRIES`). It drops the oldest and unlinks its tracking. | `history.rs` `HistoryLog::add` |
-| E8 | Saved | Saved | Replay | None. Replay changes nothing. | `commands/playback.rs` `play_history_entry` |
+| ID  | From              | To       | Trigger                  | Guard                                                                                                           | Code                                                                                                     |
+| --- | ----------------- | -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| E1  | none              | Saved    | A reading finishes       | History gate on. Audio write succeeds.                                                                          | `history.rs` `save_audio_to_storage`, `add_entry_with_batch`; `synthesis.rs` `add_history_with_metadata` |
+| E2  | none              | TextOnly | A reading finishes       | History gate on. The audio write fails, so `output_path` is none. A write error logs and the entry still saves. | `history.rs` `save_audio_to_storage`                                                                     |
+| E3  | Saved or TextOnly | same     | `rename_history_reading` | Entry exists. Sets `metadata.title`.                                                                            | `commands/history.rs`                                                                                    |
+| E4  | Saved             | Deleted  | `delete_history_entry`   | The entry is not the one playing. Removes it from memory, saves `history.json`, then deletes the files.         | `commands/history.rs`                                                                                    |
+| E5  | Saved             | Deleted  | `delete_history_batch`   | Removes every entry with the `batch_id`, saves, then deletes the files                                          | `commands/history.rs`                                                                                    |
+| E6  | Saved             | Deleted  | Retention                | `keep_latest N` keeps the newest N entries. `after_days N` drops older entries. Files go first, then the save.  | `history.rs` `cleanup_old_entries`                                                                       |
+| E7  | Any               | Dropped  | A new entry arrives      | The ring holds 1000 entries (`MAX_ENTRIES`). It drops the oldest and unlinks its tracking.                      | `history.rs` `HistoryLog::add`                                                                           |
+| E8  | Saved             | Saved    | Replay                   | None. Replay changes nothing.                                                                                   | `commands/playback.rs` `play_history_entry`                                                              |
 
 No code creates a failed entry. `success` is always true and `attempts` is always 1 (`add_entry_with_batch`). The UI branches for failed readings cannot run.
 
@@ -58,11 +58,11 @@ stateDiagram-v2
     Evicted --> [*]
 ```
 
-| ID | From | To | Trigger | Guard | Code |
-|---|---|---|---|---|---|
-| C1 | none or Written | Written | A fresh audio result for an engine, voice, and text | Not a cache hit. Always runs, with history on or off. A failed write logs a warning and stops. | `synthesis.rs` `save_speech_cache` |
-| C2 | Written | Written | A cache hit | None. A hit does not change the file time. | `synthesis.rs` `read_speech_cache` |
-| C3 | Written | Evicted | After each write | Total bytes (audio plus sidecar) above 256 MiB. Oldest write time goes first. The newest entry always stays. | `synthesis.rs` `evict_speech_cache` |
+| ID  | From            | To      | Trigger                                             | Guard                                                                                                        | Code                                |
+| --- | --------------- | ------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| C1  | none or Written | Written | A fresh audio result for an engine, voice, and text | Not a cache hit. Always runs, with history on or off. A failed write logs a warning and stops.               | `synthesis.rs` `save_speech_cache`  |
+| C2  | Written         | Written | A cache hit                                         | None. A hit does not change the file time.                                                                   | `synthesis.rs` `read_speech_cache`  |
+| C3  | Written         | Evicted | After each write                                    | Total bytes (audio plus sidecar) above 256 MiB. Oldest write time goes first. The newest entry always stays. | `synthesis.rs` `evict_speech_cache` |
 
 A history delete, a clear, or retention does not touch the cache. No setting or command removes cache files by hand.
 
@@ -70,10 +70,10 @@ A history delete, a clear, or retention does not touch the cache. No setting or 
 
 The gate is `is_history_effective`: Experimental on and `history.enabled` on.
 
-| Gate | Effect |
-|---|---|
-| Off | No new entries. No history audio writes. The cleanup thread skips each cycle and deletes nothing (`start_cleanup_service`). The speech cache still writes and reads. |
-| On | All of the above run. |
+| Gate | Effect                                                                                                                                                               |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Off  | No new entries. No history audio writes. The cleanup thread skips each cycle and deletes nothing (`start_cleanup_service`). The speech cache still writes and reads. |
+| On   | All of the above run.                                                                                                                                                |
 
 > Inferred: replay and delete commands do not check the gate, so they work with the gate off. The UI hides them.
 
@@ -81,10 +81,10 @@ The gate is `is_history_effective`: Experimental on and `history.enabled` on.
 
 A batch is the set of entries that share one `batch_id`. A multi-fragment queued reading creates it. Each fragment saves as its own entry, one at a time.
 
-| State | Meaning |
-|---|---|
-| Complete | Every fragment up to `fragment_total` has an entry and a file. |
-| Partial | An error, an abort, retention, or a missing file left fewer fragments. |
+| State    | Meaning                                                                |
+| -------- | ---------------------------------------------------------------------- |
+| Complete | Every fragment up to `fragment_total` has an entry and a file.         |
+| Partial  | An error, an abort, retention, or a missing file left fewer fragments. |
 
 The UI shows `fragment_total` parts. Playback skips a missing part. A batch replay sends the `batch:warning` event for missing files (`commands/history.rs` `play_history_batch`). Retention counts entries, not readings, so it can cut the early part of a long reading.
 

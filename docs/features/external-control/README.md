@@ -57,14 +57,14 @@ flowchart LR
     abort -->|"playback-stop"| store
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Control server | Accepts HTTP, parses requests, returns JSON | `src-tauri/src/control_server.rs` |
-| Request registry | Tracks request ids and their outcomes | `src-tauri/src/speak_requests.rs` |
-| Playback signal | Holds the last caption and waiters for playback end | `src-tauri/src/playback_signal.rs` |
-| Abort | Stops synthesis and audio | `src-tauri/src/abort.rs` |
-| Playback commands | Emit pause, resume, and seek events | `src-tauri/src/commands/playback.rs` |
-| CLI | Calls the routes from a shell | `scripts/copyspeech.mjs` |
+| Component         | Responsibility                                      | Code                                 |
+| ----------------- | --------------------------------------------------- | ------------------------------------ |
+| Control server    | Accepts HTTP, parses requests, returns JSON         | `src-tauri/src/control_server.rs`    |
+| Request registry  | Tracks request ids and their outcomes               | `src-tauri/src/speak_requests.rs`    |
+| Playback signal   | Holds the last caption and waiters for playback end | `src-tauri/src/playback_signal.rs`   |
+| Abort             | Stops synthesis and audio                           | `src-tauri/src/abort.rs`             |
+| Playback commands | Emit pause, resume, and seek events                 | `src-tauri/src/commands/playback.rs` |
+| CLI               | Calls the routes from a shell                       | `scripts/copyspeech.mjs`             |
 
 ## Depends on / used by
 

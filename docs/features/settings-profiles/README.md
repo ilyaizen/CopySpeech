@@ -68,15 +68,15 @@ flowchart TB
     model -->|"read and write"| file
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Config model | Typed `AppConfig`, `TtsConfig`, `VoiceProfile`, load, save, defaults | `src-tauri/src/config/mod.rs`, `src-tauri/src/config/tts.rs` |
-| Config commands | Get, set, reset, validate, and existence checks | `src-tauri/src/commands/config.rs` |
-| Profile commands | Switch the active profile and save it | `src-tauri/src/commands/tts/profiles.rs` |
-| Migrations | Move older `schema_version` values to the current one | `src-tauri/src/config/mod.rs`, `src-tauri/src/config/tts.rs` |
-| Secrets | Read keys from `.env` and report their source | `src-tauri/src/secrets.rs` |
-| Profile manager | Edit the profile list in the browser | `src/lib/components/engine/profile-manager.svelte` |
-| Profile validation | Check and normalize imported profiles | `src/lib/components/engine/profile-validation.ts` |
+| Component          | Responsibility                                                       | Code                                                         |
+| ------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Config model       | Typed `AppConfig`, `TtsConfig`, `VoiceProfile`, load, save, defaults | `src-tauri/src/config/mod.rs`, `src-tauri/src/config/tts.rs` |
+| Config commands    | Get, set, reset, validate, and existence checks                      | `src-tauri/src/commands/config.rs`                           |
+| Profile commands   | Switch the active profile and save it                                | `src-tauri/src/commands/tts/profiles.rs`                     |
+| Migrations         | Move older `schema_version` values to the current one                | `src-tauri/src/config/mod.rs`, `src-tauri/src/config/tts.rs` |
+| Secrets            | Read keys from `.env` and report their source                        | `src-tauri/src/secrets.rs`                                   |
+| Profile manager    | Edit the profile list in the browser                                 | `src/lib/components/engine/profile-manager.svelte`           |
+| Profile validation | Check and normalize imported profiles                                | `src/lib/components/engine/profile-validation.ts`            |
 
 ## Depends on / used by
 

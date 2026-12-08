@@ -39,13 +39,13 @@ stateDiagram-v2
     Paused --> Idle : clear
 ```
 
-| From | To | Trigger | Guard | Code | Production caller |
-|---|---|---|---|---|---|
-| Any | Idle | `clear` at the start and end of a queued reading | None | `fragment_queue.rs:clear`, `synthesis.rs:speak_queued_internal` | Yes |
-| Idle, Playing, Paused | Stopped | `stop` through the stop command | None | `fragment_queue.rs:stop`, `commands/queue.rs:stop_queue` | No frontend caller |
-| Idle, Stopped, Paused | Playing | `start` | Queue not empty | `fragment_queue.rs:start` | No |
-| Playing | Paused | `pause` | Status is Playing | `fragment_queue.rs:pause` | No |
-| Paused | Playing | `resume` | Status is Paused | `fragment_queue.rs:resume` | No |
+| From                  | To      | Trigger                                          | Guard             | Code                                                            | Production caller  |
+| --------------------- | ------- | ------------------------------------------------ | ----------------- | --------------------------------------------------------------- | ------------------ |
+| Any                   | Idle    | `clear` at the start and end of a queued reading | None              | `fragment_queue.rs:clear`, `synthesis.rs:speak_queued_internal` | Yes                |
+| Idle, Playing, Paused | Stopped | `stop` through the stop command                  | None              | `fragment_queue.rs:stop`, `commands/queue.rs:stop_queue`        | No frontend caller |
+| Idle, Stopped, Paused | Playing | `start`                                          | Queue not empty   | `fragment_queue.rs:start`                                       | No                 |
+| Playing               | Paused  | `pause`                                          | Status is Playing | `fragment_queue.rs:pause`                                       | No                 |
+| Paused                | Playing | `resume`                                         | Status is Paused  | `fragment_queue.rs:resume`                                      | No                 |
 
 ## Control request phase (Rust)
 
@@ -63,14 +63,14 @@ stateDiagram-v2
     Cancelled --> [*] : pruned
 ```
 
-| From | To | Trigger | Guard | Code |
-|---|---|---|---|---|
-| (new) | Live | `POST /speak` with a new id | Id is unused | `speak_requests.rs:Registry::register` |
-| (new) | Cancelled | `POST /stop` before the speak arrives | Id is unknown. The tombstone reports `preempted` | `Registry::cancel`, unknown-id branch |
-| Live | Cancelled | `POST /stop` with the id | Phase is Live. `stopped_playback` is true when the reading owns the speakers | `Registry::cancel`, `speak_requests.rs:cancel`, `control_server.rs` scoped stop |
-| Live | Finished | The speak returns | Phase is Live | `speak_requests.rs:Ticket::drop`, `Registry::finish` |
-| Cancelled | Cancelled | `POST /speak` with the same id | None | `Registry::register` returns `Cancelled` |
-| Finished, Cancelled | (removed) | 15 min after the last touch, or past 1024 settled entries | Phase is not Live | `Registry::prune` |
+| From                | To        | Trigger                                                   | Guard                                                                        | Code                                                                            |
+| ------------------- | --------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| (new)               | Live      | `POST /speak` with a new id                               | Id is unused                                                                 | `speak_requests.rs:Registry::register`                                          |
+| (new)               | Cancelled | `POST /stop` before the speak arrives                     | Id is unknown. The tombstone reports `preempted`                             | `Registry::cancel`, unknown-id branch                                           |
+| Live                | Cancelled | `POST /stop` with the id                                  | Phase is Live. `stopped_playback` is true when the reading owns the speakers | `Registry::cancel`, `speak_requests.rs:cancel`, `control_server.rs` scoped stop |
+| Live                | Finished  | The speak returns                                         | Phase is Live                                                                | `speak_requests.rs:Ticket::drop`, `Registry::finish`                            |
+| Cancelled           | Cancelled | `POST /speak` with the same id                            | None                                                                         | `Registry::register` returns `Cancelled`                                        |
+| Finished, Cancelled | (removed) | 15 min after the last touch, or past 1024 settled entries | Phase is not Live                                                            | `Registry::prune`                                                               |
 
 ## Playback view (webview)
 
@@ -96,21 +96,21 @@ stateDiagram-v2
     Between --> Idle : handleStop
 ```
 
-| From | To | Trigger | Guard | Code |
-|---|---|---|---|---|
-| Idle | Loading | `audio-fragment-ready` for a batch fragment | Queue idle | `handleFragmentReady` to `_activateFragment` (`playback-store.svelte.ts`), then `handleAudioReady` |
-| Idle | Playing | First `audio-stream-chunk` of a reading with no scheduler | `StreamOwner.accept` returns true | `handleStreamChunk`, `_playStreamChunk` sets `isPlaying` and emits `playback-started` with the reading id |
-| Loading | Playing | Audio element `onplay` | None | `setAudioElement`. Sets `isPlaying`, clears `isPaused`, emits `playback-started` with `null` |
-| Playing | Paused | `playback-pause` event or companion pause | `isPlaying` true and not paused | `pausePlayback`. The scheduler calls `ctx.suspend`. The element calls `pause` |
-| Paused | Playing | `playback-resume` event or companion resume | `isPaused` true | `resumePlayback`. Batch path calls `playAudio` |
-| Playing | Loading | Fragment ends and the next one is queued | Queue has a next fragment | `onended`, then `handleFragmentEnded`, then `processNext`, then `_activateFragment` |
-| Playing | Between | Fragment ends and the next one is missing | Queue sets `waitingForNext` | `handleFragmentEnded`. `onpause` sets `isPlaying` to false (see finding 2) |
-| Between | Loading | Next `audio-fragment-ready` arrives | `waitingForNext` | `enqueue`, then `processNext` |
-| Between | Idle | Reading fails or the browser cancels, or synthesis finishes | Queue waiting | `markTerminal`, then `onQueueComplete`, then `finishPlayback` |
-| Playing | Idle | Queue completes or the stream scheduler drains | None | `finishPlayback` through `onQueueComplete` or the scheduler `onComplete` |
-| Playing | Idle | `playback-stream-failed` for the audible reading | `StreamOwner.fail` returns true | `handleStreamFailed`, then `_stopFailedOwner` |
-| Loading, Playing, Paused, Between | Idle | `playback-stop`, `synthesis-aborted`, Stop button, teardown | None | `handleStop`. It emits `playback-finished` every time |
-| Loading | Idle | Decode or render throws | None | `handleAudioReady` catch, then `handleStop` |
+| From                              | To      | Trigger                                                     | Guard                             | Code                                                                                                      |
+| --------------------------------- | ------- | ----------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Idle                              | Loading | `audio-fragment-ready` for a batch fragment                 | Queue idle                        | `handleFragmentReady` to `_activateFragment` (`playback-store.svelte.ts`), then `handleAudioReady`        |
+| Idle                              | Playing | First `audio-stream-chunk` of a reading with no scheduler   | `StreamOwner.accept` returns true | `handleStreamChunk`, `_playStreamChunk` sets `isPlaying` and emits `playback-started` with the reading id |
+| Loading                           | Playing | Audio element `onplay`                                      | None                              | `setAudioElement`. Sets `isPlaying`, clears `isPaused`, emits `playback-started` with `null`              |
+| Playing                           | Paused  | `playback-pause` event or companion pause                   | `isPlaying` true and not paused   | `pausePlayback`. The scheduler calls `ctx.suspend`. The element calls `pause`                             |
+| Paused                            | Playing | `playback-resume` event or companion resume                 | `isPaused` true                   | `resumePlayback`. Batch path calls `playAudio`                                                            |
+| Playing                           | Loading | Fragment ends and the next one is queued                    | Queue has a next fragment         | `onended`, then `handleFragmentEnded`, then `processNext`, then `_activateFragment`                       |
+| Playing                           | Between | Fragment ends and the next one is missing                   | Queue sets `waitingForNext`       | `handleFragmentEnded`. `onpause` sets `isPlaying` to false (see finding 2)                                |
+| Between                           | Loading | Next `audio-fragment-ready` arrives                         | `waitingForNext`                  | `enqueue`, then `processNext`                                                                             |
+| Between                           | Idle    | Reading fails or the browser cancels, or synthesis finishes | Queue waiting                     | `markTerminal`, then `onQueueComplete`, then `finishPlayback`                                             |
+| Playing                           | Idle    | Queue completes or the stream scheduler drains              | None                              | `finishPlayback` through `onQueueComplete` or the scheduler `onComplete`                                  |
+| Playing                           | Idle    | `playback-stream-failed` for the audible reading            | `StreamOwner.fail` returns true   | `handleStreamFailed`, then `_stopFailedOwner`                                                             |
+| Loading, Playing, Paused, Between | Idle    | `playback-stop`, `synthesis-aborted`, Stop button, teardown | None                              | `handleStop`. It emits `playback-finished` every time                                                     |
+| Loading                           | Idle    | Decode or render throws                                     | None                              | `handleAudioReady` catch, then `handleStop`                                                               |
 
 Flags that run beside the playback states:
 

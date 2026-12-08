@@ -49,11 +49,11 @@ Where each part runs: [deployment](../architecture/deployment.md).
 
 ### Build jobs
 
-| Workflow | Runner | Target | Extra steps |
-|---|---|---|---|
-| `build-windows.yml` | `windows-latest` | `x86_64-pc-windows-msvc` | Builds the native host with `cargo` (step "Build browser companion host"). `src-tauri/tauri.windows.conf.json` bundles it. Attaches the companion zip. |
-| `build-linux.yml` | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | Installs system packages (step "Install Linux build dependencies"). Repacks and re-signs the AppImage. Rewrites the manifest. Attaches the companion zip. |
-| `build-macos.yml` | `macos-15-intel` | `x86_64-apple-darwin` | Builds the app only. Apple Silicon runs the Intel build through Rosetta 2 (see [README](../../README.md#install)). |
+| Workflow            | Runner           | Target                     | Extra steps                                                                                                                                               |
+| ------------------- | ---------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build-windows.yml` | `windows-latest` | `x86_64-pc-windows-msvc`   | Builds the native host with `cargo` (step "Build browser companion host"). `src-tauri/tauri.windows.conf.json` bundles it. Attaches the companion zip.    |
+| `build-linux.yml`   | `ubuntu-22.04`   | `x86_64-unknown-linux-gnu` | Installs system packages (step "Install Linux build dependencies"). Repacks and re-signs the AppImage. Rewrites the manifest. Attaches the companion zip. |
+| `build-macos.yml`   | `macos-15-intel` | `x86_64-apple-darwin`      | Builds the app only. Apple Silicon runs the Intel build through Rosetta 2 (see [README](../../README.md#install)).                                        |
 
 All three jobs run `bun install` and `bun run build`. Then `tauri-apps/tauri-action@v0` builds the app. Each job sets `TAURI_SIGNING_PRIVATE_KEY` from a repository secret.
 

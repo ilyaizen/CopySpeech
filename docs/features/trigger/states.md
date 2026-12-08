@@ -44,15 +44,15 @@ stateDiagram-v2
     Armed --> Armed: copy within 50 ms, ignored
 ```
 
-| From | To | Trigger | Guard | Code |
-|---|---|---|---|---|
-| Unarmed | Armed | Clipboard change with text | Listening on. 50 ms or more since last accepted event | `clipboard/mod.rs:on_change_at` (arm branch, line 285) |
-| Armed | Triggered | Clipboard change with the same text | 50 ms or more since last event. Less than the window since the armed copy | `clipboard/mod.rs:on_change_at` (match, lines 266-278) |
-| Armed | Armed | Clipboard change with different text | 50 ms or more since last event | `clipboard/mod.rs:on_change_at` (line 285) |
-| Armed | Armed | Same text after the window | Window elapsed. Falls through to the arm branch | `clipboard/mod.rs:on_change_at` (line 285) |
-| Triggered | Unarmed | Same call, after the match | None | `clipboard/mod.rs:on_change_at` (lines 280-282). `last_copy_time` keeps the trigger time, so the 50 ms debounce covers the next copy. |
-| Unarmed or Armed | same | Clipboard change within 50 ms of last event | None. Returns before any write | `clipboard/mod.rs:on_change_at` (lines 257-262) |
-| Any | same | Clipboard change while listening is off | Listening flag false | `clipboard/mod.rs:TriggerContext::handle_change` (lines 125-131). Returns before `on_change`, so state does not change. |
+| From             | To        | Trigger                                     | Guard                                                                     | Code                                                                                                                                  |
+| ---------------- | --------- | ------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Unarmed          | Armed     | Clipboard change with text                  | Listening on. 50 ms or more since last accepted event                     | `clipboard/mod.rs:on_change_at` (arm branch, line 285)                                                                                |
+| Armed            | Triggered | Clipboard change with the same text         | 50 ms or more since last event. Less than the window since the armed copy | `clipboard/mod.rs:on_change_at` (match, lines 266-278)                                                                                |
+| Armed            | Armed     | Clipboard change with different text        | 50 ms or more since last event                                            | `clipboard/mod.rs:on_change_at` (line 285)                                                                                            |
+| Armed            | Armed     | Same text after the window                  | Window elapsed. Falls through to the arm branch                           | `clipboard/mod.rs:on_change_at` (line 285)                                                                                            |
+| Triggered        | Unarmed   | Same call, after the match                  | None                                                                      | `clipboard/mod.rs:on_change_at` (lines 280-282). `last_copy_time` keeps the trigger time, so the 50 ms debounce covers the next copy. |
+| Unarmed or Armed | same      | Clipboard change within 50 ms of last event | None. Returns before any write                                            | `clipboard/mod.rs:on_change_at` (lines 257-262)                                                                                       |
+| Any              | same      | Clipboard change while listening is off     | Listening flag false                                                      | `clipboard/mod.rs:TriggerContext::handle_change` (lines 125-131). Returns before `on_change`, so state does not change.               |
 
 Side effects of Triggered: `clipboard/mod.rs:handle_change` truncates the text (lines 170-187), then emits `speak-request` (line 213). Each single copy in Armed calls `hud.rs:show_hud_clipboard_copied` (line 228) when the HUD is on.
 
@@ -79,13 +79,13 @@ stateDiagram-v2
     ListenOff --> ListenOn: reset_config, default true
 ```
 
-| From | To | Trigger | Guard | Code |
-|---|---|---|---|---|
-| (start) | ListenOn or ListenOff | App setup | Saved `trigger.listen_enabled` | `main.rs:150` |
-| ListenOn or ListenOff | Flipped | Tray "toggle" item | None. Does not write config | `tray.rs:323-326`, `tray.rs:set_listening` (line 241) |
-| ListenOn or ListenOff | Flipped | Quick settings switch, via the listening store | None. Does not write config | `listening-store.svelte.ts:30-38` (`toggle`), `commands/config.rs:set_listening` (line 447) |
-| ListenOn or ListenOff | New value | `set_config` | Saved value differs from the new value | `commands/config.rs:292`, `354` |
-| ListenOff | ListenOn | `reset_config` | None. Sets the default | `commands/config.rs:56` |
+| From                  | To                    | Trigger                                        | Guard                                  | Code                                                                                        |
+| --------------------- | --------------------- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| (start)               | ListenOn or ListenOff | App setup                                      | Saved `trigger.listen_enabled`         | `main.rs:150`                                                                               |
+| ListenOn or ListenOff | Flipped               | Tray "toggle" item                             | None. Does not write config            | `tray.rs:323-326`, `tray.rs:set_listening` (line 241)                                       |
+| ListenOn or ListenOff | Flipped               | Quick settings switch, via the listening store | None. Does not write config            | `listening-store.svelte.ts:30-38` (`toggle`), `commands/config.rs:set_listening` (line 447) |
+| ListenOn or ListenOff | New value             | `set_config`                                   | Saved value differs from the new value | `commands/config.rs:292`, `354`                                                             |
+| ListenOff             | ListenOn              | `reset_config`                                 | None. Sets the default                 | `commands/config.rs:56`                                                                     |
 
 ### Findings
 
@@ -114,14 +114,14 @@ stateDiagram-v2
     Registered --> Registering: register call, enabled
 ```
 
-| From | To | Trigger | Guard | Code |
-|---|---|---|---|---|
-| Off | Registering | `register` call | `enabled` after `effective_hotkey` (Experimental on) | `hotkey.rs:try_register` (line 53); `config/mod.rs:effective_hotkey` (line 250) |
-| Registering | Registered | Plugin accepts the shortcut | None | `hotkey.rs:86` (`register`) |
-| Registering | Failed | Parse error, or the OS refuses the key | Shortcut text not parseable, or another app holds it | `hotkey.rs:parse_hotkey` (line 102); `hotkey.rs:86-90` |
-| Registering | WaylandSkipped | Register call on Linux with `WAYLAND_DISPLAY` set | Environment variable present | `hotkey.rs:76-84` |
-| Any | Off | Register call with the hotkey disabled | `enabled` false | `hotkey.rs:try_register` (unregister, then return Ok) |
-| Any | Registration result | Every register call | None | `hotkey.rs:register` (line 43) records the error in `HotkeyError` |
+| From        | To                  | Trigger                                           | Guard                                                | Code                                                                            |
+| ----------- | ------------------- | ------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Off         | Registering         | `register` call                                   | `enabled` after `effective_hotkey` (Experimental on) | `hotkey.rs:try_register` (line 53); `config/mod.rs:effective_hotkey` (line 250) |
+| Registering | Registered          | Plugin accepts the shortcut                       | None                                                 | `hotkey.rs:86` (`register`)                                                     |
+| Registering | Failed              | Parse error, or the OS refuses the key            | Shortcut text not parseable, or another app holds it | `hotkey.rs:parse_hotkey` (line 102); `hotkey.rs:86-90`                          |
+| Registering | WaylandSkipped      | Register call on Linux with `WAYLAND_DISPLAY` set | Environment variable present                         | `hotkey.rs:76-84`                                                               |
+| Any         | Off                 | Register call with the hotkey disabled            | `enabled` false                                      | `hotkey.rs:try_register` (unregister, then return Ok)                           |
+| Any         | Registration result | Every register call                               | None                                                 | `hotkey.rs:register` (line 43) records the error in `HotkeyError`               |
 
 A press reaches the speech path only when `effective_hotkey().enabled` is true at press time (`hotkey.rs:32`). That check runs on every press, so a stale registration cannot speak while disabled.
 
@@ -151,12 +151,12 @@ stateDiagram-v2
     PollFallback --> PollFallback: read every 1 s
 ```
 
-| From | To | Trigger | Guard | Code |
-|---|---|---|---|---|
-| Starting | WatchActive | `wl-paste --watch echo` spawns | Program found on `PATH` | `wayland.rs:spawn_watch_listener` (line 92) |
-| Starting | PollFallback | Spawn fails | Program missing | `wayland.rs:run_clipboard_listener` (line 84), `run_poll_fallback` (line 145) |
-| WatchActive | WatchEnded | Pipe EOF or read error | None | `wayland.rs:124-127` |
-| WatchEnded | (exit) | Listener returns | None. No fallback and no restart | `wayland.rs:126-127`. `run_clipboard_listener` returns without polling (lines 80-82). |
+| From        | To           | Trigger                        | Guard                            | Code                                                                                  |
+| ----------- | ------------ | ------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------- |
+| Starting    | WatchActive  | `wl-paste --watch echo` spawns | Program found on `PATH`          | `wayland.rs:spawn_watch_listener` (line 92)                                           |
+| Starting    | PollFallback | Spawn fails                    | Program missing                  | `wayland.rs:run_clipboard_listener` (line 84), `run_poll_fallback` (line 145)         |
+| WatchActive | WatchEnded   | Pipe EOF or read error         | None                             | `wayland.rs:124-127`                                                                  |
+| WatchEnded  | (exit)       | Listener returns               | None. No fallback and no restart | `wayland.rs:126-127`. `run_clipboard_listener` returns without polling (lines 80-82). |
 
 Windows and macOS failure paths:
 

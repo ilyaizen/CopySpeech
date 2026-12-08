@@ -82,44 +82,44 @@ flowchart TB
     overlay --> model
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Caption model | Word timings, validation, estimation, concatenation, sidecar files | `src-tauri/src/tts/captions.rs` `CaptionAlignment`, `validate`, `estimate_alignment`, `concat_speech` |
-| Chunk carriers | Pass captions beside PCM. Drop invalid captions and keep the audio | `src-tauri/src/tts/stream.rs` `ChunkItem::Captions`, `collect_speech` |
-| Synthesis and emit | Attach captions to audio events. Call the HUD show functions. Write sidecars | `src-tauri/src/commands/tts/synthesis.rs` |
-| HUD window control | Park, show, position, and hide the native window. Emit `hud:*` events | `src-tauri/src/hud.rs` |
-| Layer-shell anchors | Place the HUD on Wayland by anchors | `src-tauri/src/hud_layershell.rs` `apply_anchors` (Linux only) |
-| HUD config | Enabled flag, position preset, size, opacity, validation | `src-tauri/src/config/hud.rs` `HudConfig` |
-| Caption snapshot | Last caption JSON from the webview, fresh for 4 s | `src-tauri/src/playback_signal.rs` `CaptionSnapshot` |
-| Playback store | Caption clock, caption frames, `hud:caption` emit | `src/lib/stores/playback-store.svelte.ts` `publishCaption` |
-| Analyser | Waveform bars for the HUD | `src/lib/stores/playback/analyser.ts` |
-| Caption model (TS) | Build words and phrases from timings. Find the active word | `src/lib/models/captions.ts` |
-| Caption glide | Animated highlight pill | `src/lib/utils/caption-glide.ts` |
-| HUD listeners and store | Receive `hud:*` events and keep HUD state | `src/lib/composables/use-hud-events.ts`, `src/lib/stores/hud-store.svelte.ts` |
-| Overlay | Draw the waveform, captions, progress, and toast | `src/lib/components/hud-overlay.svelte`, `src/lib/components/hud/` |
-| HUD window definition | Size, transparency, always on top, hidden at start | `src-tauri/tauri.conf.json` window `hud` |
-| HUD permissions | Events and window calls the HUD webview can make | `src-tauri/capabilities/hud.json` |
+| Component               | Responsibility                                                               | Code                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Caption model           | Word timings, validation, estimation, concatenation, sidecar files           | `src-tauri/src/tts/captions.rs` `CaptionAlignment`, `validate`, `estimate_alignment`, `concat_speech` |
+| Chunk carriers          | Pass captions beside PCM. Drop invalid captions and keep the audio           | `src-tauri/src/tts/stream.rs` `ChunkItem::Captions`, `collect_speech`                                 |
+| Synthesis and emit      | Attach captions to audio events. Call the HUD show functions. Write sidecars | `src-tauri/src/commands/tts/synthesis.rs`                                                             |
+| HUD window control      | Park, show, position, and hide the native window. Emit `hud:*` events        | `src-tauri/src/hud.rs`                                                                                |
+| Layer-shell anchors     | Place the HUD on Wayland by anchors                                          | `src-tauri/src/hud_layershell.rs` `apply_anchors` (Linux only)                                        |
+| HUD config              | Enabled flag, position preset, size, opacity, validation                     | `src-tauri/src/config/hud.rs` `HudConfig`                                                             |
+| Caption snapshot        | Last caption JSON from the webview, fresh for 4 s                            | `src-tauri/src/playback_signal.rs` `CaptionSnapshot`                                                  |
+| Playback store          | Caption clock, caption frames, `hud:caption` emit                            | `src/lib/stores/playback-store.svelte.ts` `publishCaption`                                            |
+| Analyser                | Waveform bars for the HUD                                                    | `src/lib/stores/playback/analyser.ts`                                                                 |
+| Caption model (TS)      | Build words and phrases from timings. Find the active word                   | `src/lib/models/captions.ts`                                                                          |
+| Caption glide           | Animated highlight pill                                                      | `src/lib/utils/caption-glide.ts`                                                                      |
+| HUD listeners and store | Receive `hud:*` events and keep HUD state                                    | `src/lib/composables/use-hud-events.ts`, `src/lib/stores/hud-store.svelte.ts`                         |
+| Overlay                 | Draw the waveform, captions, progress, and toast                             | `src/lib/components/hud-overlay.svelte`, `src/lib/components/hud/`                                    |
+| HUD window definition   | Size, transparency, always on top, hidden at start                           | `src-tauri/tauri.conf.json` window `hud`                                                              |
+| HUD permissions         | Events and window calls the HUD webview can make                             | `src-tauri/capabilities/hud.json`                                                                     |
 
 ## Where captions come from
 
-| Source | Timings | Code |
-|---|---|---|
-| xAI, Cartesia, ElevenLabs | Native timestamps from the provider | `src-tauri/src/tts/xai.rs` `captions_from_timestamps`, `cartesia.rs`, `elevenlabs_timing.rs` |
-| Fish Audio | Estimated from the decoded audio length | `src-tauri/src/tts/fish.rs` `captions_for_audio` |
-| Local engines and Edge-TTS | Read from `<audio>.captions.json` next to the wrapper output. The local daemon streams captions as chunk items instead | `src-tauri/src/tts/cli.rs`, `edge.rs`, `local_daemon.rs` (lines 122–139) |
-| Other engines | None. The overlay shows the text without highlight | `src/lib/stores/playback-store.svelte.ts` `publishCaption` |
+| Source                     | Timings                                                                                                                | Code                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| xAI, Cartesia, ElevenLabs  | Native timestamps from the provider                                                                                    | `src-tauri/src/tts/xai.rs` `captions_from_timestamps`, `cartesia.rs`, `elevenlabs_timing.rs` |
+| Fish Audio                 | Estimated from the decoded audio length                                                                                | `src-tauri/src/tts/fish.rs` `captions_for_audio`                                             |
+| Local engines and Edge-TTS | Read from `<audio>.captions.json` next to the wrapper output. The local daemon streams captions as chunk items instead | `src-tauri/src/tts/cli.rs`, `edge.rs`, `local_daemon.rs` (lines 122–139)                     |
+| Other engines              | None. The overlay shows the text without highlight                                                                     | `src/lib/stores/playback-store.svelte.ts` `publishCaption`                                   |
 
 > Inferred: the last row follows from the code above. No other backend builds a `CaptionAlignment`. The engine matrix in [engines](../engines/README.md) lists engine capabilities.
 
 ## External dependencies
 
-| Dependency | Used for | Code |
-|---|---|---|
-| Tauri 2 events and windows | `hud:*` events, window show, move, and click-through | `src-tauri/src/hud.rs` |
-| `gtk` and `gtk-layer-shell` crates | Wayland anchors for the HUD | `src-tauri/src/hud_layershell.rs`, `src-tauri/Cargo.toml` |
-| `rodio` decoder | Measure audio length when joining fragments | `src-tauri/src/tts/captions.rs` `concat_speech` |
-| `Intl.Segmenter` | Split text into words in the webview | `src/lib/models/captions.ts` `buildCaptions` |
-| Web Audio `AnalyserNode` | Waveform bars | `src/lib/stores/playback/analyser.ts` |
+| Dependency                         | Used for                                             | Code                                                      |
+| ---------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- |
+| Tauri 2 events and windows         | `hud:*` events, window show, move, and click-through | `src-tauri/src/hud.rs`                                    |
+| `gtk` and `gtk-layer-shell` crates | Wayland anchors for the HUD                          | `src-tauri/src/hud_layershell.rs`, `src-tauri/Cargo.toml` |
+| `rodio` decoder                    | Measure audio length when joining fragments          | `src-tauri/src/tts/captions.rs` `concat_speech`           |
+| `Intl.Segmenter`                   | Split text into words in the webview                 | `src/lib/models/captions.ts` `buildCaptions`              |
+| Web Audio `AnalyserNode`           | Waveform bars                                        | `src/lib/stores/playback/analyser.ts`                     |
 
 ## Depends on and used by
 

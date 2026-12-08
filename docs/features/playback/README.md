@@ -96,23 +96,23 @@ flowchart TB
     rodio -.->|"no feed in production"| device
 ```
 
-| Component | Responsibility | Code |
-|---|---|---|
-| Speak entry and orchestration | Runs one reading: text preparation, cache lookup, synthesis, emit | `commands/tts/synthesis.rs:speak_now_internal`, `speak_queued_internal` |
-| Reading gate | One reading emits at a time. A waiting reading flushes the holder | `commands/tts/queued_gate.rs:QueuedGate` |
-| JIT gate | Decides when the next fragment is submitted | `commands/tts/jit.rs:JitWaiter`, `synthesis.rs:wait_for_jit_window` |
-| Abort scope | Abort generation and reading identity for each reading | `abort.rs:AbortScope`, `do_abort_synthesis` |
-| Control requests and speaker owner | Request phases, scoped stop, which reading is audible | `speak_requests.rs:Registry`, `PlaybackOwner` |
-| Playback signals | Finish waiters, caption snapshot, playback progress | `playback_signal.rs:listen`, `current_progress` |
-| Ducking | Lowers other apps on Windows and restores them | `audio_duck.rs:listen`, `restore_all` |
-| Rust queue mirror | Fragment list for queue commands. Status does not track playback | `fragment_queue.rs:FragmentQueue` |
-| Playback commands | Emit stop, pause, resume, and seek events | `commands/playback.rs` |
-| Rust rodio player | Player thread. No production path sends it audio | `audio/player.rs:AudioPlayer` |
-| PlaybackStore | Audible state, fragment and chunk feeds, listeners | `playback-store.svelte.ts:PlaybackStore` |
-| Stream owner | Active PCM scheduler and waiting streamed readings | `playback-store.svelte.ts:StreamOwner` |
-| Batch queue | Plays complete fragments in order. Replay and rewind | `playback/fragment-queue.ts:FragmentQueue` |
-| PCM scheduler | Schedules PCM chunks, stretches speed and pitch, skips | `playback/pcm-stream.ts:PcmStreamScheduler` |
-| Effects | Batch effect render and the live walkie-talkie chain | `playback/effects/**`, `effects-gate.ts:effectiveEffect` |
+| Component                          | Responsibility                                                    | Code                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Speak entry and orchestration      | Runs one reading: text preparation, cache lookup, synthesis, emit | `commands/tts/synthesis.rs:speak_now_internal`, `speak_queued_internal` |
+| Reading gate                       | One reading emits at a time. A waiting reading flushes the holder | `commands/tts/queued_gate.rs:QueuedGate`                                |
+| JIT gate                           | Decides when the next fragment is submitted                       | `commands/tts/jit.rs:JitWaiter`, `synthesis.rs:wait_for_jit_window`     |
+| Abort scope                        | Abort generation and reading identity for each reading            | `abort.rs:AbortScope`, `do_abort_synthesis`                             |
+| Control requests and speaker owner | Request phases, scoped stop, which reading is audible             | `speak_requests.rs:Registry`, `PlaybackOwner`                           |
+| Playback signals                   | Finish waiters, caption snapshot, playback progress               | `playback_signal.rs:listen`, `current_progress`                         |
+| Ducking                            | Lowers other apps on Windows and restores them                    | `audio_duck.rs:listen`, `restore_all`                                   |
+| Rust queue mirror                  | Fragment list for queue commands. Status does not track playback  | `fragment_queue.rs:FragmentQueue`                                       |
+| Playback commands                  | Emit stop, pause, resume, and seek events                         | `commands/playback.rs`                                                  |
+| Rust rodio player                  | Player thread. No production path sends it audio                  | `audio/player.rs:AudioPlayer`                                           |
+| PlaybackStore                      | Audible state, fragment and chunk feeds, listeners                | `playback-store.svelte.ts:PlaybackStore`                                |
+| Stream owner                       | Active PCM scheduler and waiting streamed readings                | `playback-store.svelte.ts:StreamOwner`                                  |
+| Batch queue                        | Plays complete fragments in order. Replay and rewind              | `playback/fragment-queue.ts:FragmentQueue`                              |
+| PCM scheduler                      | Schedules PCM chunks, stretches speed and pitch, skips            | `playback/pcm-stream.ts:PcmStreamScheduler`                             |
+| Effects                            | Batch effect render and the live walkie-talkie chain              | `playback/effects/**`, `effects-gate.ts:effectiveEffect`                |
 
 ## Depends on and used by
 
@@ -129,12 +129,12 @@ flowchart TB
 
 ## External dependencies
 
-| Dependency | Used for | Code |
-|---|---|---|
-| Audio output | The webview plays through `AudioContext` and an `<audio>` element | `playback-store.svelte.ts:setAudioElement`, `pcm-stream.ts:PcmStreamScheduler` |
-| Windows audio sessions | Lowers and restores other apps' session volume through WASAPI | `audio_duck.rs` (Windows module, `windows` crate) |
-| ffmpeg on PATH | Converts saved WAV to MP3, OGG, or FLAC. Only file output calls it | `audio/format.rs:convert_audio_format`, `check_ffmpeg_available`, `synthesis.rs:handle_file_output` |
-| rodio | Rust output crate for the player thread | `audio/player.rs:AudioPlayer`, `src-tauri/Cargo.toml` |
+| Dependency             | Used for                                                           | Code                                                                                                |
+| ---------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Audio output           | The webview plays through `AudioContext` and an `<audio>` element  | `playback-store.svelte.ts:setAudioElement`, `pcm-stream.ts:PcmStreamScheduler`                      |
+| Windows audio sessions | Lowers and restores other apps' session volume through WASAPI      | `audio_duck.rs` (Windows module, `windows` crate)                                                   |
+| ffmpeg on PATH         | Converts saved WAV to MP3, OGG, or FLAC. Only file output calls it | `audio/format.rs:convert_audio_format`, `check_ffmpeg_available`, `synthesis.rs:handle_file_output` |
+| rodio                  | Rust output crate for the player thread                            | `audio/player.rs:AudioPlayer`, `src-tauri/Cargo.toml`                                               |
 
 ## Lifecycle
 

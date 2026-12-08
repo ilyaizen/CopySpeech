@@ -114,16 +114,16 @@ sequenceDiagram
 
 Failure table. Every row ends with the original text and a warning. No row retries. `process` makes one request (`src-tauri/src/post_process/mod.rs:process`).
 
-| Failure | Where | Result |
-|---|---|---|
-| No provider in the registry | `process`: `active_provider` returns none | Error: "No post-process provider configured" |
-| Key empty and base URL is not local | `process` | Error: "API key is empty" |
-| Model empty, or base URL empty | `process` | Error: "model is empty" or "base URL is empty" |
-| HTTP client build fails, or send fails (including timeout) | `process` | Error with the provider label |
-| Non-success HTTP status | `process` | Error with status and body |
-| Reply does not parse | `process` | Error: "response parse failed" |
-| No choices, or empty content | `process` | Error: "returned empty content" |
-| Dramatize reply changes a word | `words_preserved` | Original text kept |
+| Failure                                                    | Where                                     | Result                                         |
+| ---------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
+| No provider in the registry                                | `process`: `active_provider` returns none | Error: "No post-process provider configured"   |
+| Key empty and base URL is not local                        | `process`                                 | Error: "API key is empty"                      |
+| Model empty, or base URL empty                             | `process`                                 | Error: "model is empty" or "base URL is empty" |
+| HTTP client build fails, or send fails (including timeout) | `process`                                 | Error with the provider label                  |
+| Non-success HTTP status                                    | `process`                                 | Error with status and body                     |
+| Reply does not parse                                       | `process`                                 | Error: "response parse failed"                 |
+| No choices, or empty content                               | `process`                                 | Error: "returned empty content"                |
+| Dramatize reply changes a word                             | `words_preserved`                         | Original text kept                             |
 
 Timeout detail: `timeout_secs` bounds the whole request. Zero means no bound (`src-tauri/src/post_process/mod.rs:process`).
 

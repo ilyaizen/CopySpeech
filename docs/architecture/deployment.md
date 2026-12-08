@@ -46,22 +46,22 @@ flowchart TB
 
 ## Environments
 
-| Environment | Location | Where it runs | Deployed by | Data |
-|---|---|---|---|---|
-| Developer machine | `http://localhost:5173` (`src-tauri/tauri.conf.json`, `devUrl`) | Contributor machine | `bun run tauri dev` (`README.md`, Development) | Local JSON files and cached audio |
-| Desktop release | `releases/latest/download/latest.json` on GitHub | End-user machines | Build workflows, then a maintainer publishes | Local files. Text goes to a provider when a cloud engine runs. |
-| Landing page | `copyspeech.ilyaizen.link` (`Dockerfile:1`) | Coolify (`Dockerfile:1`) | Coolify builds `Dockerfile`. Trigger TBD (owner: TBD). | Static files and Rybbit analytics |
-| Staging | TBD (owner: TBD) | TBD | TBD | TBD |
+| Environment       | Location                                                        | Where it runs            | Deployed by                                            | Data                                                           |
+| ----------------- | --------------------------------------------------------------- | ------------------------ | ------------------------------------------------------ | -------------------------------------------------------------- |
+| Developer machine | `http://localhost:5173` (`src-tauri/tauri.conf.json`, `devUrl`) | Contributor machine      | `bun run tauri dev` (`README.md`, Development)         | Local JSON files and cached audio                              |
+| Desktop release   | `releases/latest/download/latest.json` on GitHub                | End-user machines        | Build workflows, then a maintainer publishes           | Local files. Text goes to a provider when a cloud engine runs. |
+| Landing page      | `copyspeech.ilyaizen.link` (`Dockerfile:1`)                     | Coolify (`Dockerfile:1`) | Coolify builds `Dockerfile`. Trigger TBD (owner: TBD). | Static files and Rybbit analytics                              |
+| Staging           | TBD (owner: TBD)                                                | TBD                      | TBD                                                    | TBD                                                            |
 
 ## Desktop release
 
 Each platform builds in its own workflow. All three workflows start by hand.
 
-| Platform | Runner | Installers | Native host | Workflow |
-|---|---|---|---|---|
-| Windows x64 | `windows-latest` | Setup `.exe` and `.msi` (`README.md`, Install) | Built, bundled, and registered for Chrome at launch | `.github/workflows/build-windows.yml:19` |
-| macOS Intel | `macos-15-intel` | `.dmg`. Apple Silicon runs it through Rosetta 2 (`README.md`). | Not built | `.github/workflows/build-macos.yml:19` |
-| Linux | `ubuntu-22.04` | `.AppImage`, `.deb`, `.rpm` (`README.md`) | Manual install script (`browser-native-host/install-linux.sh`) | `.github/workflows/build-linux.yml:19-22` |
+| Platform    | Runner           | Installers                                                     | Native host                                                    | Workflow                                  |
+| ----------- | ---------------- | -------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| Windows x64 | `windows-latest` | Setup `.exe` and `.msi` (`README.md`, Install)                 | Built, bundled, and registered for Chrome at launch            | `.github/workflows/build-windows.yml:19`  |
+| macOS Intel | `macos-15-intel` | `.dmg`. Apple Silicon runs it through Rosetta 2 (`README.md`). | Not built                                                      | `.github/workflows/build-macos.yml:19`    |
+| Linux       | `ubuntu-22.04`   | `.AppImage`, `.deb`, `.rpm` (`README.md`)                      | Manual install script (`browser-native-host/install-linux.sh`) | `.github/workflows/build-linux.yml:19-22` |
 
 ### Steps
 

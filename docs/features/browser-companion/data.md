@@ -18,21 +18,21 @@ The companion has no database. It holds frames in memory and one manifest file o
 
 ## Transport
 
-| Leg | Transport | Code |
-|---|---|---|
-| Browser to host | Native messaging over stdio. Chrome starts the host. | `browser-native-host/src/main.rs` `run` |
-| Host to app, Windows | Named pipe `\\.\pipe\copyspeech-browser` | `src-tauri/src/browser_bridge.rs` `PIPE_NAME` |
+| Leg                          | Transport                                                           | Code                                                   |
+| ---------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| Browser to host              | Native messaging over stdio. Chrome starts the host.                | `browser-native-host/src/main.rs` `run`                |
+| Host to app, Windows         | Named pipe `\\.\pipe\copyspeech-browser`                            | `src-tauri/src/browser_bridge.rs` `PIPE_NAME`          |
 | Host to app, Linux and macOS | Unix socket in `XDG_RUNTIME_DIR`, with a fallback path under `/tmp` | `src-tauri/src/browser_bridge.rs` `bridge_socket_path` |
-| Frame limit | 256 KiB per frame | `browser-native-host/src/lib.rs`, `browser_bridge.rs` |
+| Frame limit                  | 256 KiB per frame                                                   | `browser-native-host/src/lib.rs`, `browser_bridge.rs`  |
 
 The desktop bridge serves one host client at a time. `set_client` records the client.
 
 ## Frames from the browser
 
-| Frame | Fields | Code |
-|---|---|---|
-| `hello` | `v`, `type`, `automatic` | `worker.ts`, `lib.rs` |
-| `start` | `v`, `request_id`, `text` | `worker.ts`, `lib.rs` |
+| Frame     | Fields                                                | Code                  |
+| --------- | ----------------------------------------------------- | --------------------- |
+| `hello`   | `v`, `type`, `automatic`                              | `worker.ts`, `lib.rs` |
+| `start`   | `v`, `request_id`, `text`                             | `worker.ts`, `lib.rs` |
 | `control` | `v`, `reading_id` or `trigger_id`, `action`, `offset` | `worker.ts`, `lib.rs` |
 
 Limits from `browser-native-host/src/lib.rs`:
@@ -44,13 +44,13 @@ Limits from `browser-native-host/src/lib.rs`:
 
 ## Frames from the app
 
-| Frame | Fields | When | Code |
-|---|---|---|---|
-| `accepted` | `request_id`, `reading_id`, `skip`, `seek` | A `start` was taken | `browser_bridge.rs` |
-| `rejected` | `request_id`, `reason` | A `start` was refused | `browser_bridge.rs` |
-| `state` | `seq`, `status`, `word`, `word_available`, `word_degrade_reason`, `reading_id` or `trigger_id` | Progress changed, at a 50 ms tick | `browser_bridge.rs` |
-| `trigger-started` | `trigger_id`, `source`, `raw_text` | A double-copy or hotkey started a trigger, and a companion is connected with automatic mode on | `browser_bridge.rs` |
-| `error` | `message` | Frame or connection error | `browser_bridge.rs`, `main.rs` |
+| Frame             | Fields                                                                                         | When                                                                                           | Code                           |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| `accepted`        | `request_id`, `reading_id`, `skip`, `seek`                                                     | A `start` was taken                                                                            | `browser_bridge.rs`            |
+| `rejected`        | `request_id`, `reason`                                                                         | A `start` was refused                                                                          | `browser_bridge.rs`            |
+| `state`           | `seq`, `status`, `word`, `word_available`, `word_degrade_reason`, `reading_id` or `trigger_id` | Progress changed, at a 50 ms tick                                                              | `browser_bridge.rs`            |
+| `trigger-started` | `trigger_id`, `source`, `raw_text`                                                             | A double-copy or hotkey started a trigger, and a companion is connected with automatic mode on | `browser_bridge.rs`            |
+| `error`           | `message`                                                                                      | Frame or connection error                                                                      | `browser_bridge.rs`, `main.rs` |
 
 Status values are defined in `browser-extension/src/protocol.ts`.
 

@@ -29,11 +29,11 @@ stateDiagram-v2
     Dirty --> Defaults: reset_config
 ```
 
-| State | Meaning | Where it lives |
-|---|---|---|
-| Defaults | No file, or reset. Built-in values are used. | Memory only |
-| Loaded | Memory and file match. | Memory and `config.json` |
-| Dirty | Page copy differs from memory. | Page-local `$state` |
+| State    | Meaning                                      | Where it lives           |
+| -------- | -------------------------------------------- | ------------------------ |
+| Defaults | No file, or reset. Built-in values are used. | Memory only              |
+| Loaded   | Memory and file match.                       | Memory and `config.json` |
+| Dirty    | Page copy differs from memory.               | Page-local `$state`      |
 
 > Inferred: cancelling changes on the Voices page resets only the page copy. It does not revert a profile that the profile manager already switched.
 

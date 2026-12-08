@@ -53,14 +53,14 @@ sequenceDiagram
     end
 ```
 
-| Step | Code |
-|---|---|
-| HUD show | `src-tauri/src/hud.rs` `show_hud_synthesizing`, `show_hud`. `shows_hud_for_emit` lets a split reading show the HUD at fragment 0 only |
-| Caption source | Engine alignment, or `estimate_alignment` for Fish Audio. See [overview](README.md#where-captions-come-from) |
-| Validation | `captions.rs` `CaptionAlignment::validate`, called by `stream.rs` `collect_speech` and the batch path. Invalid captions log a warning and drop |
-| Carry | `synthesis.rs` `emit_audio_fragment` (batch) and `emit_audio_stream_chunk` (stream) attach `captions` |
-| Clock | `playback-store.svelte.ts` `startCaptionClock`, `publishCaption` |
-| Draw | `hud-store.svelte.ts` `handleCaption`, `hud-playback-content.svelte`, `models/captions.ts` `buildCaptions`, `activeCaptionWord` |
+| Step           | Code                                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| HUD show       | `src-tauri/src/hud.rs` `show_hud_synthesizing`, `show_hud`. `shows_hud_for_emit` lets a split reading show the HUD at fragment 0 only          |
+| Caption source | Engine alignment, or `estimate_alignment` for Fish Audio. See [overview](README.md#where-captions-come-from)                                   |
+| Validation     | `captions.rs` `CaptionAlignment::validate`, called by `stream.rs` `collect_speech` and the batch path. Invalid captions log a warning and drop |
+| Carry          | `synthesis.rs` `emit_audio_fragment` (batch) and `emit_audio_stream_chunk` (stream) attach `captions`                                          |
+| Clock          | `playback-store.svelte.ts` `startCaptionClock`, `publishCaption`                                                                               |
+| Draw           | `hud-store.svelte.ts` `handleCaption`, `hud-playback-content.svelte`, `models/captions.ts` `buildCaptions`, `activeCaptionWord`                |
 
 Three cases give text without a moving highlight:
 
@@ -97,12 +97,12 @@ sequenceDiagram
     end
 ```
 
-| Step | Code |
-|---|---|
-| Store stop | `playback-store.svelte.ts` `handleStop`, `stopCaptionClock` |
-| HUD content | `hud-store.svelte.ts` `handleStop` |
-| Linux hide | `hud.rs` `listen_for_stop` |
-| Abort path | `src-tauri/src/abort.rs`. See [Playback flows](../playback/flows.md) |
+| Step        | Code                                                                 |
+| ----------- | -------------------------------------------------------------------- |
+| Store stop  | `playback-store.svelte.ts` `handleStop`, `stopCaptionClock`          |
+| HUD content | `hud-store.svelte.ts` `handleStop`                                   |
+| Linux hide  | `hud.rs` `listen_for_stop`                                           |
+| Abort path  | `src-tauri/src/abort.rs`. See [Playback flows](../playback/flows.md) |
 
 `handleStop` can run several times for one press. See [Playback flows](../playback/flows.md#stop-or-abort-mid-synthesis). Each run is safe to repeat. The HUD store resets its fields.
 
@@ -126,11 +126,11 @@ sequenceDiagram
     Note over HudWv: No hud:stop on this path, so the state can stay
 ```
 
-| Step | Code |
-|---|---|
-| Failure event | `synthesis.rs` `report_section_failure` |
-| Store handler | `playback-store.svelte.ts` `reading-failed` listener. It sets the error and calls `markTerminal`. It does not emit `hud:stop` |
-| HUD state | `hud-store.svelte.ts` `handleSynthesizing` sets Synthesizing. `handleStart`, `handlePlaybackStart`, `handleStop`, and `handleCaption` (when active) clear it |
+| Step          | Code                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Failure event | `synthesis.rs` `report_section_failure`                                                                                                                      |
+| Store handler | `playback-store.svelte.ts` `reading-failed` listener. It sets the error and calls `markTerminal`. It does not emit `hud:stop`                                |
+| HUD state     | `hud-store.svelte.ts` `handleSynthesizing` sets Synthesizing. `handleStart`, `handlePlaybackStart`, `handleStop`, and `handleCaption` (when active) clear it |
 
 The next reading, or any Stop, resets the HUD. A later `hud:caption` frame also clears Synthesizing (H4 in [states](states.md)).
 
@@ -160,10 +160,10 @@ sequenceDiagram
     Store->>Sig: report active false on stop
 ```
 
-| Step | Code |
-|---|---|
-| Report | `playback_signal.rs` `report_playback_caption`, `remember_caption` |
-| Read | `playback_signal.rs` `current_caption`; `control_server.rs` `status_body` |
+| Step      | Code                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| Report    | `playback_signal.rs` `report_playback_caption`, `remember_caption`                             |
+| Read      | `playback_signal.rs` `current_caption`; `control_server.rs` `status_body`                      |
 | Freshness | `CAPTION_FRESH` (4 s). A comment explains that a hidden webview throttles timers to about 1 Hz |
 
 The route serves the stored JSON as it arrived. It does not validate it (`report_playback_caption` takes a JSON value and stores its text). Other control routes are in [External control](../external-control/README.md).
