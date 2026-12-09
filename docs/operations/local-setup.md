@@ -102,4 +102,3 @@ Engine names: `uv`, `kale`, `tiny-voca`, `kitten`, `kokoro`, `piper`, `pocket`, 
 ## Open questions
 
 - Which Bun version do contributors use? `devEngines` names 1.4.2. CI uses `latest`. (owner: TBD)
-- Keep `bun.lock` and `src-tauri/Cargo.lock` out of git? `.gitignore` excludes both (lines 41 and 45). (owner: TBD)
