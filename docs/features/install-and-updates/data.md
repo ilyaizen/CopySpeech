@@ -42,7 +42,7 @@ Linux release jobs also edit the manifest after the AppImage repack. They set th
 
 ## Version sources
 
-The app version is `0.3.4` in these files:
+The app version is `0.3.5` in these files:
 
 | File                                           | Use                                |
 | ---------------------------------------------- | ---------------------------------- |

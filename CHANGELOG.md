@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-09
+
 ### Changed
 
 - **Faster first audio** – A reading over 150 characters now starts with a short first part of whole sentences, so sound starts before the rest is synthesized. Later parts grow back to the full fragment size. Measured on Kale, first audio for a 300-character text fell from about 1.2 s to 0.2 s.
@@ -18,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Browser Resume no longer pauses** – A Resume sent from the browser companion while a reading played paused it. Pause and Resume now do only what they say.
 - **HUD no longer restarts mid-reading** – A reading split into several parts showed the HUD again after its last part synthesized. That reset the HUD's pause state and progress while audio still played. The HUD now shows once, at the first audio.
 - **HUD follows the reading you hear** – A reading queued behind a playing one no longer clears the HUD's bars and pause state. Its HUD appears when its audio starts. The progress bar now follows real playback time across the whole reading.
+- **Config migrations run once** – Loading `config.json` reset the TTS schema version to 2 on every start. Profile migrations then ran again on each launch. The loader now keeps the saved schema version. Saved `config.json` files also omit default post-processing blocks.
 
 ## [0.3.4] - 2026-12-07
 

@@ -1,6 +1,6 @@
 {
   "productName": "CopySpeech",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "identifier": "com.copyspeech.tts",
   "build": {
     "frontendDist": "../dist",
