@@ -111,6 +111,9 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
 
+      - name: Build browser companion host
+        run: cargo build --release --manifest-path browser-native-host/Cargo.toml
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
         env:

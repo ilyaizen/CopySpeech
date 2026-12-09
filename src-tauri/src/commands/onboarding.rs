@@ -164,3 +164,72 @@ pub fn complete_onboarding(
     let _ = app.emit("config-changed", ());
     Ok(status)
 }
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CompanionSetupState {
+    pub browsers: Vec<crate::browser_registration::DetectedBrowser>,
+    pub staged_path: String,
+    pub store_url: Option<String>,
+    pub connected: bool,
+    pub seen: bool,
+    pub automatic: bool,
+}
+
+#[tauri::command]
+pub fn get_companion_setup_state(
+    app: AppHandle,
+    bridge: State<'_, crate::browser_bridge::BrowserBridge>,
+) -> CompanionSetupState {
+    let staged_dir = tauri::Manager::path(&app)
+        .resource_dir()
+        .ok()
+        .and_then(|dir| crate::browser_registration::ensure_companion_staged(&dir).ok())
+        .unwrap_or_else(crate::browser_registration::staged_companion_dir);
+    let browsers = crate::browser_registration::detect_chromium_browsers();
+    let status = bridge.status();
+    CompanionSetupState {
+        browsers,
+        staged_path: staged_dir.to_string_lossy().into_owned(),
+        store_url: crate::browser_registration::CHROME_WEB_STORE_URL.map(str::to_string),
+        connected: status.connected,
+        seen: status.seen,
+        automatic: status.automatic,
+    }
+}
+
+#[tauri::command]
+pub fn start_companion_setup(app: AppHandle, browser_id: String) -> Result<String, String> {
+    if let Ok(res_dir) = tauri::Manager::path(&app).resource_dir() {
+        let _ = crate::browser_registration::ensure_companion_staged(&res_dir);
+    }
+    let staged_dir = crate::browser_registration::staged_companion_dir();
+    let extensions_url = crate::browser_registration::detect_chromium_browsers()
+        .into_iter()
+        .find(|b| b.id == browser_id)
+        .map(|b| b.extensions_url)
+        .unwrap_or_else(|| "chrome://extensions".to_string());
+    crate::clipboard::set_clipboard_text(&extensions_url)?;
+    if let Err(e) = crate::browser_registration::launch_browser_for_companion(&browser_id) {
+        log::warn!("[browser] Failed to launch browser {browser_id}: {e}");
+    }
+    crate::browser_registration::reveal_staged_companion(&staged_dir)?;
+    Ok(extensions_url)
+}
+
+#[tauri::command]
+pub fn copy_companion_text(text: String) -> Result<(), String> {
+    if text.is_empty() || text.len() > 4096 {
+        return Err("Text must be between 1 and 4096 bytes".to_string());
+    }
+    crate::clipboard::set_clipboard_text(&text)
+}
+
+#[tauri::command]
+pub fn reveal_companion_folder(app: AppHandle) -> Result<String, String> {
+    if let Ok(res_dir) = tauri::Manager::path(&app).resource_dir() {
+        let _ = crate::browser_registration::ensure_companion_staged(&res_dir);
+    }
+    let staged_dir = crate::browser_registration::staged_companion_dir();
+    crate::browser_registration::reveal_staged_companion(&staged_dir)?;
+    Ok(staged_dir.to_string_lossy().into_owned())
+}

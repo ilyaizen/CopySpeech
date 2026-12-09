@@ -1,12 +1,12 @@
 {
   "productName": "CopySpeech",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "identifier": "com.copyspeech.tts",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "bun run dev",
-    "beforeBuildCommand": "bun run build"
+    "beforeDevCommand": "bun run build:companion && cargo build --release --manifest-path browser-native-host/Cargo.toml && bun run dev",
+    "beforeBuildCommand": "bun run build:companion && cargo build --release --manifest-path browser-native-host/Cargo.toml && bun run build"
   },
   "bundle": {
     "active": true,
@@ -32,7 +32,9 @@
       "../scripts/lib/*.ps1": "scripts/lib/",
       "../scripts/lib/*.sh": "scripts/lib/",
       "../scripts/lib/*.py": "scripts/lib/",
-      "../scripts/engines/*.py": "scripts/engines/"
+      "../scripts/engines/*.py": "scripts/engines/",
+      "../browser-extension/dist/*": "companion/chrome/",
+      "../browser-extension/dist/icons/*": "companion/chrome/icons/"
     },
     "windows": {
       "certificateThumbprint": null,

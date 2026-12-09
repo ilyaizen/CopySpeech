@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-09
+
+### Added
+
+- **Cross-platform browser companion onboarding** – A two-page onboarding flow guides users through installing the unpacked browser extension and registering the native messaging host. Page 2 auto-skips when no supported Chromium browsers are detected.
+- **Multi-Chromium native messaging registration** – Windows, macOS, and Linux now register `copyspeech-browser-host` for Chrome, Edge, Brave, Vivaldi, Arc, Opera, and Chromium. Windows uses per-browser registry keys; macOS and Linux write JSON manifests to each browser's `NativeMessagingHosts` directory.
+- **AppImage-safe staging on Linux** – The companion extension and native host are staged to a stable user app-data directory (`~/.local/share/CopySpeech/`) so native messaging paths survive AppImage updates.
+- **Live handshake confirmation** – The onboarding UI shows a green "Connected" badge when the extension's one-shot `hello` handshake arrives, and reverts to "Disconnected" if the port closes.
+- **Reusable `CompanionInstallerCard` component** – Used in onboarding and Settings > Engines. Shows detected browsers, install button, clipboard copy, and folder reveal.
+- **Watchdog-safe clipboard commands** – `copy_companion_text` and `reveal_companion_folder` use the internal `clipboard::set_clipboard_text` to avoid triggering the clipboard watcher.
+
+### Changed
+
+- **Zero-origins `onInstalled` handshake** – The browser extension sends a one-shot `hello` message on install even when no permitted origins are configured. Idle probe disconnects no longer show an error badge.
+- **Companion folder reveal uses `explorer /select` on Windows** – Opens the staged companion directory with the extension folder pre-selected.
+- **Settings > Engines shows companion status** – New row displays connected/disconnected state and a button to open the onboarding flow.
+
+### Fixed
+
+- **Onboarding no longer calls `get_config`** – Scalar IPC commands only during onboarding (Issue #43).
+- **Dead-code warnings in `browser_registration.rs`** – Silenced unused-but-public helpers with `#[allow(dead_code)]`.
+
 ## [0.3.5] - 2026-12-09
 
 ### Changed

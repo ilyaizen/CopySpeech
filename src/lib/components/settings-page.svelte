@@ -1,6 +1,7 @@
 <script lang="ts">
   import GeneralSettings from "#lib/components/settings/general-settings.svelte";
   import AppearanceSettings from "#lib/components/settings/appearance-settings.svelte";
+  import CompanionInstallerCard from "#lib/components/companion-installer-card.svelte";
   import PlaybackSettings from "#lib/components/settings/playback-settings.svelte";
   import AdvancedSettings from "#lib/components/settings/advanced-settings.svelte";
   import PaginationSettings from "#lib/components/settings/pagination-settings.svelte";
@@ -349,6 +350,14 @@
                 {$_("settings.sections.startup")}
               </h3>
               <GeneralSettings bind:localConfig />
+            </div>
+
+            <div class="settings-separator border-border my-5 border-t"></div>
+            <div>
+              <h3 class="settings-category mb-3">
+                {$_("settings.sections.browserCompanion")}
+              </h3>
+              <CompanionInstallerCard compact />
             </div>
           </div>
         </section>

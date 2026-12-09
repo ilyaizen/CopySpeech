@@ -77,7 +77,8 @@
       "effects": "Effects",
       "appInfo": "App Info",
       "importExport": "Import / Export",
-      "audioDelivery": "Audio Delivery"
+      "audioDelivery": "Audio Delivery",
+      "browserCompanion": "Browser Companion"
     },
     "categories": {
       "general": "General",
@@ -743,7 +744,34 @@
     "installingEngine": "Installing {engine} (one time)",
     "engineReady": "{engine} is installed and ready.",
     "engineInstallHint": "The download streams here. Prefer to skip it? Edge-TTS works instantly.",
-    "installEngineCta": "Install {engine} & Get Started"
+    "installEngineCta": "Install {engine} & Get Started",
+    "companion": {
+      "stepLabel": "Step 2 of 2",
+      "title": "Read any web selection aloud",
+      "subtitle": "Add CopySpeech Companion for word-by-word highlighting in your browser.",
+      "skipForNow": "Skip for now",
+      "finish": "Finish"
+    }
+  },
+  "companion": {
+    "connectedTitle": "CopySpeech Companion is connected",
+    "connectedHint": "Press Alt+Shift+T or right-click selected text – Read with CopySpeech.",
+    "setupAnotherBrowser": "Set up in another browser",
+    "revealFolder": "Reveal folder",
+    "copyFolderPath": "Copy folder path",
+    "copied": "Copied",
+    "copyUrl": "Copy extensions URL",
+    "copiedUrl": "Copied {url}",
+    "chooseBrowser": "Choose browser",
+    "setupInBrowser": "Set up in {browser}",
+    "storeDescription": "Install CopySpeech Companion from the Chrome Web Store to read web pages with live highlighting.",
+    "installFromStore": "Install from Web Store",
+    "noBrowserDetected": "No Chromium browser detected. Load the extension folder manually in any Chromium browser.",
+    "step1Prefix": "Paste",
+    "step1Suffix": "into the browser address bar (copied for you).",
+    "step2": "Turn on Developer mode in the top-right corner.",
+    "step3": "Drag the highlighted chrome folder from your file window onto the extensions tab.",
+    "waitingForDrop": "Waiting for extension drop – connects automatically"
   },
   "effects": {
     "title": "Audio Effects",

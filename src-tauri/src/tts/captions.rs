@@ -352,7 +352,6 @@ mod tests {
         assert_eq!(read_sidecar(path), None);
     }
 
-
     #[test]
     fn overrunning_fragment_captions_are_clamped_not_dropped() {
         let meta = super::super::stream::AudioFormatMeta {

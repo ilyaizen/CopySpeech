@@ -75,6 +75,14 @@ jobs:
       - name: Build frontend
         run: bun run build
 
+      - name: Build browser companion zip
+        run: |
+          cd browser-extension
+          bun install
+          bun run build
+          cd ..
+          (cd browser-extension/dist && zip -r "$GITHUB_WORKSPACE/CopySpeech-Companion-${{ steps.version.outputs.version }}.zip" .)
+
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -84,6 +92,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
+
+      - name: Build browser companion host
+        run: cargo build --release --manifest-path browser-native-host/Cargo.toml
 
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
@@ -97,3 +108,12 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: "--target ${{ matrix.target }}"
+
+      - name: Attach browser companion zip to release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          draft: true
+          files: CopySpeech-Companion-*.zip

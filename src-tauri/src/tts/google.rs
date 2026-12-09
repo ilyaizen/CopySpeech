@@ -330,7 +330,6 @@ impl TtsBackend for GoogleTtsBackend {
 mod tests {
     use super::*;
 
-
     #[test]
     fn drain_sse_payloads_keeps_partial_lines_for_the_next_chunk() {
         let mut buffer = String::from("data: {\"a\":1}\n\ndata: {\"b\"");

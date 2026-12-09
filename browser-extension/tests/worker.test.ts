@@ -361,3 +361,22 @@ test("seek controls relay their bounded offset, and bad offsets never reach the 
     action: "pause"
   });
 });
+
+test("onInstalled sends a one-shot hello handshake even with zero permitted origins and stays silent on idle disconnect", async () => {
+  hooks.removed(7);
+  await settle();
+  origins = [];
+  settings.automatic = false;
+  hooks.permissions();
+  await settle();
+  const beforeConnects = connectCount;
+  const beforeBadges = badgeTexts.length;
+  hooks.installed();
+  await new Promise((r) => setTimeout(r, 10));
+  expect(connectCount).toBe(beforeConnects + 1);
+  expect(sent.at(-1)).toEqual({ v: 1, type: "hello", automatic: false });
+  hooks.disconnect();
+  await settle();
+  expect(badgeTexts.slice(beforeBadges)).not.toContain("!");
+  origins = ["https://example.com/*"];
+});

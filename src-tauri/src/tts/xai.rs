@@ -480,7 +480,6 @@ mod tests {
         }
     }
 
-
     /// Live synthesis against api.x.ai on the default voice. Opt-in: needs
     /// `XAI_API_KEY` in the environment (e.g. exported from
     /// `target/debug/.env`); runs only via `cargo test xai_live -- --ignored`.

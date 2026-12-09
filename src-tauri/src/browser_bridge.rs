@@ -47,6 +47,15 @@ use crate::sanitize::tts_normalize::punct_equivalent;
 use crate::text_map::{align, TextAlignment};
 use crate::tts::captions::{CaptionAlignment, WordTiming};
 
+pub const COMPANION_STATUS_EVENT: &str = "browser-companion-status";
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct BrowserCompanionStatus {
+    pub connected: bool,
+    pub seen: bool,
+    pub automatic: bool,
+}
+
 const PIPE_NAME: &str = r"\\.\pipe\copyspeech-browser";
 const MAX_FRAME: usize = 256 * 1024;
 /// Largest text (UTF-16 units) a page selection can carry, the same bound the
@@ -372,6 +381,8 @@ pub struct BrowserBridge {
     client: Mutex<Option<SafeHandle>>,
     /// True while a native host is connected.
     connected: AtomicBool,
+    /// Latched true once any native host completes a `hello` handshake.
+    handshake_seen: AtomicBool,
     /// The extension's "Highlight when I double-copy" setting (`hello`).
     automatic_mode: AtomicBool,
 }
@@ -385,7 +396,16 @@ impl BrowserBridge {
             #[cfg(not(target_os = "windows"))]
             client: Mutex::new(None),
             connected: AtomicBool::new(false),
+            handshake_seen: AtomicBool::new(false),
             automatic_mode: AtomicBool::new(false),
+        }
+    }
+
+    pub fn status(&self) -> BrowserCompanionStatus {
+        BrowserCompanionStatus {
+            connected: self.connected.load(Ordering::Relaxed),
+            seen: self.handshake_seen.load(Ordering::Relaxed),
+            automatic: self.automatic_mode.load(Ordering::Relaxed),
         }
     }
 
@@ -526,6 +546,7 @@ fn start_unix_socket(app: AppHandle) -> Result<(), String> {
                         log::warn!("[Browser] Session error: {}", e);
                     }
                     set_client(&bridge, None);
+                    let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
                     log::info!("[Browser] Native host disconnected");
                 }
                 Err(e) => {
@@ -852,6 +873,7 @@ fn accept_connections(app: AppHandle, pipe: SafeHandle) -> Result<(), String> {
             }
 
             set_client(&bridge, None);
+            let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
             DisconnectNamedPipe(pipe.0).ok();
         }
     }
@@ -918,6 +940,8 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false);
             bridge.automatic_mode.store(automatic, Ordering::Relaxed);
+            bridge.handshake_seen.store(true, Ordering::Relaxed);
+            let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
             log::info!("[Browser] Hello: automatic={}", automatic);
         }
         "start" => {

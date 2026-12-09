@@ -1,6 +1,6 @@
 {
   "name": "CopySpeech",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "AI text-to-speech orchestrator for Windows, macOS, and Linux",
   "type": "module",
   "imports": {
@@ -10,6 +10,7 @@
     "dev": "vp dev",
     "dev:landing": "COPYSPEECH_WEB=1 vp dev",
     "build": "vp build",
+    "build:companion": "bun install --cwd=browser-extension && bun run --cwd=browser-extension build",
     "preview": "vp preview",
     "preview:landing": "COPYSPEECH_WEB=1 vp build && vp preview",
     "format": "vp fmt .",

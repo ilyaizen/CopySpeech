@@ -340,7 +340,6 @@ mod tests {
         assert_eq!(speech.captions, None);
     }
 
-
     #[test]
     fn audio_without_any_aligned_record_still_disables_captions() {
         let mut decoder = TimestampDecoder::new();

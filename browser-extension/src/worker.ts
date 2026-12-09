@@ -100,7 +100,7 @@ async function release(disconnected = false) {
       "Open CopySpeech and check native-host installation. Invoke CopySpeech to retry."
     );
 }
-function connect() {
+function connect(silentDisconnect = false) {
   if (port) return port;
   const p = chrome.runtime.connectNative("com.copyspeech.browser");
   port = p;
@@ -112,7 +112,7 @@ function connect() {
     if (port !== p) return;
     port = null;
     dropTrigger();
-    void release(true);
+    void release(!silentDisconnect || route !== null);
   });
   p.onMessage.addListener(async (value) => {
     if (port !== p) return;
@@ -121,7 +121,7 @@ function connect() {
       p.disconnect();
       port = null;
       dropTrigger();
-      await release(true);
+      await release(!silentDisconnect || route !== null);
       return;
     }
     if (e.type === "trigger-started") {
@@ -499,6 +499,15 @@ chrome.runtime.onInstalled.addListener(() => {
     { id: "companion-settings", title: "CopySpeech Companion settings", contexts: ["action"] },
     () => chrome.runtime.lastError
   );
-  void initialize();
+  void initialize().then(() => {
+    if (port || automatic || route) return;
+    const p = connect(true);
+    const timer = setTimeout(() => {
+      if (port === p && !automatic && !route) void release();
+    }, 1500);
+    // SAFETY: In Node.js/bun, setTimeout returns a Timer with unref(); in browsers it's a number.
+    // The optional chaining guards the call; no-op when unref is absent.
+    (timer as { unref?: () => void }).unref?.();
+  });
 });
 void initialize();

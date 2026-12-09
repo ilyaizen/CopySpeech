@@ -300,7 +300,11 @@ mod tests {
         let pcm = vec![0u8, 1, 2, 3, 254, 255];
         let stream = chunk_stream_from_speech(build_wav(44100, 1, 16, &pcm).into()).unwrap();
         assert_eq!(
-            (stream.meta.sample_rate, stream.meta.channels, stream.meta.bits_per_sample),
+            (
+                stream.meta.sample_rate,
+                stream.meta.channels,
+                stream.meta.bits_per_sample
+            ),
             (44100, 1, 16)
         );
         assert_eq!(stream.recv(), Some(ChunkItem::Pcm(pcm)));

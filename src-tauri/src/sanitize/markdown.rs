@@ -124,8 +124,14 @@ mod tests {
         assert_eq!(strip_code_blocks("```print()```"), "");
         assert_eq!(strip_inline_code("Use `sudo` command"), "Use  command");
         assert_eq!(strip_inline_code("No code here"), "No code here");
-        assert_eq!(strip_links("Visit [Google](https://google.com)"), "Visit Google");
-        assert_eq!(strip_bold_italic("**bold** *italic* __b__ _i_"), "bold italic b i");
+        assert_eq!(
+            strip_links("Visit [Google](https://google.com)"),
+            "Visit Google"
+        );
+        assert_eq!(
+            strip_bold_italic("**bold** *italic* __b__ _i_"),
+            "bold italic b i"
+        );
         assert_eq!(strip_blockquotes("> Quote text"), "Quote text");
     }
 
@@ -146,7 +152,10 @@ mod tests {
 
         let mut strip_all = default_cfg;
         strip_all.strip_bold_italic = true;
-        let result = strip_markdown("# Title\n**bold** and *italic*\n- item\n> quote\n`code`", &strip_all);
+        let result = strip_markdown(
+            "# Title\n**bold** and *italic*\n- item\n> quote\n`code`",
+            &strip_all,
+        );
         assert!(!result.contains('#'));
         assert!(!result.contains("**"));
         assert!(!result.contains('>'));

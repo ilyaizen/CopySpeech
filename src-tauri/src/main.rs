@@ -104,13 +104,13 @@ fn main() {
                 log::warn!("[autostart] legacy entry migration failed: {e}");
             }
 
-            // --- Point Chrome at the bundled browser companion host ---
+            // --- Register bundled browser companion host for Chromium browsers ---
             match tauri::Manager::path(app).resource_dir() {
                 Ok(resource_dir) => {
                     let registered =
-                        browser_registration::ensure_chrome_registration(&resource_dir);
+                        browser_registration::ensure_browser_registrations(&resource_dir);
                     if let Err(e) = registered {
-                        log::warn!("[browser] Chrome native host registration failed: {e}");
+                        log::warn!("[browser] Browser companion registration failed: {e}");
                     }
                 }
                 Err(e) => log::warn!("[browser] resource dir unavailable: {e}"),
@@ -252,6 +252,10 @@ fn main() {
             commands::config_exists,
             commands::get_onboarding_status,
             commands::complete_onboarding,
+            commands::get_companion_setup_state,
+            commands::start_companion_setup,
+            commands::copy_companion_text,
+            commands::reveal_companion_folder,
             commands::speak_now,
             commands::regenerate_now,
             commands::speak_queued,

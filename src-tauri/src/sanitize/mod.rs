@@ -92,7 +92,10 @@ mod tests {
     #[test]
     fn tag_safe_resanitize_keeps_emote_tags_and_cleans_text() {
         assert_eq!(
-            sanitize_text_tag_safe("[sighs] Well [clears throat] fine [appalled]!", &default_config()),
+            sanitize_text_tag_safe(
+                "[sighs] Well [clears throat] fine [appalled]!",
+                &default_config()
+            ),
             "[sighs] Well [clears throat] fine [appalled]!"
         );
         let out = sanitize_text_tag_safe("[happy]  See   **bold** text", &default_config());
