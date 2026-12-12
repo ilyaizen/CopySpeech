@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Browser companion defaults** – The Read aloud bubble and the playback box now start on. Saved choices stay.
-- **Website access prompt** – Turning on the Read aloud bubble or double-copy highlighting with no website allowed now asks for access at once. The settings page shows a hint while no website is allowed.
+- **Website access prompt** – Turning on the Read aloud bubble or double-copy highlighting with no website allowed now asks for access at once.
+- **Browser companion settings page** – Website access now comes first. While no website is allowed, the section is highlighted and the Allow all websites button pulses (not with reduced motion). All text on the page is shorter.
+- **First-run settings page** – The browser companion opens its settings page after a fresh install, not after an update.
 
 ### Removed
 

@@ -4,7 +4,7 @@ const status = document.querySelector<HTMLElement>("#status")!;
 const sites = document.querySelector<HTMLUListElement>("#sites")!;
 const site = document.querySelector<HTMLInputElement>("#site")!;
 const allSites = ["http://*/*", "https://*/*"];
-const hint = document.querySelector<HTMLElement>("#access-hint")!;
+const access = document.querySelector<HTMLElement>("#access")!;
 // Settings that only work on permitted websites.
 const needsSites = ["selectionBubble", "automatic"];
 let hasSites = false;
@@ -48,20 +48,18 @@ async function refresh() {
     sites.append(item);
   }
   hasSites = sites.children.length > 0;
-  hint.hidden =
-    hasSites ||
-    !needsSites.some((key) => document.querySelector<HTMLInputElement>(`#${key}`)!.checked);
+  // Highlight the section until one website is allowed.
+  access.classList.toggle("needed", !hasSites);
   if (!hasSites) {
     const item = document.createElement("li");
-    item.textContent =
-      "No websites allowed yet. Add one to use the Read aloud bubble or double-copy highlighting.";
+    item.textContent = "No websites allowed yet.";
     sites.append(item);
   }
 }
 async function save(action: () => Promise<void>) {
   try {
     await action();
-    status.textContent = "Saved. Changes apply to open pages.";
+    status.textContent = "Saved.";
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : "Could not save. Try again.";
   }
@@ -81,8 +79,7 @@ for (const key of ["selectionBubble", "automatic", "showPanel", "captionAnimatio
       await chrome.storage.local.set({ [key]: checked });
       const granted = permission ? await permission : true;
       await apply();
-      if (!granted)
-        throw new Error("Saved, but no website is allowed yet. Allow a website below to use it.");
+      if (!granted) throw new Error("Saved, but no website is allowed yet.");
     });
   };
 }
@@ -90,8 +87,7 @@ function grant(origins: string[]) {
   // Request directly within the click/submit gesture, before any storage awaits.
   const permission = chrome.permissions.request({ origins });
   void save(async () => {
-    if (!(await permission))
-      throw new Error("Website access was not granted. Your settings are unchanged.");
+    if (!(await permission)) throw new Error("Access not granted. Nothing changed.");
     await apply();
   });
 }
@@ -101,10 +97,10 @@ document.querySelector<HTMLFormElement>("#site-form")!.onsubmit = (event) => {
     const value = site.value.trim();
     const url = new URL(value.includes("://") ? value : `https://${value}`);
     if (!/^https?:$/.test(url.protocol) || url.username || url.password)
-      throw new Error("Enter an ordinary http or https website address.");
+      throw new Error("Not an http or https address.");
     grant([`${url.protocol}//${url.hostname}/*`]);
   } catch {
-    status.textContent = "Enter an ordinary website address, such as https://example.com.";
+    status.textContent = "Enter a website address, like https://example.com.";
   }
 };
 document.querySelector<HTMLButtonElement>("#all-sites")!.onclick = () => grant(allSites);
@@ -118,5 +114,5 @@ chrome.permissions.onAdded.addListener(() => {
   void refresh();
 });
 void refresh().catch(() => {
-  status.textContent = "Could not load settings. Reopen this page to retry.";
+  status.textContent = "Could not load settings. Reload this page.";
 });

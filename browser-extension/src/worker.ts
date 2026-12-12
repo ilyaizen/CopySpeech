@@ -468,7 +468,9 @@ async function applySettings() {
 chrome.runtime.onStartup.addListener(() => {
   void initialize();
 });
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
+  // Website access starts empty and needs a click, so show the options page first.
+  if (details.reason === "install") void chrome.runtime.openOptionsPage();
   // Menus persist across worker restarts; reading lastError silences the
   // duplicate-id error an extension reload can raise.
   chrome.contextMenus.create(

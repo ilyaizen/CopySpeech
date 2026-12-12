@@ -62,6 +62,10 @@ footer p {
 section p {
   margin: 0 0 18px;
 }
+section p.note {
+  margin: 18px 0 0;
+  font-size: 13px;
+}
 .setting {
   display: flex;
   gap: 24px;
@@ -147,6 +151,29 @@ button:disabled {
   min-height: 24px;
   color: #2468bd;
 }
+/* No website allowed yet: mark the section and pulse its main action. */
+section.needed {
+  border-color: #2468bd;
+  box-shadow: 0 0 0 3px rgb(36 104 189 / 25%);
+}
+section.needed #all-sites {
+  border-color: #2468bd;
+  animation: pulse 1.8s ease-out infinite;
+}
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(36 104 189 / 55%);
+  }
+  to {
+    box-shadow: 0 0 0 12px rgb(36 104 189 / 0%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  section.needed #all-sites {
+    animation: none;
+    box-shadow: 0 0 0 3px rgb(36 104 189 / 45%);
+  }
+}
 footer {
   font-size: 13px;
   margin-top: 24px;
@@ -184,6 +211,10 @@ kbd {
   }
   #status {
     color: #8cbcff;
+  }
+  section.needed {
+    border-color: #8cbcff;
+    box-shadow: 0 0 0 3px rgb(140 188 255 / 25%);
   }
 }
 @media (max-width: 520px) {

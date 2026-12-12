@@ -18,63 +18,11 @@
         </div>
       </header>
       <p class="intro">
-        Keep CopySpeech open. Your desktop voice, speed, and effects apply here too.
+        Keep CopySpeech open. Voice, speed, and effects come from the desktop app.
       </p>
-      <section aria-labelledby="reading-title">
-        <h2 id="reading-title">On the page</h2>
-        <p id="access-hint" role="note" hidden>
-          The Read aloud bubble and double-copy highlighting need website access. Allow a website
-          below.
-        </p>
-        <label class="setting"
-          ><span
-            ><strong>Read aloud bubble</strong
-            ><small
-              >A Read aloud button appears when you select text on a permitted website. Click it to
-              read the selection.</small
-            ></span
-          ><input id="selectionBubble" type="checkbox" checked
-        /></label>
-        <label class="setting"
-          ><span
-            ><strong>Highlight when I double-copy</strong
-            ><small
-              >When CopySpeech reads text you selected on a permitted website, by double-copy or its
-              hotkey, highlight it as it is spoken.</small
-            ></span
-          ><input id="automatic" type="checkbox" checked
-        /></label>
-        <label class="setting"
-          ><span
-            ><strong>Animate the word highlight</strong
-            ><small
-              >Glides the highlight from word to word while CopySpeech reads. Turn off to jump
-              between words.</small
-            ></span
-          ><input id="captionAnimation" type="checkbox" checked
-        /></label>
-        <label class="setting"
-          ><span
-            ><strong>Show the playback box</strong
-            ><small
-              >Pause and stop from the bottom-right corner. When hidden, use the desktop app to
-              control playback. Text highlighting stays on.</small
-            ></span
-          ><input id="showPanel" type="checkbox" checked
-        /></label>
-      </section>
-      <section aria-labelledby="access-title">
+      <section id="access" aria-labelledby="access-title">
         <h2 id="access-title">Website access</h2>
-        <p>
-          The Read aloud bubble and double-copy highlighting work on websites you allow below.
-          Reading a selection or article with the toolbar or shortcut needs no saved website access.
-        </p>
-        <p>
-          For local HTML or rendered Markdown files, enable
-          <strong>Allow access to file URLs</strong>
-          on CopySpeech Companion’s browser extension details page, then reload the file tab. This
-          browser switch controls local-file access separately from the websites below.
-        </p>
+        <p>The bubble and double-copy highlighting work only on websites you allow.</p>
         <form id="site-form">
           <label for="site">Website address</label>
           <div class="site-entry">
@@ -89,19 +37,49 @@
         </form>
         <ul id="sites" aria-label="Permitted websites"></ul>
         <button id="all-sites" type="button" class="secondary">Allow all websites…</button>
+        <p class="note">
+          For local files, turn on <strong>Allow access to file URLs</strong> in this extension’s
+          browser details, then reload the file tab.
+        </p>
+      </section>
+      <section aria-labelledby="reading-title">
+        <h2 id="reading-title">On the page</h2>
+        <label class="setting"
+          ><span
+            ><strong>Read aloud bubble</strong
+            ><small>Shows a Read aloud button when you select text.</small></span
+          ><input id="selectionBubble" type="checkbox" checked
+        /></label>
+        <label class="setting"
+          ><span
+            ><strong>Highlight when I double-copy</strong
+            ><small>Highlights the text as it is read.</small></span
+          ><input id="automatic" type="checkbox" checked
+        /></label>
+        <label class="setting"
+          ><span
+            ><strong>Animate the word highlight</strong
+            ><small>Glides from word to word. Off jumps.</small></span
+          ><input id="captionAnimation" type="checkbox" checked
+        /></label>
+        <label class="setting"
+          ><span
+            ><strong>Show the playback box</strong
+            ><small>Pause and stop from the page corner.</small></span
+          ><input id="showPanel" type="checkbox" checked
+        /></label>
       </section>
       <p id="status" role="status" aria-live="polite"></p>
       <footer>
         <strong>Read a selection or article</strong>
         <p>
-          Click the toolbar icon or press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> to read
-          selected text. With no selection, CopySpeech reads the article body. You can also
-          right-click a selection and choose Read with CopySpeech.
+          Click the toolbar icon or press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd>. With no
+          selection, CopySpeech reads the article. You can also right-click a selection. No website
+          access needed.
         </p>
         <p>
-          Open this page again from the extension’s right-click menu → CopySpeech Companion
-          settings, or its Options entry. Browser settings pages, PDF viewers, and text editors are
-          unsupported.
+          Reopen this page: right-click the toolbar icon, then choose CopySpeech Companion settings.
+          Browser pages, PDFs, and text editors do not work.
         </p>
       </footer>
     </main>

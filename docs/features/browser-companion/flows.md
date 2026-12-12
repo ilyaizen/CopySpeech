@@ -25,6 +25,12 @@ status: current
 4. Edge: no registration path.
 5. macOS: the registration step does nothing.
 
+## First run
+
+1. On a fresh install (not an update), the worker opens the options page in a tab – `worker.ts` `onInstalled`.
+2. The page lists Website access first. While no website is allowed, that section has a highlight and its Allow all websites button pulses. Both stop once one website is allowed. The pulse stops under reduced motion.
+3. The Read aloud bubble and double-copy highlighting start on but work only on allowed websites. Turning either on with no website allowed asks for all-site access in the same click.
+
 ## Connect
 
 ```mermaid

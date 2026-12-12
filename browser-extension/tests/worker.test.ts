@@ -8,6 +8,7 @@ const sent: any[] = [];
 const delivered: any[] = [];
 const badgeTexts: string[] = [];
 let connectCount = 0;
+let optionsOpened = 0;
 type TestHook = (...args: any[]) => void;
 const hooks: Record<string, TestHook> = {};
 const event = (name: string) => ({ addListener: (f: any) => (hooks[name] = f) });
@@ -37,6 +38,9 @@ let captureReply: (message: any) => object = (message) =>
     onMessage: event("message"),
     onStartup: event("startup"),
     onInstalled: event("installed"),
+    openOptionsPage: async () => {
+      optionsOpened++;
+    },
     lastError: undefined
   },
   commands: { onCommand: event("command") },
@@ -368,12 +372,23 @@ test("onInstalled sends a one-shot hello handshake even with zero permitted orig
   await settle();
   const beforeConnects = connectCount;
   const beforeBadges = badgeTexts.length;
-  hooks.installed();
+  hooks.installed({ reason: "update" });
   await new Promise((r) => setTimeout(r, 10));
   expect(connectCount).toBe(beforeConnects + 1);
   expect(sent.at(-1)).toEqual({ v: 1, type: "hello", automatic: false });
   hooks.disconnect();
   await settle();
   expect(badgeTexts.slice(beforeBadges)).not.toContain("!");
+  expect(optionsOpened).toBe(0);
   origins = ["https://example.com/*"];
+});
+
+test("onInstalled opens the options page on install only", async () => {
+  hooks.installed({ reason: "install" });
+  await settle();
+  expect(optionsOpened).toBe(1);
+  hooks.installed({ reason: "update" });
+  hooks.installed({ reason: "chrome_update" });
+  await settle();
+  expect(optionsOpened).toBe(1);
 });
