@@ -32,9 +32,7 @@
       }
       const scrollRange = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
       const maxShift = Math.min(scrollRange * 0.12, scroller.clientHeight * 0.145);
-      const progress = scrollRange
-        ? Math.max(0, Math.min(scroller.scrollTop / scrollRange, 1))
-        : 0;
+      const progress = scrollRange ? Math.max(0, Math.min(scroller.scrollTop / scrollRange, 1)) : 0;
       ground.style.setProperty("--bg-shift", `${(-progress * maxShift).toFixed(1)}px`);
     };
     const queue = () => {
@@ -181,7 +179,8 @@
 
   // cubic-bezier(x1, y1, x2, y2) as an easing function over [0, 1].
   function cubicBezier(x1, y1, x2, y2) {
-    const axis = (a1, a2, t) => ((1 - 3 * a2 + 3 * a1) * t + (3 * a2 - 6 * a1)) * t * t + 3 * a1 * t;
+    const axis = (a1, a2, t) =>
+      ((1 - 3 * a2 + 3 * a1) * t + (3 * a2 - 6 * a1)) * t * t + 3 * a1 * t;
     return (x) => {
       if (x <= 0) return 0;
       if (x >= 1) return 1;

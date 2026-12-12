@@ -115,8 +115,8 @@ test("the allow-all button does not animate with reduced motion", async ({ page 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await serveOptions(page);
   await page.addInitScript(() => {
-    // SAFETY: this isolated page fixture owns the chrome stub.
     const event = { addListener: () => {} };
+    // SAFETY: this isolated page fixture owns the chrome stub.
     (window as any).chrome = {
       runtime: {
         getManifest: () => ({ version: "0.1.1" }),
