@@ -32,6 +32,16 @@ const results = await Promise.all([
     format: "iife",
     minify: true
   }),
+  // pdf.js is injected on demand into PDF tabs. Its IIFE needs an import.meta.url for its worker paths.
+  build({
+    entrypoints: ["src/pdf.ts"],
+    outdir,
+    naming: "pdf.js",
+    target: "browser",
+    format: "iife",
+    minify: true,
+    define: { "import.meta.url": JSON.stringify("chrome-extension://copyspeech/pdf.js") }
+  }),
   // Firefox background event pages load classic scripts; Chrome's service worker takes ESM.
   build({
     entrypoints: ["src/worker.ts"],
@@ -74,7 +84,7 @@ if (target === "firefox") {
 } else {
   await Bun.write(`${outdir}/manifest.json`, Bun.file("manifest.json"));
 }
-for (const file of ["options.html", "options.css", "READABILITY-LICENSE.txt"])
+for (const file of ["options.html", "options.css", "READABILITY-LICENSE.txt", "PDFJS-LICENSE.txt"])
   await Bun.write(`${outdir}/${file}`, Bun.file(file));
 await mkdir(`${outdir}/icons`, { recursive: true });
 for (const size of [32, 64, 128]) {

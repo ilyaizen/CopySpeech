@@ -1,5 +1,6 @@
 import { captureSelection, matchCopiedText, type SelectionAnchor } from "./anchor";
 import { captureArticle } from "./reader";
+import type { PdfReaderHook } from "./pdf";
 import {
   ReadingOwner,
   TriggerOwner,
@@ -10,6 +11,12 @@ import {
 } from "./protocol";
 import { selectionBubble } from "./selection-bubble";
 import { CaptionGlide } from "./glide";
+
+function pdfReaderHook(): PdfReaderHook | undefined {
+  // SAFETY: the pdf.js bundle sets this hook; it is undefined until the worker injects the bundle.
+  return (globalThis as typeof globalThis & { __copyspeech_pdf__?: PdfReaderHook })
+    .__copyspeech_pdf__;
+}
 
 // Repeated scripting.executeScript calls do not install duplicate listeners.
 const marker = "__copyspeech_companion_v1__";
@@ -26,6 +33,8 @@ if (!scope[marker]) {
     owner: TriggerOwner;
     toCaptured: (start: number, end: number) => [number, number] | null;
   } | null = null;
+  // Each capture takes a number; a PDF read still parsing when a newer capture starts is dropped.
+  let captureEpoch = 0;
   let observer: MutationObserver | null = null;
   let panel: HTMLElement | null = null;
   let pauseButton: HTMLButtonElement | null = null;
@@ -425,6 +434,10 @@ if (!scope[marker]) {
       glide?.reposition();
     });
     observer.observe(anchor.root, { subtree: true, childList: true, characterData: true });
+    // Removing an ancestor (a closed PDF reader view) changes no node under the root,
+    // so the ancestors' child lists are watched too.
+    for (let el = anchor.root.parentNode; el !== null; el = el.parentNode)
+      observer.observe(el, { childList: true });
   }
   /** Reflect one state frame: box label, pause button, and the word pill (captured offsets). */
   function show(status: Status, wordAvailable: boolean, word: [number, number] | null) {
@@ -461,6 +474,25 @@ if (!scope[marker]) {
     }
     glide.paint(range, key);
   }
+  /** Open the PDF reader view (pdf.js, injected by the worker) and capture its article text. */
+  async function capturePdf(): Promise<{ anchor: SelectionAnchor } | { error: string }> {
+    // pdf.js 6 uses Promise.try and Promise.withResolvers, which older browsers lack. The manifest
+    // floor (Chrome 109) covers HTML reading only; a PDF needs the newer engine.
+    if (!("try" in Promise && "withResolvers" in Promise))
+      return { error: "Reading PDFs needs a newer browser version." };
+    const open = pdfReaderHook();
+    if (open === undefined) return { error: "Could not load the PDF reader." };
+    try {
+      const opened = await open(document);
+      if ("error" in opened) return { error: opened.error };
+      const range = document.createRange();
+      range.selectNodeContents(opened.article);
+      const anchor = captureSelection(document, range);
+      return anchor === null ? { error: "Could not read this PDF." } : { anchor };
+    } catch {
+      return { error: "Could not read this PDF." };
+    }
+  }
   chrome.runtime.onMessage.addListener((message: CopyCommand, _sender, respond) => {
     if (message.type === "refresh-site-access") {
       refreshSiteAccess();
@@ -485,9 +517,38 @@ if (!scope[marker]) {
         respond({ error: "Selection changed. Try again." });
         return;
       }
+      // A PDF's text is not in the DOM. pdf: true means a PDF whose reader hook is not loaded yet,
+      // so the worker injects pdf.js. A loaded hook answers pdf: false and skips the bundle.
+      const isPdf = document.contentType === "application/pdf";
       if (!message.reader && (!selection || selection.isCollapsed)) {
-        respond({ empty: true });
+        respond({ empty: true, pdf: isPdf && pdfReaderHook() === undefined });
         return;
+      }
+      const epoch = ++captureEpoch;
+      // Start the reading on the captured text and report the text to the worker.
+      const begin = (captured: SelectionAnchor) => {
+        sendControl("stop");
+        cleanup();
+        anchor = captured;
+        owner = new ReadingOwner(message.request_id);
+        // Click-to-seek follows only reader full reads, never a selection read.
+        readerCapture = message.reader === true;
+        respond({ text: captured.text, document_token: documentToken });
+      };
+      if (message.reader && isPdf) {
+        void capturePdf().then((result) => {
+          if (epoch !== captureEpoch) {
+            respond(null);
+            return;
+          }
+          if ("error" in result) respond({ error: result.error });
+          else if (result.anchor.text.length > 65536)
+            respond({
+              error: "PDF exceeds 65,536 UTF-16 units. Select a passage in the reader view."
+            });
+          else begin(result.anchor);
+        });
+        return true;
       }
       const captured = message.reader ? captureArticle(document) : captureSelection(document);
       if (!captured || captured.text.length > 65536) {
@@ -496,17 +557,11 @@ if (!scope[marker]) {
             ? captured
               ? "Article exceeds 65,536 UTF-16 units. Select a shorter passage."
               : "No readable article found. Select text to read it."
-            : "Select ordinary webpage text (up to 65,536 UTF-16 units). Editors, PDFs and shadow content are unsupported."
+            : "Select ordinary webpage text (up to 65,536 UTF-16 units). Editors and shadow content are unsupported."
         });
         return;
       }
-      sendControl("stop");
-      cleanup();
-      anchor = captured;
-      owner = new ReadingOwner(message.request_id);
-      // Click-to-seek follows only reader full reads, never a selection read.
-      readerCapture = message.reader === true;
-      respond({ text: anchor.text, document_token: documentToken });
+      begin(captured);
       return;
     }
     if (message.type === "trigger") {

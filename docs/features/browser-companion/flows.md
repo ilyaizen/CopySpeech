@@ -78,6 +78,28 @@ A `start` route times out after 15 seconds in the worker.
 
 Trigger readings drop seek requests.
 
+## Read a PDF
+
+A PDF's text is not in the DOM, so the reader view takes it from pdf.js.
+
+1. The user runs the action or `Alt+Shift+T` on a PDF tab. The worker runs `capture` with the reader flag.
+2. The worker asks each frame for a normal capture. The content script replies `{ empty: true, pdf: true }` when the document is a PDF and nothing is selected.
+3. The worker injects `pdf.js` into the main frame. A failed injection is ignored here.
+4. The worker asks the main frame for a reader capture. The content script calls the reader hook that `pdf.js` sets. No hook gives `Could not load the PDF reader.`
+5. A `file:` tab gets its bytes from the worker through `pdf-bytes`. Other tabs fetch the PDF URL from the page.
+6. `pdf.js` extracts the text of each page. `pdf-layout.ts` builds headings, paragraphs, and list items. It drops running headers, footers, and page numbers.
+7. The hook mounts the overlay and returns its article. The content script captures that article text.
+8. The worker sends `start`. Text over 65,536 UTF-16 units leaves the reader view open and sends no `start`. The user must select a passage in it.
+
+No text gives `This PDF has no selectable text.` and no overlay. A newer capture drops a PDF read that is still parsing.
+
+Code: `worker.ts` `capture`, `content.ts` `capturePdf`, `pdf.ts` `openReader`, `pdf-layout.ts` `layoutPdf`.
+
+### Close the reader view
+
+1. The user clicks Close or presses Escape. The overlay is removed.
+2. The content script sees its text leave the page and stops the reading.
+
 ## Double-copy or hotkey trigger
 
 1. The clipboard watcher or hotkey starts a reading. The bridge creates a trigger session with the copied text.

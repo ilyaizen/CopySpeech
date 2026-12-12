@@ -54,6 +54,18 @@ async function hasSiteAccess(url: string) {
     (await chrome.permissions.contains({ origins: [new URL(url).origin + "/*"] }))
   );
 }
+/** A local PDF's bytes, base64, read for a file: tab the user allowed. */
+async function localPdfBase64(url: string): Promise<string> {
+  if (!(await hasSiteAccess(url))) throw new Error("No file access for this PDF.");
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`PDF fetch failed with ${response.status}.`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let binary = "";
+  // Chunks keep String.fromCharCode's argument list short for large PDFs.
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
 /** Offer a new trigger speak to every frame of every permitted tab; frames whose selection matches claim it. */
 async function announce(e: TriggerStarted) {
   dropTrigger();
@@ -198,6 +210,7 @@ async function capture(tab?: chrome.tabs.Tab, targetDocument?: string, allowRead
           frame,
           result: reply,
           empty: result.empty === true,
+          pdf: result.pdf === true,
           error:
             Object.prototype.toString.call(result.error) === "[object String]" ? result.error : null
         };
@@ -212,6 +225,16 @@ async function capture(tab?: chrome.tabs.Tab, targetDocument?: string, allowRead
         (candidate) => candidate?.frame.frameId === 0 && candidate.empty
       );
       if (main?.frame.documentId) {
+        // pdf: true means the page's PDF reader hook is not loaded: inject pdf.js before the reader
+        // capture asks for it. A failed injection leaves no hook, and the capture reports that.
+        if (main.pdf)
+          await chrome.scripting
+            .executeScript({
+              target: { tabId: tab.id, documentIds: [main.frame.documentId] },
+              files: ["pdf.js"]
+            })
+            .catch(() => null);
+        if (generation !== invocation) return;
         const response = await chrome.tabs
           .sendMessage(
             tab.id,
@@ -280,6 +303,19 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
     return;
   }
   const r = route;
+  if (message.type === "pdf-bytes") {
+    // Only the file: tab that asked. Any other sender is refused, never fetched.
+    const url = sender.url;
+    if (url === undefined || !url.startsWith("file:") || !sender.documentId) {
+      respond({ error: "Could not read this PDF." });
+      return;
+    }
+    void localPdfBase64(url).then(
+      (data) => respond({ data }),
+      () => respond({ error: "Could not read this PDF." })
+    );
+    return true;
+  }
   if (message.type === "site-access") {
     if (!sender.url) {
       respond(false);

@@ -21,6 +21,7 @@ The browser companion lets a browser extension read web text aloud through the d
 ## What it does
 
 - Reads the selection or the article from the current page – `browser-extension/src/worker.ts` `capture`, `browser-extension/src/content.ts`.
+- Reads the text of a PDF tab in a reader view, with pdf.js injected only into PDF tabs – `browser-extension/src/pdf.ts`, `browser-extension/src/pdf-layout.ts`.
 - Sends the text to the app and starts a reading – `start` frame, handled in `src-tauri/src/browser_bridge.rs` `start_browser_reading`.
 - Shows playback progress and highlights the current word on the page – `state` frames, `content.ts` `present`.
 - Forwards pause, resume, skip, seek, and stop from the page to the app – `control` frames.
@@ -36,6 +37,7 @@ flowchart LR
     subgraph page["Browser"]
         cs["Content script<br/>content.ts"]
         wk["Extension worker<br/>worker.ts"]
+        px["PDF reader script<br/>pdf.ts, pdf-layout.ts"]
     end
     host["Native host<br/>browser-native-host"]
     subgraph app["Desktop app"]
@@ -46,6 +48,8 @@ flowchart LR
     clip["Clipboard and hotkey<br/>clipboard/mod.rs, hotkey.rs"]
 
     cs <-->|"runtime messages"| wk
+    wk -->|"executeScript pdf.js, PDF tabs only"| px
+    cs -->|"global reader hook"| px
     wk <-->|"native messaging, stdio"| host
     host <-->|"named pipe (Windows)<br/>Unix socket (Linux, macOS)"| bridge
     bridge -->|"speak_queued"| synth
@@ -54,16 +58,17 @@ flowchart LR
     clip -->|"speak-request, trigger"| bridge
 ```
 
-| Component        | Responsibility                                             | Code                                                                |
-| ---------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| Content script   | Reads page text, shows the highlight, sends claims         | `browser-extension/src/content.ts`                                  |
-| Extension worker | Holds the native port, routes messages, sets the badge     | `browser-extension/src/worker.ts`                                   |
-| Protocol types   | Frame and command shapes shared by the extension           | `browser-extension/src/protocol.ts`                                 |
-| Options page     | Stores the extension settings                              | `browser-extension/src/options.ts`                                  |
-| Native host      | Relays stdio frames to the desktop bridge                  | `browser-native-host/src/main.rs`, `browser-native-host/src/lib.rs` |
-| Browser bridge   | Server, sessions, frame handling, progress ticker          | `src-tauri/src/browser_bridge.rs`                                   |
-| Registration     | Writes the host manifest and the Chrome registry key       | `src-tauri/src/browser_registration.rs`                             |
-| Playback store   | Reports progress and finish, handles pause and seek events | `src/lib/stores/playback-store.svelte.ts`                           |
+| Component        | Responsibility                                             | Code                                                                  |
+| ---------------- | ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| Content script   | Reads page text, shows the highlight, sends claims         | `browser-extension/src/content.ts`                                    |
+| Extension worker | Holds the native port, routes messages, sets the badge     | `browser-extension/src/worker.ts`                                     |
+| Protocol types   | Frame and command shapes shared by the extension           | `browser-extension/src/protocol.ts`                                   |
+| PDF reader       | Extracts PDF text with pdf.js and lays it out as blocks    | `browser-extension/src/pdf.ts`, `browser-extension/src/pdf-layout.ts` |
+| Options page     | Stores the extension settings                              | `browser-extension/src/options.ts`                                    |
+| Native host      | Relays stdio frames to the desktop bridge                  | `browser-native-host/src/main.rs`, `browser-native-host/src/lib.rs`   |
+| Browser bridge   | Server, sessions, frame handling, progress ticker          | `src-tauri/src/browser_bridge.rs`                                     |
+| Registration     | Writes the host manifest and the Chrome registry key       | `src-tauri/src/browser_registration.rs`                               |
+| Playback store   | Reports progress and finish, handles pause and seek events | `src/lib/stores/playback-store.svelte.ts`                             |
 
 ## Depends on / used by
 
@@ -73,7 +78,8 @@ flowchart LR
 ## Supported browsers
 
 - Chrome: registration on Windows; manual install on Linux.
-- Firefox: manifest and Linux install script exist. Windows registration is manual.
+- Firefox: manifest and Linux install script exist. Windows registration is manual. PDF reading is not supported.
+- PDF reading: Chrome and Edge 128 or later.
 - Edge and macOS: no registration path in the app.
 
 Platform details: [local setup](../../operations/local-setup.md) and [deployment](../../architecture/deployment.md).

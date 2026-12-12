@@ -392,3 +392,71 @@ test("onInstalled opens the options page on install only", async () => {
   await settle();
   expect(optionsOpened).toBe(1);
 });
+
+test("toolbar reads a PDF tab by injecting pdf.js into its document before the reader capture", async () => {
+  const defaultReply = captureReply;
+  let readerHadPdfJs = false;
+  captureReply = (message) => {
+    if (!message.reader) return { empty: true, pdf: true };
+    readerHadPdfJs = injections.some((s) => s.files?.[0] === "pdf.js");
+    return { text: "pdf article", document_token: "doc" };
+  };
+  const before = injections.length;
+  await Promise.resolve(hooks.click({ id: 7 }));
+  captureReply = defaultReply;
+  const started = injections.slice(before);
+  expect(started.map((s) => s.files)).toEqual([["content.js"], ["pdf.js"]]);
+  expect(started[1].target).toEqual({ tabId: 7, documentIds: ["browser-doc"] });
+  expect(readerHadPdfJs).toBe(true);
+  expect(sent.at(-1)).toMatchObject({ type: "start", text: "pdf article" });
+});
+
+test("pdf-bytes returns a permitted file tab's bytes and refuses every other sender", async () => {
+  const savedOrigins = origins;
+  const savedFileAccess = fileAccess;
+  const realFetch = globalThis.fetch;
+  const fetched: string[] = [];
+  // SAFETY: the stub answers only the worker's string-URL fetch; it returns a Response, as fetch does.
+  globalThis.fetch = (async (url: string) => {
+    fetched.push(url);
+    return new Response(new Uint8Array([37, 80, 68, 70]));
+  }) as typeof fetch;
+  const replies: any[] = [];
+  const respond = (value: any) => replies.push(value);
+  const file = {
+    tab: { id: 9 },
+    url: "file:///C:/notes/paper.pdf",
+    documentId: "doc-file",
+    frameId: 0
+  };
+  try {
+    origins = ["file:///*"];
+    fileAccess = true;
+    hooks.message({ type: "pdf-bytes" }, file, respond);
+    await settle();
+    expect(fetched).toEqual(["file:///C:/notes/paper.pdf"]);
+    // "%PDF" in base64.
+    expect(replies).toEqual([{ data: "JVBERg==" }]);
+
+    const web = {
+      tab: { id: 8 },
+      url: "https://example.com/paper.pdf",
+      documentId: "doc-web",
+      frameId: 0
+    };
+    hooks.message({ type: "pdf-bytes" }, web, respond);
+    await settle();
+    expect(replies.at(-1)).toEqual({ error: "Could not read this PDF." });
+    expect(fetched).toHaveLength(1);
+
+    fileAccess = false;
+    hooks.message({ type: "pdf-bytes" }, file, respond);
+    await settle();
+    expect(replies.at(-1)).toEqual({ error: "Could not read this PDF." });
+    expect(fetched).toHaveLength(1);
+  } finally {
+    globalThis.fetch = realFetch;
+    origins = savedOrigins;
+    fileAccess = savedFileAccess;
+  }
+});

@@ -79,6 +79,13 @@ Session ids:
 
 The extension defines a `CopyCommand` union in `browser-extension/src/protocol.ts`. Content scripts and the worker exchange these messages through runtime messaging. Content messages include a `documentToken`. The worker checks it against the tab and frame before it acts.
 
+PDF reading adds two parts to this set:
+
+- `pdf-bytes`, from a `file:` PDF tab to the worker. The worker replies `{ data }` with the base64 bytes. It refuses any sender that is not a `file:` tab with site access, and replies `{ error }`.
+- The `capture` reply carries `pdf: true` when the document is a PDF. The worker reads it only on a reader capture with nothing selected. It then injects `pdf.js`.
+
+Code: `protocol.ts`, `worker.ts` `localPdfBase64`, `content.ts` `capture` handler.
+
 ## Stored settings
 
 The extension stores these keys in `chrome.storage.local`:

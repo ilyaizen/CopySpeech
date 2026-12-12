@@ -27,8 +27,29 @@ through Chrome native messaging and a local named pipe.
   reading only loses its highlight then and keeps playing.
 
 Only ordinary, visible HTML text selections up to 65,536 UTF-16 units are
-supported. Editors, PDFs, shadow DOM, and browsers without CSS Custom Highlight
-support are rejected.
+supported. Editors, shadow DOM, and browsers without CSS Custom Highlight
+support are rejected. PDFs use the reader view instead; see
+[PDF reading](#pdf-reading).
+
+## PDF reading
+
+On a PDF tab in Chrome or Edge 128 or later, the action or `Alt+Shift+T` opens
+a reader view. The reader view is a full-page overlay that shows the PDF's text
+as headings, paragraphs, and lists. CopySpeech reads it with the same word
+highlight, follow-scroll, and click-to-seek as the article reader. Close the
+view with its Close button or Escape. Closing it stops the reading.
+
+- A PDF with no selectable text, such as a scan, shows "This PDF has no
+  selectable text."
+- A PDF over 65,536 UTF-16 units opens the reader view and asks you to select a
+  passage in it. The selection then reads as usual.
+- A local `file://` PDF needs **Allow access to file URLs**, the same setting as
+  local HTML files.
+- Firefox does not support PDF reading. Its PDF viewer is privileged, so the
+  extension cannot run the reader in it.
+- The Read aloud bubble and double-copy highlighting do not work in the PDF
+  viewer. They work on text you select in the reader view, on websites you
+  allowed.
 
 Local HTML and rendered Markdown files (for example, Markdown Viewer) also support
 double-copy highlighting. Enable **Allow access to file URLs** on CopySpeech

@@ -68,7 +68,18 @@ stateDiagram-v2
 
 - The highlight follows the `state` frames.
 - A trigger highlight starts only after a `trigger-claim` is accepted.
-- The highlight clears when the session ends or the page is left.
+- The highlight clears when the session ends, the page is left, or the reader view closes.
+
+## PDF reader view (page)
+
+| State   | Meaning                                                                                                         | Code                      |
+| ------- | --------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Idle    | No reader view on the page.                                                                                     | –                         |
+| Parsing | pdf.js reads the bytes. No overlay yet. A newer capture drops this read.                                        | `pdf.ts` `openReader`     |
+| Open    | The overlay shows the text. It stays until Close or Escape. A reading from it highlights its words.             | `pdf.ts` `mount`          |
+| Failed  | An error shows in the badge. No overlay opens, except over the 65,536-unit limit, where the overlay stays open. | `content.ts` `capturePdf` |
+
+Closing the overlay removes its text from the page. That ends the reading, as for any highlight whose text leaves the page.
 
 ## See also
 

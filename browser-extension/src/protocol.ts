@@ -56,6 +56,8 @@ export type CopyCommand =
   // Frame -> worker on every page copy: wakes the worker so the native-host
   // port is live before the double-copy trigger the copy may start.
   | { type: "wake" }
+  // Frame -> worker: the bytes of this local PDF tab (content scripts cannot fetch file: URLs).
+  | { type: "pdf-bytes" }
   | {
       type: "control";
       document_token: string;
@@ -192,6 +194,12 @@ export function parseCaptureReply(value: WireMessage): CaptureReply | null {
   if (text === null || documentToken === null) return null;
   if (text.length === 0 || text.length > 65536 || text.trim().length === 0) return null;
   return { text, document_token: documentToken };
+}
+
+/** Parse the worker's pdf-bytes reply: base64 PDF data, or null for an error reply. */
+export function parsePdfBytesReply(value: WireMessage): string | null {
+  const x = bag(value);
+  return x === null ? null : str(x.data);
 }
 
 export class ReadingOwner {
