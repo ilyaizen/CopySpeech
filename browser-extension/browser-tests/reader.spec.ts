@@ -410,3 +410,52 @@ test("clicking read article text seeks playback only when the app takes seeks", 
   const afterModified = await readControls();
   expect(afterModified.at(-1)).toMatchObject({ action: "seek", reading_id: "r2" });
 });
+
+test("reader skips inline svg and math text inside an article instead of failing", async ({
+  page
+}) => {
+  await page.route("http://localhost/reader-svg", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: `<html><head><title>Chart article</title></head><body>
+        <article><h1>Chart article</h1>
+          <div class="article-body">
+            <p>${paragraph}</p>
+            <svg viewBox="0 0 100 40"><text x="10" y="20">SVG Chart Label</text></svg>
+            <math><mi>x</mi></math>
+            ${Array.from({ length: 4 }, () => `<p>${paragraph}</p>`).join("")}
+          </div>
+        </article>
+      </body></html>`
+    })
+  );
+  await page.goto("http://localhost/reader-svg");
+  await page.evaluate(() => {
+    // SAFETY: this fixture installs the chrome transport used by the content script.
+    const w = window as any;
+    w.chrome = {
+      storage: {
+        local: { get: async () => ({}), set: async () => {} },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: {
+        getURL: (asset: string) => asset,
+        sendMessage: async () => false,
+        onMessage: { addListener: (listener: any) => (w.receive = listener) }
+      }
+    };
+  });
+  await page.addScriptTag({ path: path.resolve(import.meta.dirname, "../dist/content.js") });
+  const capture = await page.evaluate(() => {
+    let result: any;
+    // SAFETY: receive is the fixture's content-script listener.
+    (window as any).receive(
+      { type: "capture", request_id: "svg", reader: true },
+      {},
+      (value: any) => (result = value)
+    );
+    return result;
+  });
+  expect(capture.text).toContain(paragraph);
+  expect(capture.text).not.toContain("SVG Chart Label");
+});

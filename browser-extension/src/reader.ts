@@ -25,9 +25,10 @@ export function captureArticle(doc: Document): SelectionAnchor | null {
   // Mark text only in the clone. Readability can serialize its clone and retry;
   // element attributes survive that retry, unlike a map keyed by clone nodes.
   const marker = "data-copyspeech-reader-node";
+  const skipElements = "script,style,noscript,textarea,select,svg,math";
   clone.querySelectorAll(`[${marker}]`).forEach((element) => element.removeAttribute(marker));
   copies.forEach((node, index) => {
-    if (node.parentElement?.closest("script,style,noscript,textarea,select,svg")) return;
+    if (node.parentElement?.closest(skipElements)) return;
     const span = clone.createElement("span");
     span.setAttribute(marker, String(index));
     node.replaceWith(span);
@@ -42,6 +43,10 @@ export function captureArticle(doc: Document): SelectionAnchor | null {
     const walker = clone.createTreeWalker(article.content, 4);
     let node = walker.nextNode();
     while (node) {
+      if (node.parentElement?.closest(skipElements)) {
+        node = walker.nextNode();
+        continue;
+      }
       const span = node.parentElement?.closest(`[${marker}]`);
       const id = span?.getAttribute(marker);
       const source = id === null || id === undefined ? undefined : originals[Number(id)];
