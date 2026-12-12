@@ -33,7 +33,7 @@
       icon: Globe,
       title: "Browser companion",
       description:
-        "Reads your selection or hovered paragraphs in Chrome and Edge, highlighting the passage as it plays."
+        "Reads your selection or the whole article in Chrome and Edge, highlighting the passage as it plays."
     }
   ];
 </script>

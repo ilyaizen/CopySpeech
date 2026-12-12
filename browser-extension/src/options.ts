@@ -12,25 +12,14 @@ async function apply() {
 }
 async function refresh() {
   const settings = await chrome.storage.local.get([
-    "hoverRead",
     "selectionBubble",
     "automatic",
     "showPanel",
     "captionAnimation"
   ]);
-  for (const key of [
-    "hoverRead",
-    "selectionBubble",
-    "automatic",
-    "showPanel",
-    "captionAnimation"
-  ]) {
-    // Double-copy highlighting and the animated highlight are on until turned
-    // off; the rest are opt-in.
-    document.querySelector<HTMLInputElement>(`#${key}`)!.checked =
-      key === "automatic" || key === "captionAnimation"
-        ? settings[key] !== false
-        : settings[key] === true;
+  for (const key of ["selectionBubble", "automatic", "showPanel", "captionAnimation"]) {
+    // Every setting is on until turned off.
+    document.querySelector<HTMLInputElement>(`#${key}`)!.checked = settings[key] !== false;
   }
   const permissions = await chrome.permissions.getAll();
   sites.replaceChildren();
@@ -57,7 +46,7 @@ async function refresh() {
   if (!sites.children.length) {
     const item = document.createElement("li");
     item.textContent =
-      "No websites allowed yet. Add one to use hover reading, the Read aloud bubble, or double-copy highlighting.";
+      "No websites allowed yet. Add one to use the Read aloud bubble or double-copy highlighting.";
     sites.append(item);
   }
 }
@@ -70,7 +59,7 @@ async function save(action: () => Promise<void>) {
   }
   await refresh();
 }
-for (const key of ["hoverRead", "selectionBubble", "automatic", "showPanel", "captionAnimation"]) {
+for (const key of ["selectionBubble", "automatic", "showPanel", "captionAnimation"]) {
   const input = document.querySelector<HTMLInputElement>(`#${key}`)!;
   input.onchange = () => {
     const checked = input.checked;

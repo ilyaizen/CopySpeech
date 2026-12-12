@@ -154,15 +154,9 @@ function connect(silentDisconnect = false) {
   return p;
 }
 /**
- * Read the page's text. A target document limits capture to that frame; the
- * paragraph flag selects hover's paragraph instead of the live selection.
+ * Read the page's text. A target document limits capture to that frame.
  */
-async function capture(
-  tab?: chrome.tabs.Tab,
-  targetDocument?: string,
-  paragraph = targetDocument !== undefined,
-  allowReader = false
-) {
+async function capture(tab?: chrome.tabs.Tab, targetDocument?: string, allowReader = false) {
   const generation = ++invocation;
   try {
     if (!tab) tab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
@@ -193,8 +187,7 @@ async function capture(
             tab!.id!,
             {
               type: "capture",
-              request_id: requestId,
-              paragraph
+              request_id: requestId
             },
             { documentId: frame.documentId }
           )
@@ -268,9 +261,9 @@ async function capture(
     await release(true);
   }
 }
-chrome.action.onClicked.addListener((tab) => capture(tab, undefined, false, true));
+chrome.action.onClicked.addListener((tab) => capture(tab, undefined, true));
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command === "read-selection") await capture(undefined, undefined, false, true);
+  if (command === "read-selection") await capture(undefined, undefined, true);
 });
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "read-selection") await capture(tab);
@@ -302,24 +295,14 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
     );
     return true;
   }
-  if (message.type === "read-paragraph") {
-    if (sender.tab?.id === undefined || !sender.documentId || !sender.url) return;
-    const tab = sender.tab;
-    const documentId = sender.documentId;
-    void chrome.storage.local.get("hoverRead").then(async (settings) => {
-      if (settings.hoverRead !== true || !(await hasSiteAccess(sender.url!))) return;
-      await capture(tab, documentId);
-    });
-    return;
-  }
   if (message.type === "read-bubble") {
     if (sender.tab?.id === undefined || !sender.documentId || !sender.url) return;
     const tab = sender.tab;
     const documentId = sender.documentId;
     void chrome.storage.local.get("selectionBubble").then(async (settings) => {
-      if (settings.selectionBubble !== true || !(await hasSiteAccess(sender.url!))) return;
-      // The click's frame holds the selection: read that frame, not the paragraph.
-      await capture(tab, documentId, false);
+      if (settings.selectionBubble === false || !(await hasSiteAccess(sender.url!))) return;
+      // The click's frame holds the selection: read that frame.
+      await capture(tab, documentId);
     });
     return;
   }
@@ -435,21 +418,18 @@ function initialize() {
   return initialization;
 }
 async function applySettings() {
-  const settings = await chrome.storage.local.get(["automatic", "hoverRead", "selectionBubble"]);
+  const settings = await chrome.storage.local.get(["automatic", "selectionBubble"]);
   const origins = await permittedOrigins();
   // On unless turned off; it still needs at least one permitted website.
   automatic = settings.automatic !== false && origins.length > 0;
   port?.postMessage({ v: 1, type: "hello", automatic });
   if (automatic) connect();
   else if (!route) await release();
+  // "paragraph-hover" is a legacy id: installed browsers keep this registration across updates.
   const scripts = await chrome.scripting.getRegisteredContentScripts({ ids: ["paragraph-hover"] });
-  // Hover reading, the Read aloud bubble, and trigger highlighting all need the
-  // content script already present in permitted pages (a trigger arrives with
-  // no user gesture).
-  if (
-    (settings.hoverRead === true || settings.selectionBubble === true || automatic) &&
-    origins.length
-  ) {
+  // The Read aloud bubble and trigger highlighting need the content script
+  // already present in permitted pages (a trigger arrives with no user gesture).
+  if ((settings.selectionBubble !== false || automatic) && origins.length) {
     const script = {
       id: "paragraph-hover",
       matches: origins,

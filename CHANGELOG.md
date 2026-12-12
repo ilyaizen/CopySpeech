@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Browser companion defaults** – The Read aloud bubble and the playback box now start on. Saved choices stay.
+
+### Removed
+
+- **Hover to read a paragraph** – The browser companion no longer shows a play button over paragraphs. Select text and use the Read aloud bubble, the toolbar, or the shortcut instead.
+
+### Fixed
+
+- **Articles with inline SVG or math** – The toolbar button no longer fails with "No readable article found" on pages that hold inline `<svg>` or `<math>` in the article body.
+
 ## [0.3.6] - 2026-12-09
 
 ### Added

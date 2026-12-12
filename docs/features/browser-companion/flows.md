@@ -48,9 +48,9 @@ Code: `worker.ts` (connect), `browser-native-host/src/main.rs` `run`, `browser_b
 
 The desktop bridge sends no reply to `hello`. The worker keeps the port open only while automatic mode is on.
 
-## Read a selection, paragraph, or article
+## Read a selection or article
 
-1. The user runs a command: action click, keyboard shortcut, context menu, or hover.
+1. The user runs a command: action click, keyboard shortcut, context menu, or the Read aloud bubble.
 2. The worker stops any reading that is running in that tab.
 3. The worker runs the content script. The script reads the text and sets an anchor.
 4. The worker sends `start`.

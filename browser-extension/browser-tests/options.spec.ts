@@ -55,11 +55,12 @@ test("settings persist and website access can be granted, refused, and removed",
   });
   await page.goto("http://localhost/options.html");
   await expect(page.locator("#version")).toHaveText("0.1.1");
-  await expect(page.getByLabel("Show the playback box")).not.toBeChecked();
+  await expect(page.getByLabel("Show the playback box")).toBeChecked();
+  await expect(page.getByLabel("Read aloud bubble")).toBeChecked();
   await expect(page.getByLabel("Highlight when I double-copy")).toBeChecked();
   await expect(page.getByLabel("Animate the word highlight")).toBeChecked();
-  await page.getByLabel("Hover to read a paragraph").check();
-  await page.getByLabel("Show the playback box").check();
+  await page.getByLabel("Read aloud bubble").uncheck();
+  await page.getByLabel("Show the playback box").uncheck();
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -67,7 +68,7 @@ test("settings persist and website access can be granted, refused, and removed",
         return (window as any).settings;
       })
     )
-    .toEqual({ hoverRead: true, showPanel: true });
+    .toEqual({ selectionBubble: false, showPanel: false });
   // The animated highlight defaults on, and turning it off persists.
   await page.getByLabel("Animate the word highlight").uncheck();
   await expect
@@ -77,7 +78,7 @@ test("settings persist and website access can be granted, refused, and removed",
         return (window as any).settings;
       })
     )
-    .toEqual({ hoverRead: true, showPanel: true, captionAnimation: false });
+    .toEqual({ selectionBubble: false, showPanel: false, captionAnimation: false });
   await page.getByLabel("Animate the word highlight").check();
   await page.getByLabel("Website address").fill("example.com/article");
   await page.getByRole("button", { name: "Allow website", exact: true }).click();
@@ -87,7 +88,7 @@ test("settings persist and website access can be granted, refused, and removed",
   await expect(page.locator("#sites li")).toHaveCount(1);
   await page.getByRole("button", { name: "Remove access to https://example.com/*" }).click();
   await expect(page.locator("#sites")).toContainText("No websites allowed yet");
-  await expect(page.getByLabel("Hover to read a paragraph")).toBeChecked();
-  // The row was checked above, and settings persist: it stays checked.
-  await expect(page.getByLabel("Show the playback box")).toBeChecked();
+  // The rows were unchecked above, and settings persist: they stay unchecked.
+  await expect(page.getByLabel("Read aloud bubble")).not.toBeChecked();
+  await expect(page.getByLabel("Show the playback box")).not.toBeChecked();
 });

@@ -84,7 +84,6 @@ The extension defines a `CopyCommand` union in `browser-extension/src/protocol.t
 The extension stores these keys in `chrome.storage.local`:
 
 - `automatic`
-- `hoverRead`
 - `selectionBubble`
 - `showPanel`
 - `captionAnimation`

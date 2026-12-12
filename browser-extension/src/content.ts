@@ -8,7 +8,6 @@ import {
   type CopyCommand,
   type Status
 } from "./protocol";
-import { paragraphHover } from "./hover";
 import { selectionBubble } from "./selection-bubble";
 import { CaptionGlide } from "./glide";
 
@@ -34,7 +33,7 @@ if (!scope[marker]) {
   let dot: HTMLElement | null = null;
   let glide: CaptionGlide | null = null;
   let paused = false;
-  let showPanel = false;
+  let showPanel = true;
   // The caption pill glides until turned off in settings (DSH default).
   let captionAnimation = true;
   let siteAllowed = false;
@@ -42,27 +41,22 @@ if (!scope[marker]) {
   // the seek capability on this reading's accepted frame.
   let readerCapture = false;
   let readerSeek = false;
-  const hover = paragraphHover(() => {
-    void chrome.runtime.sendMessage({ type: "read-paragraph" }).catch(() => cleanup());
-  });
   const bubble = selectionBubble(() => {
     void chrome.runtime.sendMessage({ type: "read-bubble" }).catch(() => cleanup());
   });
   async function loadSettings() {
     const settings = await chrome.storage.local.get([
-      "hoverRead",
       "selectionBubble",
       "showPanel",
       "captionAnimation"
     ]);
-    // Off unless turned on in settings.
-    showPanel = settings.showPanel === true;
+    // On unless turned off in settings.
+    showPanel = settings.showPanel !== false;
     if (panel) panel.hidden = !showPanel;
     // On unless turned off, so captions animate like the DSH plugin's.
     captionAnimation = settings.captionAnimation !== false;
     glide?.setAnimated(captionAnimation);
-    hover.setEnabled(siteAllowed && settings.hoverRead === true);
-    bubble.setEnabled(siteAllowed && settings.selectionBubble === true);
+    bubble.setEnabled(siteAllowed && settings.selectionBubble !== false);
   }
   chrome.storage.onChanged.addListener((_changes, area) => {
     if (area === "local") void loadSettings();
@@ -75,7 +69,6 @@ if (!scope[marker]) {
         return loadSettings();
       })
       .catch(() => {
-        hover.setEnabled(false);
         bubble.setEnabled(false);
       });
   }
@@ -480,7 +473,6 @@ if (!scope[marker]) {
       }
       // Do not read an unfocused frame, including a top frame with a focused iframe.
       if (
-        !message.paragraph &&
         document.activeElement?.matches(
           'iframe,frame,input,textarea,[contenteditable]:not([contenteditable="false"])'
         )
@@ -493,15 +485,11 @@ if (!scope[marker]) {
         respond({ error: "Selection changed. Try again." });
         return;
       }
-      if (!message.paragraph && !message.reader && (!selection || selection.isCollapsed)) {
+      if (!message.reader && (!selection || selection.isCollapsed)) {
         respond({ empty: true });
         return;
       }
-      const captured = message.paragraph
-        ? hover.take()
-        : message.reader
-          ? captureArticle(document)
-          : captureSelection(document);
+      const captured = message.reader ? captureArticle(document) : captureSelection(document);
       if (!captured || captured.text.length > 65536) {
         respond({
           error: message.reader

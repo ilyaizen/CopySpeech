@@ -86,7 +86,6 @@ let captureReply: (message: any) => object = (message) =>
     local: {
       get: async () => ({
         automatic: settings.automatic,
-        hoverRead: false,
         selectionBubble: settings.selectionBubble
       })
     }
@@ -267,8 +266,6 @@ test("read-bubble captures the clicked frame's selection only while the setting 
   expect(injections.at(-1).target).toEqual({ tabId: 11, documentIds: ["bubble-doc"] });
   const capture = delivered.slice(deliveredBefore).find((entry) => entry.m.type === "capture");
   expect(capture?.id).toBe(11);
-  // The selection is read in place, not as a hover paragraph.
-  expect(capture?.m.paragraph).toBe(false);
 });
 
 test("toolbar reads an article only when there is no selection", async () => {

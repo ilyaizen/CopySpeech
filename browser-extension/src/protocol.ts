@@ -41,8 +41,7 @@ export type ControlAction = "pause" | "resume" | "stop" | "skip-back" | "skip-fo
  * contract is declared here and every listener branches on these variants.
  */
 export type CopyCommand =
-  | { type: "capture"; request_id: string; paragraph?: boolean; reader?: boolean }
-  | { type: "read-paragraph" }
+  | { type: "capture"; request_id: string; reader?: boolean }
   // Frame -> worker: the Read aloud bubble was clicked in this frame.
   | { type: "read-bubble" }
   | { type: "site-access" }

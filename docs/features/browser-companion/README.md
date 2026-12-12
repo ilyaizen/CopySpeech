@@ -16,11 +16,11 @@ status: current
 
 # Browser companion
 
-The browser companion lets a browser extension read web text aloud through the desktop app. The extension sends the selected text, a hovered paragraph, or an article to the app. The app speaks it and sends playback progress back. The extension highlights the current word on the page.
+The browser companion lets a browser extension read web text aloud through the desktop app. The extension sends the selected text or an article to the app. The app speaks it and sends playback progress back. The extension highlights the current word on the page.
 
 ## What it does
 
-- Reads the selection, the hovered paragraph, or the article from the current page – `browser-extension/src/worker.ts` `capture`, `browser-extension/src/content.ts`.
+- Reads the selection or the article from the current page – `browser-extension/src/worker.ts` `capture`, `browser-extension/src/content.ts`.
 - Sends the text to the app and starts a reading – `start` frame, handled in `src-tauri/src/browser_bridge.rs` `start_browser_reading`.
 - Shows playback progress and highlights the current word on the page – `state` frames, `content.ts` `present`.
 - Forwards pause, resume, skip, seek, and stop from the page to the app – `control` frames.
