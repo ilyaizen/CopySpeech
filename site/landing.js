@@ -359,7 +359,7 @@
   function setChip(text) {
     chipText.textContent = text;
     chip.style.animation = "none";
-    void chip.offsetWidth; // force reflow so landing-pop restarts on copy2
+    chip.getBoundingClientRect(); // force reflow so landing-pop restarts on copy2
     chip.style.animation = "";
   }
 
@@ -378,6 +378,7 @@
     }
   }
 
+  /** @param {() => void} fn */
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
 
   function halt() {
@@ -448,16 +449,16 @@
   }
 
   function resume() {
-    if (!playing && phase === "speaking") speak();
+    if (!playing && phase === "speaking") void speak();
   }
 
   demoToggle.addEventListener("click", () => {
     if (playing) halt();
-    else if (phase === "speaking") speak();
+    else if (phase === "speaking") void speak();
     else if (unlocked) run();
     else {
       audio.currentTime = 0;
-      speak();
+      void speak();
     }
   });
 
@@ -467,7 +468,7 @@
     if (!tween && painted) place(painted);
   };
   window.addEventListener("resize", reposition);
-  document.fonts?.ready.then(reposition);
+  void document.fonts?.ready.then(reposition);
 
   paintGlide(glideWord());
   show();
