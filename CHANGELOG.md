@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Browser companion defaults** – The Read aloud bubble and the playback box now start on. Saved choices stay.
 
+- **Website access prompt** – Turning on the Read aloud bubble or double-copy highlighting with no website allowed now asks for access at once. The settings page shows a hint while no website is allowed.
+
 ### Removed
 
 - **Hover to read a paragraph** – The browser companion no longer shows a play button over paragraphs. Select text and use the Read aloud bubble, the toolbar, or the shortcut instead.

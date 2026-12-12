@@ -4,6 +4,10 @@ const status = document.querySelector<HTMLElement>("#status")!;
 const sites = document.querySelector<HTMLUListElement>("#sites")!;
 const site = document.querySelector<HTMLInputElement>("#site")!;
 const allSites = ["http://*/*", "https://*/*"];
+const hint = document.querySelector<HTMLElement>("#access-hint")!;
+// Settings that only work on permitted websites.
+const needsSites = ["selectionBubble", "automatic"];
+let hasSites = false;
 document.querySelector<HTMLElement>("#version")!.textContent = chrome.runtime.getManifest().version;
 
 async function apply() {
@@ -43,7 +47,11 @@ async function refresh() {
     item.append(name, remove);
     sites.append(item);
   }
-  if (!sites.children.length) {
+  hasSites = sites.children.length > 0;
+  hint.hidden =
+    hasSites ||
+    !needsSites.some((key) => document.querySelector<HTMLInputElement>(`#${key}`)!.checked);
+  if (!hasSites) {
     const item = document.createElement("li");
     item.textContent =
       "No websites allowed yet. Add one to use the Read aloud bubble or double-copy highlighting.";
@@ -63,9 +71,18 @@ for (const key of ["selectionBubble", "automatic", "showPanel", "captionAnimatio
   const input = document.querySelector<HTMLInputElement>(`#${key}`)!;
   input.onchange = () => {
     const checked = input.checked;
+    // Turning on a site-bound setting with no website allowed asks for access now,
+    // inside this click: Chrome allows the prompt only in a user gesture.
+    const permission =
+      checked && needsSites.includes(key) && !hasSites
+        ? chrome.permissions.request({ origins: allSites })
+        : null;
     void save(async () => {
       await chrome.storage.local.set({ [key]: checked });
+      const granted = permission ? await permission : true;
       await apply();
+      if (!granted)
+        throw new Error("Saved, but no website is allowed yet. Allow a website below to use it.");
     });
   };
 }

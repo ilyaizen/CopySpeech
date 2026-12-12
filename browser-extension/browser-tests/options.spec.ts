@@ -59,6 +59,8 @@ test("settings persist and website access can be granted, refused, and removed",
   await expect(page.getByLabel("Read aloud bubble")).toBeChecked();
   await expect(page.getByLabel("Highlight when I double-copy")).toBeChecked();
   await expect(page.getByLabel("Animate the word highlight")).toBeChecked();
+  // Site-bound settings are on with no website allowed: the page says so.
+  await expect(page.locator("#access-hint")).toBeVisible();
   await page.getByLabel("Read aloud bubble").uncheck();
   await page.getByLabel("Show the playback box").uncheck();
   await expect
@@ -80,6 +82,10 @@ test("settings persist and website access can be granted, refused, and removed",
     )
     .toEqual({ selectionBubble: false, showPanel: false, captionAnimation: false });
   await page.getByLabel("Animate the word highlight").check();
+  // Turning the bubble on with no website allowed asks for access; refusing keeps it saved.
+  await page.getByLabel("Read aloud bubble").check();
+  await expect(page.getByRole("status")).toContainText("no website is allowed yet");
+  await page.getByLabel("Read aloud bubble").uncheck();
   await page.getByLabel("Website address").fill("example.com/article");
   await page.getByRole("button", { name: "Allow website", exact: true }).click();
   await expect(page.locator("#sites")).toContainText("https://example.com/*");
