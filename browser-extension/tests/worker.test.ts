@@ -460,3 +460,49 @@ test("pdf-bytes returns a permitted file tab's bytes and refuses every other sen
     fileAccess = savedFileAccess;
   }
 });
+
+test("read-pdf next continues the PDF reading with one reader capture in that document", async () => {
+  const defaultReply = captureReply;
+  captureReply = (message) =>
+    message.reader
+      ? { text: "next chunk", document_token: "pdf-token" }
+      : { text: "selected", document_token: "doc" };
+  const before = delivered.length;
+  const injectionsBefore = injections.length;
+  const startsBefore = sent.filter((x) => x.type === "start").length;
+  hooks.message(
+    { type: "read-pdf", next: true },
+    { tab: { id: 9 }, frameId: 0, documentId: "pdf-doc" },
+    () => {}
+  );
+  await settle();
+  captureReply = defaultReply;
+  // The continuation skips the selection pass: one reader capture, sent only to the PDF document.
+  const captures = delivered.slice(before).filter((entry) => entry.m.type === "capture");
+  expect(captures).toHaveLength(1);
+  expect(captures[0]).toMatchObject({
+    id: 9,
+    opts: { documentId: "pdf-doc" },
+    m: { type: "capture", reader: true, next: true }
+  });
+  expect(injections.slice(injectionsBefore).map((s) => s.target)).toEqual([
+    { tabId: 9, documentIds: ["pdf-doc"] }
+  ]);
+  expect(sent.filter((x) => x.type === "start")).toHaveLength(startsBefore + 1);
+  expect(sent.at(-1)).toMatchObject({ type: "start", text: "next chunk" });
+});
+
+test("read-pdf from a sub-frame, without a document, or with a bad flag is ignored", async () => {
+  const before = delivered.length;
+  const injectionsBefore = injections.length;
+  const startsBefore = sent.filter((x) => x.type === "start").length;
+  const pdf = { tab: { id: 9 }, frameId: 0, documentId: "pdf-doc" };
+  hooks.message({ type: "read-pdf", next: true }, { ...pdf, frameId: 3 }, () => {});
+  hooks.message({ type: "read-pdf", next: true }, { tab: { id: 9 }, frameId: 0 }, () => {});
+  hooks.message({ type: "read-pdf", next: true }, { frameId: 0, documentId: "pdf-doc" }, () => {});
+  hooks.message({ type: "read-pdf", next: "yes" }, pdf, () => {});
+  await settle();
+  expect(delivered.length).toBe(before);
+  expect(injections.length).toBe(injectionsBefore);
+  expect(sent.filter((x) => x.type === "start")).toHaveLength(startsBefore);
+});

@@ -41,7 +41,8 @@ export type ControlAction = "pause" | "resume" | "stop" | "skip-back" | "skip-fo
  * contract is declared here and every listener branches on these variants.
  */
 export type CopyCommand =
-  | { type: "capture"; request_id: string; reader?: boolean }
+  // `next`: read the PDF reader's next chunk instead of the first one.
+  | { type: "capture"; request_id: string; reader?: boolean; next?: boolean }
   // Frame -> worker: the Read aloud bubble was clicked in this frame.
   | { type: "read-bubble" }
   | { type: "site-access" }
@@ -58,6 +59,9 @@ export type CopyCommand =
   | { type: "wake" }
   // Frame -> worker: the bytes of this local PDF tab (content scripts cannot fetch file: URLs).
   | { type: "pdf-bytes" }
+  // Frame -> worker: the PDF reader's start-page form (next: false), or the next chunk
+  // after a finished one (next: true). The worker reads the reader again.
+  | { type: "read-pdf"; next: boolean }
   | {
       type: "control";
       document_token: string;

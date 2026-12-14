@@ -87,13 +87,25 @@ A PDF's text is not in the DOM, so the reader view takes it from pdf.js.
 3. The worker injects `pdf.js` into the main frame. A failed injection is ignored here.
 4. The worker asks the main frame for a reader capture. The content script calls the reader hook that `pdf.js` sets. No hook gives `Could not load the PDF reader.`
 5. A `file:` tab gets its bytes from the worker through `pdf-bytes`. Other tabs fetch the PDF URL from the page.
-6. `pdf.js` extracts the text of each page. `pdf-layout.ts` builds headings, paragraphs, and list items. It drops running headers, footers, and page numbers.
-7. The hook mounts the overlay and returns its article. The content script captures that article text.
-8. The worker sends `start`. Text over 65,536 UTF-16 units leaves the reader view open and sends no `start`. The user must select a passage in it.
+6. The hook mounts the overlay at the start page. That page comes from `#page=N` in the URL, or page 1. The overlay shows a `Start at page` field and a Read button. The user can change the page.
+7. `pdf.js` extracts pages in batches from the start page. A batch takes at least 3 pages and about 65,536 raw characters. `pdf-layout.ts` builds headings, paragraphs, and list items for each batch. It drops running headers, footers, and page numbers.
+8. The hook takes a chunk: whole blocks from the cursor, at most 65,536 UTF-16 units. It returns the range and whether text follows. The content script captures that range.
+9. The worker sends `start`. The reader view stays open.
+10. When a chunk completes and text follows, the content script sends `read-pdf` with `next: true`. The worker runs `capture` with `next: true`. It skips the selection pass and asks the PDF document for the next chunk. Go to step 8.
+11. Submitting the field (Enter or Read) sends `read-pdf` with `next: false`. The worker rebuilds from the field's page.
 
-No text gives `This PDF has no selectable text.` and no overlay. A newer capture drops a PDF read that is still parsing.
+Click to seek works inside the current chunk only. A toolbar click with the reader open reads again from the top of the start page when the field holds that page. A different page rebuilds from that page.
 
-Code: `worker.ts` `capture`, `content.ts` `capturePdf`, `pdf.ts` `openReader`, `pdf-layout.ts` `layoutPdf`.
+Errors:
+
+- No text from the start page onward gives `No selectable text from page N onward.` The overlay stays open.
+- On a first open from page 1, no text gives `This PDF has no selectable text.` and no overlay.
+- A block longer than one chunk gives `A paragraph in this PDF is too long to read.` The overlay stays open.
+- Closing the overlay gives `The PDF reader view is closed.` to a pending chunk request.
+
+A newer capture drops a PDF read that is still parsing.
+
+Code: `worker.ts` `capture` and the `read-pdf` handler, `content.ts` `capturePdf` and its `completed` handler, `pdf.ts` `openReader` and `readFrom`, `pdf-layout.ts` `layoutPdf`.
 
 ### Close the reader view
 

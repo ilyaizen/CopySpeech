@@ -3,6 +3,7 @@ import {
   parseCaptureReply,
   ReadingOwner,
   TriggerOwner,
+  type CaptureReply,
   type CopyCommand,
   type NativeEvent,
   type TriggerStarted
@@ -167,17 +168,24 @@ function connect(silentDisconnect = false) {
 }
 /**
  * Read the page's text. A target document limits capture to that frame.
+ * `next` continues a PDF reading in the target document: no selection pass, and no pdf.js injection.
  */
-async function capture(tab?: chrome.tabs.Tab, targetDocument?: string, allowReader = false) {
+async function capture(
+  tab?: chrome.tabs.Tab,
+  targetDocument?: string,
+  allowReader = false,
+  next = false
+) {
   const generation = ++invocation;
   try {
     if (!tab) tab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
     if (tab?.id === undefined) return;
+    const tabId = tab.id;
     const requestId = crypto.randomUUID();
     const frames = await chrome.scripting.executeScript({
       target: targetDocument
-        ? { tabId: tab.id, documentIds: [targetDocument] }
-        : { tabId: tab.id, allFrames: true },
+        ? { tabId, documentIds: [targetDocument] }
+        : { tabId, allFrames: true },
       files: ["content.js"]
     });
     if (generation !== invocation) return;
@@ -191,81 +199,101 @@ async function capture(tab?: chrome.tabs.Tab, targetDocument?: string, allowRead
     // Disconnect before capture installs a replacement anchor in the same document.
     await release();
     if (generation !== invocation) return;
-    const candidates = await Promise.all(
-      frames.map(async (frame) => {
-        if (!frame.documentId) return null;
-        const result = await chrome.tabs
-          .sendMessage(
-            tab!.id!,
-            {
-              type: "capture",
-              request_id: requestId
-            },
-            { documentId: frame.documentId }
-          )
-          .catch(() => null);
-        if (result === null || result === undefined) return null;
-        const reply = parseCaptureReply(result);
-        return {
-          frame,
-          result: reply,
-          empty: result.empty === true,
-          pdf: result.pdf === true,
-          error:
-            Object.prototype.toString.call(result.error) === "[object String]" ? result.error : null
-        };
-      })
-    );
-    let eligible = candidates.flatMap((candidate) =>
-      candidate?.result ? [{ frame: candidate.frame, result: candidate.result }] : []
-    );
-    if (generation !== invocation) return;
-    if (allowReader && eligible.length === 0 && !candidates.some((candidate) => candidate?.error)) {
-      const main = candidates.find(
-        (candidate) => candidate?.frame.frameId === 0 && candidate.empty
+    // Ask one frame for its reader article. Null means stop: a stale call, or an error already badged.
+    const readArticle = async (documentId: string, continuing: boolean) => {
+      const response = await chrome.tabs
+        .sendMessage(
+          tabId,
+          { type: "capture", request_id: requestId, reader: true, next: continuing },
+          { documentId }
+        )
+        .catch(() => null);
+      if (generation !== invocation) return null;
+      const article = parseCaptureReply(response);
+      if (article) return article;
+      const reason = response?.error;
+      await badge(
+        "!",
+        Object.prototype.toString.call(reason) === "[object String]"
+          ? reason
+          : "No readable article found. Select text to read it."
       );
-      if (main?.frame.documentId) {
-        // pdf: true means the page's PDF reader hook is not loaded: inject pdf.js before the reader
-        // capture asks for it. A failed injection leaves no hook, and the capture reports that.
-        if (main.pdf)
-          await chrome.scripting
-            .executeScript({
-              target: { tabId: tab.id, documentIds: [main.frame.documentId] },
-              files: ["pdf.js"]
-            })
+      return null;
+    };
+    let eligible: { frameId: number; documentId: string; result: CaptureReply }[] = [];
+    if (next && targetDocument !== undefined) {
+      // A continuation skips the selection pass: its target is the PDF reader document.
+      const article = await readArticle(targetDocument, true);
+      if (article === null) return;
+      eligible = [{ frameId: 0, documentId: targetDocument, result: article }];
+    } else {
+      const candidates = await Promise.all(
+        frames.map(async (frame) => {
+          const documentId = frame.documentId;
+          if (!documentId) return null;
+          const result = await chrome.tabs
+            .sendMessage(tabId, { type: "capture", request_id: requestId }, { documentId })
             .catch(() => null);
-        if (generation !== invocation) return;
-        const response = await chrome.tabs
-          .sendMessage(
-            tab.id,
-            { type: "capture", request_id: requestId, reader: true },
-            { documentId: main.frame.documentId }
-          )
-          .catch(() => null);
-        if (generation !== invocation) return;
-        const article = parseCaptureReply(response);
-        if (article) eligible = [{ frame: main.frame, result: article }];
-        else {
-          const reason = response?.error;
-          await badge(
-            "!",
-            Object.prototype.toString.call(reason) === "[object String]"
-              ? reason
-              : "No readable article found. Select text to read it."
-          );
-          return;
+          if (result === null || result === undefined) return null;
+          const reply = parseCaptureReply(result);
+          return {
+            frameId: frame.frameId,
+            documentId,
+            result: reply,
+            empty: result.empty === true,
+            pdf: result.pdf === true,
+            error:
+              Object.prototype.toString.call(result.error) === "[object String]"
+                ? result.error
+                : null
+          };
+        })
+      );
+      eligible = candidates.flatMap((candidate) =>
+        candidate?.result
+          ? [
+              {
+                frameId: candidate.frameId,
+                documentId: candidate.documentId,
+                result: candidate.result
+              }
+            ]
+          : []
+      );
+      if (generation !== invocation) return;
+      if (
+        allowReader &&
+        eligible.length === 0 &&
+        !candidates.some((candidate) => candidate?.error)
+      ) {
+        const main = candidates.find((candidate) => candidate?.frameId === 0 && candidate.empty);
+        if (main) {
+          // pdf: true means the page's PDF reader hook is not loaded: inject pdf.js before the reader
+          // capture asks for it. A failed injection leaves no hook, and the capture reports that.
+          if (main.pdf)
+            await chrome.scripting
+              .executeScript({
+                target: { tabId, documentIds: [main.documentId] },
+                files: ["pdf.js"]
+              })
+              .catch(() => null);
+          if (generation !== invocation) return;
+          const article = await readArticle(main.documentId, false);
+          if (article === null) return;
+          eligible = [{ frameId: main.frameId, documentId: main.documentId, result: article }];
         }
       }
     }
+    if (generation !== invocation) return;
     if (eligible.length !== 1) {
       await badge("!", "Select text in one permitted, ordinary HTML frame.");
       return;
     }
-    const { frame, result } = eligible[0]!;
+    const { frameId, documentId, result } = eligible[0]!;
     const r: Route = {
-      tabId: tab.id,
-      frameId: frame.frameId,
-      documentId: frame.documentId!,
+      tabId,
+      frameId,
+      documentId,
       token: result.document_token,
       owner: new ReadingOwner(requestId),
       timer: null
@@ -330,6 +358,15 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
       () => respond({ error: "Could not apply settings. Try again." })
     );
     return true;
+  }
+  if (message.type === "read-pdf") {
+    // Only the PDF's top frame reads its own reader. Any other sender, or a bad flag, is ignored.
+    const tab = sender.tab;
+    const documentId = sender.documentId;
+    if (tab?.id === undefined || !documentId || sender.frameId !== 0) return;
+    if (message.next !== true && message.next !== false) return;
+    void capture(tab, documentId, true, message.next);
+    return;
   }
   if (message.type === "read-bubble") {
     if (sender.tab?.id === undefined || !sender.documentId || !sender.url) return;

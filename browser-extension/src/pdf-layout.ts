@@ -284,3 +284,33 @@ function breaksParagraph(a: Line, b: Line, body: number, gap: number | undefined
 function joinLines(a: string, b: string): string {
   return /\p{L}-$/u.test(a) && /^\p{Ll}/u.test(b) ? a.slice(0, -1) + b : `${a} ${b}`;
 }
+
+/**
+ * Read the page number from a PDF URL fragment, such as "#page=5" or
+ * "#zoom=1&page=5". Returns null when the page key is missing or is not a
+ * positive whole number.
+ */
+export function pageFromHash(hash: string): number | null {
+  const value = new URLSearchParams(hash.slice(1)).get("page");
+  if (value === null || !/^[1-9]\d*$/.test(value)) return null;
+  const page = Number(value);
+  return Number.isSafeInteger(page) ? page : null;
+}
+
+/**
+ * Find where a chunk starting at block `from` should end. Blocks join with one
+ * "\n", so a chunk of blocks [from, end) has length
+ * sum(lengths) + (end - from - 1). Returns the largest end whose chunk length
+ * is at most `cap`. Returns `from` when block `from` alone is over `cap`, or
+ * when `from` is past the last block.
+ */
+export function chunkEnd(lengths: readonly number[], from: number, cap: number): number {
+  let end = from;
+  let length = -1; // the first block has no separator before it
+  for (const block of lengths.slice(from)) {
+    length += block + 1; // each block adds its text and one separator
+    if (length > cap) break;
+    end++;
+  }
+  return end;
+}

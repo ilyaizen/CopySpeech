@@ -41,8 +41,22 @@ view with its Close button or Escape. Closing it stops the reading.
 
 - A PDF with no selectable text, such as a scan, shows "This PDF has no
   selectable text."
-- A PDF over 65,536 UTF-16 units opens the reader view and asks you to select a
-  passage in it. The selection then reads as usual.
+- The reader view has a **Start at page** field. It starts at the page in the
+  URL (`#page=N`), or at page 1. The browser's PDF viewer does not tell
+  extensions which page you see, so set the page in the field. Press Enter or
+  **Read** to read from that page. Text before it is skipped.
+- A long PDF reads in chunks. Each chunk holds whole paragraphs and at most
+  65,536 UTF-16 units. When a chunk finishes, the next chunk starts. Stop,
+  Close, or an error ends the reading.
+- Click a word to seek inside the current chunk.
+- With the reader view open, the action reads again from the top of the start
+  page. If the field holds a different page, the view reads from that page.
+- If no text exists from the start page onward, the view stays open so you can
+  change the page. A paragraph too long for one chunk stops the reading with an
+  error.
+- Pages load in batches of at least three, so layout sees some context. A
+  paragraph that crosses a batch boundary can split into two paragraphs. A final
+  batch of one or two pages can keep running headers.
 - A local `file://` PDF needs **Allow access to file URLs**, the same setting as
   local HTML files.
 - Firefox does not support PDF reading. Its PDF viewer is privileged, so the

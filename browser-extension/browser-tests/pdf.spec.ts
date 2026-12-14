@@ -99,9 +99,10 @@ function relay(page: Page, token: string, event: NativeEvent) {
   );
 }
 
-async function servePdf(page: Page, url: string, body: Buffer) {
+// Routes the PDF at url without its hash, then opens it with hash, such as "#page=2".
+async function servePdf(page: Page, url: string, body: Buffer, hash = "") {
   await page.route(url, (route) => route.fulfill({ contentType: "application/pdf", body }));
-  await page.goto(url);
+  await page.goto(url + hash);
   await page.waitForFunction(() => document.contentType === "application/pdf");
 }
 
@@ -249,45 +250,200 @@ test("a PDF with no selectable text reports the error and leaves no overlay", as
   await expect(page.locator("[data-copyspeech-pdf]")).toHaveCount(0);
 });
 
-test("a PDF over the text limit keeps the overlay, and a selection inside it reads normally", async ({
-  page
-}) => {
-  // pdf.js reports only the glyphs inside the page box, so the long text wraps into
-  // numbered lines that fit: 22 pages of 40 lines of 14 tokens, about 77k characters.
+// 22 pages of 40 lines of 14 tokens, then the title page. pdf.js drops glyphs outside
+// the page box, so 14 tokens per 10 pt line keeps each line on the page. About 77k characters.
+// Lines start at y 700, below the top 8% band where layout treats lines as running headers.
+// Every 10th line leaves a 28 pt gap, so layout starts a new paragraph. Without it, the
+// whole page would be one paragraph, longer than the 65,536 cap.
+function longPdf(): Buffer {
   const longPages = Array.from({ length: 22 }, (_, pageIndex) =>
     [
-      "BT /F1 10 Tf 72 760 Td",
+      "BT /F1 10 Tf 72 700 Td",
       ...Array.from({ length: 40 }, (_, line) => {
         const first = (pageIndex * 40 + line) * 14;
         const words = Array.from({ length: 14 }, (_, w) => `w${first + w}`).join(" ");
-        return `(${words}) Tj 0 -14 Td`;
+        const leading = (line + 1) % 10 === 0 ? 28 : 14;
+        return `(${words}) Tj 0 -${leading} Td`;
       }),
       "ET"
     ].join("\n")
   );
-  await servePdf(page, "http://localhost/long.pdf", makePdf([...longPages, textPage]));
-  await install(page);
-  const reply = await ask(page, { type: "capture", request_id: "long", reader: true });
-  expect(reply).toEqual({
-    error: "PDF exceeds 65,536 UTF-16 units. Select a passage in the reader view."
+  return makePdf([...longPages, textPage]);
+}
+
+// Three pages, each with one line no other page repeats.
+const pageLines = ["Alpha page text.", "Bravo page text.", "Charlie page text."];
+function threePagePdf(): Buffer {
+  return makePdf(pageLines.map((line) => `BT /F1 12 Tf 72 680 Td (${line}) Tj ET`));
+}
+
+// The w<number> tokens of a capture, in reading order.
+function tokens(text: string): number[] {
+  return Array.from(text.matchAll(/\bw(\d+)\b/g), (m) => Number(m[1]));
+}
+
+// The messages the content script sent to the worker, in order.
+function sent(page: Page): Promise<CopyCommand[]> {
+  return page.evaluate(() => {
+    // SAFETY: sent is the fixture's record of runtime messages; install() sets it.
+    return (window as any).sent;
   });
+}
+
+function readPdf(messages: CopyCommand[]) {
+  return messages.filter((m) => m.type === "read-pdf");
+}
+
+test("a PDF over the text limit reads in chunks until its text ends", async ({ page }) => {
+  await servePdf(page, "http://localhost/long.pdf", longPdf());
+  await install(page);
+  const chunks: string[] = [];
+  // Each completed chunk asks for the next one. The loop stops after the chunk that asks for no more.
+  for (let index = 1; index <= 10; index++) {
+    const message: CopyCommand = {
+      type: "capture",
+      request_id: `long-${index}`,
+      reader: true,
+      next: index > 1
+    };
+    // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+    const reply = (await ask(page, message)) as any;
+    expect(reply.text.length).toBeGreaterThan(0);
+    expect(reply.text.length).toBeLessThanOrEqual(65536);
+    chunks.push(reply.text);
+    await relay(page, reply.document_token, {
+      v: 1,
+      type: "accepted",
+      request_id: `long-${index}`,
+      reading_id: `long-r${index}`,
+      skip: false,
+      seek: true
+    });
+    await relay(page, reply.document_token, {
+      v: 1,
+      type: "state",
+      reading_id: `long-r${index}`,
+      seq: 1,
+      status: "completed",
+      word: null,
+      word_available: true
+    });
+    if (readPdf(await sent(page)).length < index) break;
+  }
+  // One read-pdf per chunk that had text after it, and none after the last chunk.
+  expect(readPdf(await sent(page))).toHaveLength(chunks.length - 1);
+  expect(chunks.length).toBeGreaterThan(1);
+  expect(chunks[0]?.startsWith("w0 ")).toBe(true);
+  expect(chunks[0]).not.toContain(sentences[0]);
+  expect(tokens(chunks[1] ?? "")[0]).toBe(tokens(chunks[0] ?? "").at(-1)! + 1);
+  // Together the chunks hold every token once, in order: no gap and no overlap.
+  expect(chunks.flatMap(tokens)).toEqual(Array.from({ length: 22 * 40 * 14 }, (_, i) => i));
+  expect(chunks.at(-1)).toContain(sentences[0]);
   await expect(page.locator("[data-copyspeech-pdf]")).toHaveCount(1);
-  // Select one sentence by its text node, so the selection is exactly that sentence.
-  await page.evaluate((sentence) => {
+});
+
+test("a text selection inside the long PDF's reader view reads normally", async ({ page }) => {
+  await servePdf(page, "http://localhost/long.pdf", longPdf());
+  await install(page);
+  await ask(page, { type: "capture", request_id: "open", reader: true });
+  const line = Array.from({ length: 14 }, (_, w) => `w${w}`).join(" ");
+  // Select the first line by its text node, so the selection is exactly that line.
+  await page.evaluate((text) => {
     const walker = document.createTreeWalker(
       document.querySelector("[data-copyspeech-pdf]")!,
       NodeFilter.SHOW_TEXT
     );
     let node = walker.nextNode();
-    while (node && !node.textContent?.includes(sentence)) node = walker.nextNode();
-    const at = node?.textContent?.indexOf(sentence) ?? -1;
+    while (node && !node.textContent?.includes(text)) node = walker.nextNode();
+    const at = node?.textContent?.indexOf(text) ?? -1;
     const range = document.createRange();
     range.setStart(node!, at);
-    range.setEnd(node!, at + sentence.length);
+    range.setEnd(node!, at + text.length);
     getSelection()!.removeAllRanges();
     getSelection()!.addRange(range);
-  }, sentences[0]!);
+  }, line);
   // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
   const selected = (await ask(page, { type: "capture", request_id: "selected" })) as any;
-  expect(selected.text).toBe(sentences[0]);
+  expect(selected.text).toBe(line);
+});
+
+test("a cancelled reading does not continue to the next chunk", async ({ page }) => {
+  await servePdf(page, "http://localhost/long.pdf", longPdf());
+  await install(page);
+  // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+  const first = (await ask(page, { type: "capture", request_id: "cancel", reader: true })) as any;
+  await relay(page, first.document_token, {
+    v: 1,
+    type: "accepted",
+    request_id: "cancel",
+    reading_id: "cancel-r",
+    skip: false,
+    seek: true
+  });
+  await relay(page, first.document_token, {
+    v: 1,
+    type: "state",
+    reading_id: "cancel-r",
+    seq: 1,
+    status: "playing",
+    word: { start: 0, end: 2 },
+    word_available: true
+  });
+  await expect(page.locator(".copyspeech-mark")).toHaveCount(1);
+  await relay(page, first.document_token, {
+    v: 1,
+    type: "state",
+    reading_id: "cancel-r",
+    seq: 2,
+    status: "cancelled",
+    word: null,
+    word_available: true
+  });
+  // The reading ended, so its highlight is gone and no next chunk is requested.
+  await expect(page.locator(".copyspeech-mark")).toHaveCount(0);
+  expect(readPdf(await sent(page))).toEqual([]);
+});
+
+test("#page=N opens the reader at that page", async ({ page }) => {
+  await servePdf(page, "http://localhost/three.pdf", threePagePdf(), "#page=2");
+  await install(page);
+  // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+  const reader = (await ask(page, { type: "capture", request_id: "hash", reader: true })) as any;
+  const overlay = page.locator("[data-copyspeech-pdf]");
+  await expect(overlay.locator("input[type=number]")).toHaveValue("2");
+  await expect(overlay.locator("form span")).toHaveText("of 3");
+  expect(reader.text).toContain("Bravo page text.");
+  expect(reader.text).toContain("Charlie page text.");
+  expect(reader.text).not.toContain("Alpha page text.");
+});
+
+test("the start-page form reads from the page it holds", async ({ page }) => {
+  await servePdf(page, "http://localhost/three.pdf", threePagePdf());
+  await install(page);
+  // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+  const first = (await ask(page, { type: "capture", request_id: "form-1", reader: true })) as any;
+  expect(first.text).toContain("Alpha page text.");
+  const overlay = page.locator("[data-copyspeech-pdf]");
+  await overlay.locator("input[type=number]").fill("3");
+  await overlay.getByRole("button", { name: "Read", exact: true }).click();
+  expect(await sent(page)).toContainEqual({ type: "read-pdf", next: false });
+  // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+  const second = (await ask(page, { type: "capture", request_id: "form-2", reader: true })) as any;
+  expect(second.text).toContain("Charlie page text.");
+  expect(second.text).not.toContain("Alpha page text.");
+  expect(second.text).not.toContain("Bravo page text.");
+  await expect(page.locator("[data-copyspeech-pdf]")).toHaveCount(1);
+});
+
+test("reopening at the same page reads from the top again in the same overlay", async ({
+  page
+}) => {
+  await servePdf(page, "http://localhost/three.pdf", threePagePdf());
+  await install(page);
+  // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+  const first = (await ask(page, { type: "capture", request_id: "again-1", reader: true })) as any;
+  // SAFETY: the capture reply is untyped page JSON; the assertions below check each field they read.
+  const second = (await ask(page, { type: "capture", request_id: "again-2", reader: true })) as any;
+  expect(second.text).toBe(first.text);
+  await expect(page.locator("[data-copyspeech-pdf]")).toHaveCount(1);
 });

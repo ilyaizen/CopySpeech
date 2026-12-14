@@ -12,6 +12,9 @@ import {
 import { selectionBubble } from "./selection-bubble";
 import { CaptionGlide } from "./glide";
 
+// Set by pdf.ts on its reader overlay. This file cannot import pdf.ts: that bundle holds pdf.js.
+const PDF_OVERLAY = "[data-copyspeech-pdf]";
+
 function pdfReaderHook(): PdfReaderHook | undefined {
   // SAFETY: the pdf.js bundle sets this hook; it is undefined until the worker injects the bundle.
   return (globalThis as typeof globalThis & { __copyspeech_pdf__?: PdfReaderHook })
@@ -50,6 +53,8 @@ if (!scope[marker]) {
   // the seek capability on this reading's accepted frame.
   let readerCapture = false;
   let readerSeek = false;
+  // The PDF reader has more text after this reading: the next chunk follows when it completes.
+  let pdfMore = false;
   const bubble = selectionBubble(() => {
     void chrome.runtime.sendMessage({ type: "read-bubble" }).catch(() => cleanup());
   });
@@ -242,6 +247,7 @@ if (!scope[marker]) {
     trigger = null;
     readerCapture = false;
     readerSeek = false;
+    pdfMore = false;
   }
   // Glyphs match the DSH playback bar (client.js PauseGlyph, PlayGlyph,
   // StopGlyph, SkipGlyph). Back and forward are the Material fast_rewind and
@@ -474,8 +480,10 @@ if (!scope[marker]) {
     }
     glide.paint(range, key);
   }
-  /** Open the PDF reader view (pdf.js, injected by the worker) and capture its article text. */
-  async function capturePdf(): Promise<{ anchor: SelectionAnchor } | { error: string }> {
+  /** Open the PDF reader view (pdf.js, injected by the worker) and capture its next text range. */
+  async function capturePdf(
+    next: boolean
+  ): Promise<{ anchor: SelectionAnchor; more: boolean } | { error: string }> {
     // pdf.js 6 uses Promise.try and Promise.withResolvers, which older browsers lack. The manifest
     // floor (Chrome 109) covers HTML reading only; a PDF needs the newer engine.
     if (!("try" in Promise && "withResolvers" in Promise))
@@ -483,12 +491,12 @@ if (!scope[marker]) {
     const open = pdfReaderHook();
     if (open === undefined) return { error: "Could not load the PDF reader." };
     try {
-      const opened = await open(document);
+      const opened = await open(document, next);
       if ("error" in opened) return { error: opened.error };
-      const range = document.createRange();
-      range.selectNodeContents(opened.article);
-      const anchor = captureSelection(document, range);
-      return anchor === null ? { error: "Could not read this PDF." } : { anchor };
+      const anchor = captureSelection(document, opened.range);
+      return anchor === null
+        ? { error: "Could not read this PDF." }
+        : { anchor, more: opened.more };
     } catch {
       return { error: "Could not read this PDF." };
     }
@@ -504,16 +512,20 @@ if (!scope[marker]) {
         return;
       }
       // Do not read an unfocused frame, including a top frame with a focused iframe.
+      // Focus inside the PDF reader is ours: its start-page field and buttons keep it.
+      const focused = document.activeElement;
       if (
-        document.activeElement?.matches(
+        focused?.matches(
           'iframe,frame,input,textarea,[contenteditable]:not([contenteditable="false"])'
-        )
+        ) &&
+        focused.closest(PDF_OVERLAY) === null
       ) {
         respond(null);
         return;
       }
       const selection = document.getSelection();
-      if (message.reader && selection && !selection.isCollapsed) {
+      // A continuation runs after its own reading completes, so the page's selection is not its input.
+      if (message.reader && message.next !== true && selection && !selection.isCollapsed) {
         respond({ error: "Selection changed. Try again." });
         return;
       }
@@ -526,27 +538,27 @@ if (!scope[marker]) {
       }
       const epoch = ++captureEpoch;
       // Start the reading on the captured text and report the text to the worker.
-      const begin = (captured: SelectionAnchor) => {
+      const begin = (captured: SelectionAnchor, more = false) => {
         sendControl("stop");
         cleanup();
         anchor = captured;
+        pdfMore = more;
         owner = new ReadingOwner(message.request_id);
         // Click-to-seek follows only reader full reads, never a selection read.
         readerCapture = message.reader === true;
         respond({ text: captured.text, document_token: documentToken });
       };
       if (message.reader && isPdf) {
-        void capturePdf().then((result) => {
+        void capturePdf(message.next === true).then((result) => {
           if (epoch !== captureEpoch) {
             respond(null);
             return;
           }
           if ("error" in result) respond({ error: result.error });
+          // Safety net: pdf.ts sizes each chunk to fit, so this should not trigger.
           else if (result.anchor.text.length > 65536)
-            respond({
-              error: "PDF exceeds 65,536 UTF-16 units. Select a passage in the reader view."
-            });
-          else begin(result.anchor);
+            respond({ error: "This part of the PDF is too long to read." });
+          else begin(result.anchor, result.more);
         });
         return true;
       }
@@ -625,7 +637,12 @@ if (!scope[marker]) {
     if (e.type === "rejected") cleanup();
     if (e.type === "state") {
       if (owner.ended) {
+        // A finished PDF chunk hands over to the next one while the reader overlay stays open.
+        const continues =
+          e.status === "completed" && pdfMore && document.querySelector(PDF_OVERLAY) !== null;
         cleanup();
+        if (continues)
+          void chrome.runtime.sendMessage({ type: "read-pdf", next: true }).catch(() => {});
         return;
       }
       if (!anchor?.valid()) {

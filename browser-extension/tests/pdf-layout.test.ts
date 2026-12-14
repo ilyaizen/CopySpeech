@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { layoutPdf, type PdfPage, type PdfTextItem } from "../src/pdf-layout";
+import {
+  chunkEnd,
+  layoutPdf,
+  pageFromHash,
+  type PdfPage,
+  type PdfTextItem
+} from "../src/pdf-layout";
 
 const HEIGHT = 792;
 
@@ -170,5 +176,71 @@ describe("layoutPdf", () => {
   test("returns no blocks for no text", () => {
     expect(layoutPdf([])).toEqual([]);
     expect(layoutPdf([page()])).toEqual([]);
+  });
+});
+
+describe("pageFromHash", () => {
+  test("reads the page key with or without other fragment keys", () => {
+    expect(pageFromHash("#page=5")).toBe(5);
+    expect(pageFromHash("#page=5&zoom=200")).toBe(5);
+    expect(pageFromHash("#zoom=1&page=5")).toBe(5);
+    expect(pageFromHash("#page=120")).toBe(120);
+  });
+
+  test("returns null when the page key is missing", () => {
+    expect(pageFromHash("")).toBeNull();
+    expect(pageFromHash("#")).toBeNull();
+    expect(pageFromHash("#zoom=200")).toBeNull();
+  });
+
+  test("returns null for zero, negatives and non-digit values", () => {
+    expect(pageFromHash("#page=0")).toBeNull();
+    expect(pageFromHash("#page=-1")).toBeNull();
+    expect(pageFromHash("#page=5a")).toBeNull();
+    expect(pageFromHash("#page=")).toBeNull();
+    expect(pageFromHash("#page=1.5")).toBeNull();
+    expect(pageFromHash("#page=01")).toBeNull();
+  });
+
+  test("returns null for a page beyond the safe integer range", () => {
+    expect(pageFromHash("#page=9007199254740993")).toBeNull();
+  });
+});
+
+describe("chunkEnd", () => {
+  // Block lengths: 4, 3, 5, 2. Chunk length of [from, end) adds one per separator.
+  const lengths = [4, 3, 5, 2];
+
+  test("ends a chunk after the last block that fits", () => {
+    expect(chunkEnd(lengths, 0, 7)).toBe(1); // [0,2) would be 4 + 1 + 3 = 8
+    expect(chunkEnd(lengths, 1, 9)).toBe(3); // [1,3) is 3 + 1 + 5 = 9
+  });
+
+  test("includes a chunk whose separators bring it exactly to the cap", () => {
+    expect(chunkEnd(lengths, 0, 8)).toBe(2); // 4 + 1 + 3 = 8
+    expect(chunkEnd([3, 3], 0, 7)).toBe(2); // 3 + 1 + 3 = 7
+    expect(chunkEnd([3, 3], 0, 6)).toBe(1); // one more character over the cap
+  });
+
+  test("stops at the last block when everything fits", () => {
+    expect(chunkEnd(lengths, 0, 100)).toBe(4);
+    expect(chunkEnd(lengths, 2, 100)).toBe(4);
+  });
+
+  test("returns from when block from alone is over the cap", () => {
+    expect(chunkEnd(lengths, 2, 4)).toBe(2); // block 5 > cap 4
+    expect(chunkEnd([10, 1], 0, 5)).toBe(0);
+  });
+
+  test("handles the last block", () => {
+    expect(chunkEnd(lengths, 3, 2)).toBe(4); // exactly the cap
+    expect(chunkEnd(lengths, 3, 1)).toBe(3); // block 2 > cap 1
+    expect(chunkEnd([5], 0, 5)).toBe(1);
+  });
+
+  test("returns from when from is past the last block", () => {
+    expect(chunkEnd(lengths, 4, 10)).toBe(4);
+    expect(chunkEnd(lengths, 9, 10)).toBe(9);
+    expect(chunkEnd([], 0, 10)).toBe(0);
   });
 });

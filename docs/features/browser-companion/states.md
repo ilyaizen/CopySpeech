@@ -72,14 +72,14 @@ stateDiagram-v2
 
 ## PDF reader view (page)
 
-| State   | Meaning                                                                                                         | Code                      |
-| ------- | --------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Idle    | No reader view on the page.                                                                                     | –                         |
-| Parsing | pdf.js reads the bytes. No overlay yet. A newer capture drops this read.                                        | `pdf.ts` `openReader`     |
-| Open    | The overlay shows the text. It stays until Close or Escape. A reading from it highlights its words.             | `pdf.ts` `mount`          |
-| Failed  | An error shows in the badge. No overlay opens, except over the 65,536-unit limit, where the overlay stays open. | `content.ts` `capturePdf` |
+| State   | Meaning                                                                                                                    | Code                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Idle    | No reader view on the page.                                                                                                | –                         |
+| Parsing | pdf.js reads the bytes. No overlay yet. A newer capture drops this read.                                                   | `pdf.ts` `openReader`     |
+| Open    | The overlay shows the text and a start-page field. It stays until Close or Escape. A chunk reads and highlights its words. | `pdf.ts` `mount`          |
+| Failed  | An error shows in the badge. No overlay opens on a first open from page 1. An open overlay stays open.                     | `content.ts` `capturePdf` |
 
-Closing the overlay removes its text from the page. That ends the reading, as for any highlight whose text leaves the page.
+Closing the overlay removes its text from the page. That ends the reading, as for any highlight whose text leaves the page. A chunk that completes with text left hands over to the next chunk while the overlay stays open.
 
 ## See also
 

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **PDF reading in the browser companion** – On a PDF tab in Chrome or Edge 128 or later, the toolbar button or Alt+Shift+T opens a reader view of the PDF's text. CopySpeech reads it aloud with the same word highlight, follow-scroll, and click-to-seek as the article reader. Scanned PDFs and Firefox are not supported.
+- **PDF reading in the browser companion** – On a PDF tab in Chrome or Edge 128 or later, the toolbar button or Alt+Shift+T opens a reader view of the PDF's text. CopySpeech reads it aloud with the same word highlight, follow-scroll, and click-to-seek as the article reader. The reader view has a start-page field. Long PDFs read in chunks from the page you choose. Scanned PDFs and Firefox are not supported.
 
 ### Changed
 

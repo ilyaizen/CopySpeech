@@ -82,6 +82,8 @@ The extension defines a `CopyCommand` union in `browser-extension/src/protocol.t
 PDF reading adds two parts to this set:
 
 - `pdf-bytes`, from a `file:` PDF tab to the worker. The worker replies `{ data }` with the base64 bytes. It refuses any sender that is not a `file:` tab with site access, and replies `{ error }`.
+- `read-pdf` with `next: boolean`, from the PDF's top frame to the worker. `next: false` asks for the reader view's start-page form. `next: true` asks for the next chunk after a completed one. The worker accepts it only from frame 0 with a tab id and a document id.
+- The `capture` command carries an optional `next: true` for a chunk. The worker reads it only on a reader capture.
 - The `capture` reply carries `pdf: true` when the document is a PDF. The worker reads it only on a reader capture with nothing selected. It then injects `pdf.js`.
 
 Code: `protocol.ts`, `worker.ts` `localPdfBase64`, `content.ts` `capture` handler.
