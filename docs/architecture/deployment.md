@@ -65,7 +65,7 @@ Each platform builds in its own workflow. All three workflows start by hand.
 
 ### Steps
 
-1. Set the version. Run `bun run bump`, `bun run bump:minor`, or `bun run bump:major` (`package.json:23-25`). The script edits `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src/lib/version.ts`, and `src-tauri/src/config/mod.rs`. A manual bump covers `browser-extension/manifest.json` (`scripts/version-bumper.mjs:18`).
+1. Set the version. Run `bun run bump`, `bun run bump:minor`, or `bun run bump:major` (`package.json:23-25`). The script edits `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src/lib/version.ts`, `src-tauri/src/config/mod.rs`, and `site/index.html`. A manual bump covers `browser-extension/manifest.json` (`scripts/version-bumper.mjs:18`).
 2. Write the changelog section for the version. Each build reads that section from `CHANGELOG.md` for release notes (`build-windows.yml:58-65`, `build-linux.yml:75`, `build-macos.yml:56`).
 3. Start the builds. Run one or more workflows by hand in GitHub Actions. The optional `tag` input defaults to `v<version>` from `package.json`.
 4. Build in each job. The job installs Bun, runs `bun install` and `bun run build`, and sets up Rust. Then `tauri-apps/tauri-action@v0` builds the app with `releaseDraft: true`.
@@ -76,8 +76,6 @@ Each platform builds in its own workflow. All three workflows start by hand.
 7. Update. Installed apps read `latest.json` from the latest published release (`src-tauri/tauri.conf.json`, `plugins.updater.endpoints`). They check the update signature with the public key in the same file. Windows installs updates in passive mode (`plugins.updater.windows.installMode`).
 
 > Inferred: GitHub's `releases/latest` link skips draft releases.
-
-Known gap: The version script also edits a `**Current Version:**` line in `README.md`. This README has no such line, so that edit does nothing (`scripts/version-bumper.mjs:26`).
 
 Rollback steps live in [deploy and rollback](../operations/deploy-and-rollback.md).
 

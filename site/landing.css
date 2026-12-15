@@ -170,13 +170,13 @@ body {
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
+/* .wrap holds the header and <main>. It must size to its content: a fixed 100% height
+   made the flex column shrink the sections, so they overlapped. The hero's min-height
+   (100vh - 56px) fills the first viewport. */
 .landing .wrap {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 0 16px;
+  height: auto;
 }
 .landing main {
   flex: 1;
@@ -193,19 +193,16 @@ body {
   height: 56px;
 }
 
-/* .wrap holds the header and <main>. It must size to its content: a fixed 100% height
-   made the flex column shrink the sections, so they overlapped. The hero's min-height
-   (100vh - 56px) fills the first viewport. */
-.landing .wrap {
-  display: flex;
-  flex-direction: column;
-  height: auto;
-}
-.landing main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+/* The content column. `.top` and each section carry it, not `.wrap`: a column around
+   the whole page also clips the coda and footer bands, which must span the viewport.
+   `width: 100%` is required, because `margin: 0 auto` stops a flex item from
+   stretching, so the column would shrink to its text instead of filling the page. */
+.landing .top,
+.landing main > .wrap {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
 }
 .landing .brand {
   display: inline-flex;
@@ -647,6 +644,12 @@ body {
     overflow-x: auto;
     cursor: auto;
     touch-action: auto;
+    /* The row still scrolls by drag, wheel, and keyboard focus. Hide the native
+       scrollbar: its arrow buttons under a row of logos are not the design. */
+    scrollbar-width: none;
+  }
+  .landing .providers .marquee::-webkit-scrollbar {
+    display: none;
   }
   .landing .providers .track {
     will-change: auto;
@@ -723,13 +726,16 @@ body {
   margin: 0;
 }
 /* Same depth as the hero stage: a large soft shadow, a glow in dark mode. */
-.landing .shot img {
+.landing .shot img,
+.landing .shot video {
   width: min(750px, 100%);
+  height: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 24px 60px oklch(0.16 0 0 / 0.08);
 }
-.dark .landing .shot img {
+.dark .landing .shot img,
+.dark .landing .shot video {
   box-shadow:
     0 0 130px oklch(0.95 0 0 / 0.18),
     0 0 36px oklch(0.95 0 0 / 0.14);
@@ -747,6 +753,15 @@ body {
   font: 400 12px/18px var(--sans);
   color: var(--muted-foreground);
   text-align: center;
+}
+
+/* browser companion: the section that shows the extension reading a real page */
+.landing .companion .col p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.landing .companion .shot {
+  margin: 40px 0 0;
 }
 
 /* close + footer */

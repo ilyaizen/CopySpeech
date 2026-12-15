@@ -20,6 +20,10 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
   <img alt="CopySpeech screenshot" src="static/screen-0.3.3-light.png">
 </picture>
 
+[![The Chrome companion reading a Wikipedia article, with the spoken word highlighted](static/copyspeech-v0.4.0-poster.jpg)](static/copyspeech-v0.4.0.mp4)
+
+_The browser companion reads a page aloud – click for the 11-second clip._
+
 ## Features
 
 - **Double-copy trigger.** No hotkey needed. The tray and the Play page also start playback.
@@ -32,7 +36,7 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
 - **Speed, pitch, and volume.** Voice profiles save each combination per engine.
 - **Text cleanup.** Strips markdown, expands URLs, and normalizes Unicode.
 - **Duck other apps (Windows).** Other apps get quieter while CopySpeech speaks.
-- **Browser companion.** Reads selected text on a page. Chrome, Edge, and Firefox are supported. The page highlights each word as it plays.
+- **Browser companion.** Reads selected text on a page in Chrome, Edge, and Firefox. The page highlights each word as it plays. In Chrome and Edge, a PDF opens in a reader view.
 - **Interface.** 9 languages, right-to-left layouts, dark and light themes, tray icon, and auto-updates.
 
 ## Install

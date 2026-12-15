@@ -23,8 +23,9 @@ const filesToUpdate = {
       /const CONFIG_VERSION: &str = "[^"]+";/,
       `const CONFIG_VERSION: &str = "${version}";`
     ),
-  "README.md": (content, version) =>
-    content.replace(/(\*\*Current Version:\*\*\s*)[\d.]+/, `$1${version}`)
+  // The static landing page in site/ shows the version in its hero.
+  "site/index.html": (content, version) =>
+    content.replace(/(<p class="small meta">v)[\d.]+(<\/p>)/, `$1${version}$2`)
 };
 
 // --- Script ---
