@@ -20,9 +20,9 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
   <img alt="CopySpeech Play page with voice controls" src="static/screen-0.4.0-light.png">
 </picture>
 
-[![The Chrome companion reading a Wikipedia article, with the spoken word highlighted](static/copyspeech-v0.4.0-poster.jpg)](https://ilyaizen.github.io/CopySpeech/#companion)
+_The Chrome companion reads a Wikipedia article aloud. Play the 11-second demo below._
 
-_The browser companion reads a page aloud. Click the preview to play the 11-second clip on the GitHub Pages site._
+https://github.com/user-attachments/assets/e69b1464-db3c-43f0-8972-f420cc869f9b
 
 ## Features
 
