@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/e69b1464-db3c-43f0-8972-f420cc869f9b
+
 <div align="center">
 
 <img src="static/app-logo.svg" alt="CopySpeech logo" width="96" />
