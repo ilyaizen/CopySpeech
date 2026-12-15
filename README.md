@@ -16,13 +16,13 @@ CopySpeech reads your clipboard aloud. Copy the same text twice within 1.5 secon
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="static/screen-0.3.3-dark.png">
-  <img alt="CopySpeech screenshot" src="static/screen-0.3.3-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="static/screen-0.4.0-dark.png">
+  <img alt="CopySpeech Play page with voice controls" src="static/screen-0.4.0-light.png">
 </picture>
 
-[![The Chrome companion reading a Wikipedia article, with the spoken word highlighted](static/copyspeech-v0.4.0-poster.jpg)](static/copyspeech-v0.4.0.mp4)
+[![The Chrome companion reading a Wikipedia article, with the spoken word highlighted](static/copyspeech-v0.4.0-poster.jpg)](https://ilyaizen.github.io/CopySpeech/#companion)
 
-_The browser companion reads a page aloud – click for the 11-second clip._
+_The browser companion reads a page aloud. Click the preview to play the 11-second clip on the GitHub Pages site._
 
 ## Features
 
