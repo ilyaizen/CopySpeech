@@ -96,7 +96,10 @@ describe("play-page history gating", () => {
 });
 
 describe("play-page error dismissal", () => {
-  it("dismisses a speak failure from its error box", async () => {
+  it("dismisses a speak failure from the footer", async () => {
+    const footer = document.createElement("footer");
+    footer.dataset.playMessages = "";
+    document.body.append(footer);
     vi.clearAllMocks();
     vi.mocked(invoke).mockImplementation(async (cmd) => {
       if (cmd === "get_config") return testConfig();
@@ -109,12 +112,14 @@ describe("play-page error dismissal", () => {
       await fireEvent.click(view.getByRole("button", { name: "Play" }));
 
       const alert = await view.findByRole("alert");
+      expect(footer.contains(alert)).toBe(true);
       expect(alert.textContent).toContain("not installed");
 
       await fireEvent.click(view.getByRole("button", { name: "Dismiss error" }));
       await waitFor(() => expect(view.queryByRole("alert")).toBeNull());
     } finally {
       view.unmount();
+      footer.remove();
       vi.restoreAllMocks();
     }
   });

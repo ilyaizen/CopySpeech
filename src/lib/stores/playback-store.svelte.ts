@@ -1,3 +1,5 @@
+import { get } from "svelte/store";
+import { _ } from "svelte-i18n";
 /**
  * Global Playback Store
  *
@@ -420,6 +422,12 @@ class PlaybackStore {
 
   /** Footer line for reading failures and notices. Shown on every page. */
   readonly footerStatus = new InlineStatus();
+
+  private reportAudioError(cause: unknown) {
+    this.error = `Audio playback failed: ${cause instanceof Error ? cause.message : String(cause)}`;
+    this.footerStatus.show("error", this.error);
+  }
+
   hasCachedAudio = $state(false);
   // Retained after stop/completion so the owning history row can offer Replay.
   historyReadingId = $state<string | null>(null);
@@ -638,7 +646,7 @@ class PlaybackStore {
     } catch (e) {
       if (generation !== this._playbackGeneration) return;
       this.handleStop();
-      this.error = `Audio playback failed: ${e instanceof Error ? e.message : String(e)}`;
+      this.reportAudioError(e);
     } finally {
       if (generation === this._playbackGeneration) this.isLoadingAudio = false;
       // While this fragment plays, render the next queued one.
@@ -1154,7 +1162,7 @@ class PlaybackStore {
     } catch (e) {
       if (generation !== this._playbackGeneration) return;
       this.handleStop();
-      this.error = `Audio playback failed: ${e instanceof Error ? e.message : String(e)}`;
+      this.reportAudioError(e);
     } finally {
       if (generation === this._playbackGeneration) this.isLoadingAudio = false;
     }
@@ -1515,7 +1523,7 @@ class PlaybackStore {
         await this.playAudio();
       } catch (e) {
         this.handleStop();
-        this.error = `Audio playback failed: ${e instanceof Error ? e.message : String(e)}`;
+        this.reportAudioError(e);
       }
     }
   }
@@ -1960,8 +1968,6 @@ class PlaybackStore {
         this.footerStatus.show("error", message);
       });
 
-      // Global truncation notice: the Play page keeps its inline banner, but a
-      // capped clipboard must not stay silent when another page is open.
       const unTruncated = await listen<{
         original_length: number;
         truncated_length: number;
@@ -1969,7 +1975,13 @@ class PlaybackStore {
       }>("text-truncated", (event) => {
         this.footerStatus.show(
           "notice",
-          `Copied text was shortened from ${event.payload.original_length} to ${event.payload.truncated_length} characters by the reading limit (${event.payload.max_length}).`
+          get(_)("play.truncatedDescription", {
+            values: {
+              original: event.payload.original_length.toLocaleString(),
+              truncated: event.payload.truncated_length.toLocaleString(),
+              max: event.payload.max_length.toLocaleString()
+            }
+          })
         );
       });
 

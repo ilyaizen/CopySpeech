@@ -107,7 +107,7 @@ Notes:
 - Non-text copies never reach the state machine. Only a text read reaches it (`clipboard/win32.rs:34-37`, `clipboard/macos.rs:77`).
 - The `speak-request` listener registers after several awaits in startup (`src/routes/layout-startup.ts:35-70`). > Inferred: a copy during this window gets no reading. Not tested.
 - A failed `speak_queued` ends the trigger in the browser companion (`commands/tts/synthesis.rs:2274-2276`). The user sees no message from the trigger code.
-- Long text emits `text-truncated` (`clipboard/mod.rs:181`). Play page and playback store listen for it.
+- Long text emits `text-truncated` (`clipboard/mod.rs:181`). The playback store shows one translated notice in the footer.
 
 ## Global hotkey press
 

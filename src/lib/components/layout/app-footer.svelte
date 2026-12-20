@@ -189,10 +189,11 @@
     </div>
 
     {#if error}
-      <p class="text-destructive mt-1 text-xs">
+      <p role="alert" class="text-destructive mt-1 text-xs wrap-anywhere">
         {error}
       </p>
     {/if}
+    <div data-play-messages></div>
     <StatusLine status={statusLine} class="mt-1" />
     <StatusLine status={playbackStore.footerStatus} class="mt-1" />
   </footer>

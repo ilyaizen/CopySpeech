@@ -400,11 +400,13 @@
       {/each}
     </ul>
   {/if}
-  {#if message}<p role="status" class="text-muted-foreground text-sm">{message}</p>{/if}
-  {#if actionError || historyStore.error || playbackStore.error}
-    <p class="text-destructive text-sm wrap-anywhere" role="alert">
-      {actionError || historyStore.error || playbackStore.error}
-    </p>
+  {#if !compact}
+    {#if message}<p role="status" class="text-muted-foreground text-sm">{message}</p>{/if}
+    {#if actionError || historyStore.error || playbackStore.error}
+      <p class="text-destructive text-sm wrap-anywhere" role="alert">
+        {actionError || historyStore.error || playbackStore.error}
+      </p>
+    {/if}
   {/if}
 </section>
 

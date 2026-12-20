@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { waitForI18nReady } from "#lib/i18n";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -121,6 +122,10 @@ it.each(["decode", "play"])(
     else playSpy.mockRejectedValueOnce(new Error("play rejected"));
     await sendAudio();
     expect(playbackStore.error).toContain("Audio playback failed");
+    expect(playbackStore.footerStatus.current).toEqual({
+      kind: "error",
+      text: playbackStore.error
+    });
     expect(playbackStore.isLoadingAudio).toBe(false);
     expect(playbackStore.isPlaying).toBe(false);
     await sendAudio();
@@ -260,12 +265,13 @@ it("reports an incomplete reading and clears it when the next reading starts", a
 });
 
 it("warns about clipboard truncation independently of the active route", async () => {
+  await waitForI18nReady();
   await listeners.get("text-truncated")!({
     payload: { original_length: 120000, truncated_length: 99999, max_length: 100000 }
   });
   expect(playbackStore.footerStatus.current).toEqual({
     kind: "notice",
-    text: expect.stringContaining("120000 to 99999")
+    text: `Text truncated from ${(120000).toLocaleString()} to ${(99999).toLocaleString()} characters (max: ${(100000).toLocaleString()})`
   });
 });
 

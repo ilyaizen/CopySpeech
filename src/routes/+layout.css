@@ -133,19 +133,85 @@ textarea,
   }
 }
 
-/* Shared settings-card rhythm and inset divider shadow. */
-.settings-card {
-  --settings-card-background: oklch(1 0 0 / 0.55);
-  --settings-divider: oklch(1 0 0);
-  --settings-divider-shadow: oklch(0 0 0 / 0.22);
-  padding: 1rem;
-  background-color: var(--settings-card-background);
+/* Rounded edges and dividers share the same shadow and highlight. */
+:root {
+  --settings-divider-shadow: oklch(0 0 0 / 0.32);
+  --settings-divider-highlight: white;
+  --bevel-edge: var(--settings-divider-shadow);
+  --bevel-rim: var(--bevel-edge);
+  --bevel-shadow: 1px 1px 0 var(--settings-divider-highlight);
 }
 
-.dark .settings-card {
-  --settings-card-background: color-mix(in oklch, var(--card) 55%, transparent);
-  --settings-divider: var(--border);
-  --settings-divider-shadow: color-mix(in oklch, var(--card), black 35%);
+.dark {
+  --settings-divider-shadow: color-mix(in oklch, var(--card), black 55%);
+  --settings-divider-highlight: color-mix(in oklch, var(--border), white 12%);
+  --bevel-edge: var(--settings-divider-highlight);
+  --bevel-rim: color-mix(in oklch, var(--card), var(--bevel-edge) 35%);
+  --bevel-shadow: 1px 1px 0 color-mix(in oklch, var(--settings-divider-shadow), var(--card) 20%);
+}
+
+.app-surface:not(.app-content)::after,
+:is(
+  .settings-card,
+  .play-panel,
+  [data-slot="input"],
+  input.border-input,
+  textarea.border,
+  select,
+  .field-surface,
+  button.border-input:not(:hover)
+),
+.bg-card.border.rounded-lg:not(.history-card:hover) {
+  background-color: color-mix(in oklch, var(--card) 50%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+:is(
+  .settings-card,
+  .play-panel,
+  [data-slot="input"],
+  input.border-input,
+  button.border-input,
+  textarea.border,
+  select,
+  .field-surface,
+  .border-border.border:is(.rounded-lg, .rounded-md, li, label)
+):not(:focus-visible, :is(select, textarea):focus, [aria-expanded="true"], [aria-invalid="true"]) {
+  border-color: var(--bevel-edge) var(--bevel-rim) var(--bevel-rim) var(--bevel-edge);
+  box-shadow: var(--bevel-shadow);
+}
+
+/* Utility classes can still change the outline on hover or focus. */
+@layer components {
+  .button-bevel.border {
+    border-color: var(--bevel-edge) var(--bevel-rim) var(--bevel-rim) var(--bevel-edge);
+  }
+}
+
+.button-bevel.border:not(:focus-visible, [aria-invalid="true"]) {
+  box-shadow: var(--bevel-shadow);
+}
+
+/* Inset edges keep borderless controls at their original size. */
+:is(.button-bevel, [data-slot="dropdown-menu-trigger"]).bg-primary {
+  --bevel-edge: color-mix(in oklch, var(--primary-foreground) 22%, transparent);
+  --bevel-rim: color-mix(in oklch, black 24%, transparent);
+}
+
+:is(
+  .button-bevel:not(.border),
+  .button-ghost:is(.button-icon, :hover, [aria-pressed="true"]),
+  [data-slot="drawer-close"].size-9,
+  [data-slot="dropdown-menu-trigger"]
+):not(:focus-visible, [aria-invalid="true"], [data-slot="dropdown-menu-trigger"]:focus) {
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-edge),
+    inset -1px -1px 0 var(--bevel-rim),
+    var(--bevel-shadow);
+}
+
+.settings-card {
+  padding: 1rem;
 }
 
 .settings-card .settings-row {
@@ -161,12 +227,64 @@ textarea,
   text-transform: uppercase;
 }
 
-.settings-separator {
-  border-color: var(--settings-divider);
+.settings-separator,
+.border-border:is(.border-t, .border-b):not(.app-surface),
+.border-border.border-y,
+.divide-border.divide-y > :not(:last-child) {
+  border-color: var(--settings-divider-shadow);
 }
 
-.settings-separator.border-b {
-  box-shadow: 0 1px 0 var(--settings-divider-shadow);
+.settings-separator.border-b,
+.border-border.border-b:not(.app-surface, li:last-child),
+.divide-border.divide-y > :not(:last-child) {
+  box-shadow: 0 1px 0 var(--settings-divider-highlight);
+}
+
+.border-border.border-t:not(.settings-separator, .app-surface) {
+  box-shadow: inset 0 1px 0 var(--settings-divider-highlight);
+}
+
+.border-border.border-y {
+  box-shadow:
+    inset 0 1px 0 var(--settings-divider-highlight),
+    0 1px 0 var(--settings-divider-highlight);
+}
+
+.bg-border.w-px,
+[data-slot="separator"],
+[data-slot="item-separator"],
+[data-slot="dropdown-menu-separator"] {
+  background-color: var(--settings-divider-shadow);
+  box-shadow: 0 1px 0 var(--settings-divider-highlight);
+}
+
+.bg-border.w-px,
+:is([data-slot="separator"], [data-slot="item-separator"])[data-orientation="vertical"] {
+  box-shadow: 1px 0 0 var(--settings-divider-highlight);
+}
+
+.border-border.border-s {
+  border-inline-start-color: var(--settings-divider-shadow);
+  box-shadow: inset 1px 0 0 var(--settings-divider-highlight);
+
+  &:dir(rtl) {
+    border-inline-start-color: var(--settings-divider-highlight);
+    box-shadow: inset -1px 0 0 var(--settings-divider-shadow);
+  }
+}
+
+.border-border.border-s-2 {
+  border-inline-start-color: transparent;
+  background: linear-gradient(
+      to right,
+      var(--settings-divider-shadow) 50%,
+      var(--settings-divider-highlight) 50%
+    )
+    left / 2px 100% no-repeat border-box;
+
+  &:dir(rtl) {
+    background-position: right;
+  }
 }
 
 .settings-separator.border-t {
@@ -179,9 +297,13 @@ textarea,
   right: 0;
   left: 0;
   height: 1px;
-  background: var(--settings-divider-shadow);
+  background: var(--settings-divider-highlight);
   content: "";
   pointer-events: none;
+}
+
+.play-panel {
+  border-radius: var(--radius-lg);
 }
 
 .quick-settings.settings-card {
@@ -194,8 +316,8 @@ textarea,
 }
 
 .quick-settings > .settings-row + .settings-row {
-  border-top: 1px solid var(--settings-divider);
-  box-shadow: inset 0 1px 0 var(--settings-divider-shadow);
+  border-top: 1px solid var(--settings-divider-shadow);
+  box-shadow: inset 0 1px 0 var(--settings-divider-highlight);
 }
 
 /* Separate surfaces keep the bars still while the content ground moves. */
@@ -231,13 +353,16 @@ textarea,
 
 .dark .app-surface::before {
   background-image: url("/landing/bg-black.webp");
-  opacity: 0.16;
-  filter: contrast(1.05) blur(0.75px);
+  opacity: 0.48;
+  filter: blur(0.75px);
 }
 
 .app-surface::after {
   z-index: -1;
   inset: 0;
+}
+
+.app-content::after {
   background: linear-gradient(
     to bottom,
     oklch(0.93 0.01125 190 / 0.2),
@@ -245,20 +370,8 @@ textarea,
   );
 }
 
-:root:not(.dark) .app-surface:not(.app-content)::after {
-  background: oklch(1 0 0 / 0.55);
-}
-
 :root:not(.dark) header.app-surface {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-}
-
-.dark .app-surface::after {
-  background: linear-gradient(
-    to bottom,
-    oklch(0.175 0.015 190 / 0.35),
-    oklch(0.145 0.01125 190 / 0.55)
-  );
 }
 
 .dark .app-content::after {

@@ -21,7 +21,6 @@
 
   // Derive listening state from the global store (not from config, since it's runtime state)
   let isListening = $derived(listeningStore.isListening);
-  let error = $derived(listeningStore.error);
 
   // Derive speed/pitch/effects from the active profile (sole source of truth)
   const activeProfile = $derived(
@@ -84,12 +83,8 @@
 
 <!-- Compact settings panel for quick access to the most-used playback and listening controls -->
 <div
-  class="quick-settings settings-card bg-card border-border flex min-w-0 flex-col rounded-lg border shadow-sm"
+  class="quick-settings settings-card play-panel border-border flex min-w-0 flex-col border shadow-sm"
 >
-  <!-- Show clipboard listener errors (e.g. permission denied, backend failure) -->
-  {#if error}
-    <p class="text-destructive text-xs">{error}</p>
-  {/if}
   {#if config}
     <!-- Double-copy listener toggle — uses onchange (not bind) because state lives in the store, not config -->
     <SettingRow label={$_("quick.doubleCopy")} tooltip={$_("quick.doubleCopyTooltip")}>

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Holocall effect** – A new voice effect that sounds like a sci-fi holocall. A short rising tone opens each reading. The voice stays clear, with a faint metallic shimmer and short digital glitches on vowels about every 2 s. Only the 0.08 s opener adds time, so captions stay in sync. The Cyberpunk effect is unchanged.
 
+### Changed
+
+- **Status messages** – Reading errors, truncation notices, and history messages now show in the footer on every page. The Play page no longer has its own truncation banner.
+- **Surface style** – Cards, buttons, inputs, and dividers share one beveled edge style. The dark background texture is stronger.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

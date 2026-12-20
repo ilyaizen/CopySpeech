@@ -228,13 +228,13 @@
   let lastPlayedContent = $state<string | null>(null);
   let abortRequested = $state(false);
   let error = $state<string | null>(null);
-  let truncationWarning = $state<{
-    originalLength: number;
-    truncatedLength: number;
-    maxLength: number;
-  } | null>(null);
+  function mountMessages(node: HTMLElement) {
+    const footer = document.querySelector("[data-play-messages]");
+    if (!footer) return;
+    footer.appendChild(node);
+    return { destroy: () => node.remove() };
+  }
 
-  let unlistenTruncated: (() => void) | null = null;
   let unlistenConfig: (() => void) | null = null;
   let unlistenReading: (() => void) | null = null;
   // HMR can destroy this instance while onMount still awaits; a listener that
@@ -510,7 +510,7 @@
   }
 
   // Speak failures arrive as raw backend strings. Classify the known classes so
-  // the error box leads with a plain message and one action; the raw string
+  // the footer leads with a plain message and one action; the raw string
   // stays available behind a Details disclosure.
   type SpeakErrorView = {
     message: string;
@@ -630,24 +630,6 @@
         if (destroyed) unlistenReading();
       } catch {}
     }
-
-    if (isTauri) {
-      try {
-        unlistenTruncated = await listen<{
-          original_length: number;
-          truncated_length: number;
-          max_length: number;
-        }>("text-truncated", (event) => {
-          truncationWarning = {
-            originalLength: event.payload.original_length,
-            truncatedLength: event.payload.truncated_length,
-            maxLength: event.payload.max_length
-          };
-          setTimeout(() => (truncationWarning = null), 5000);
-        });
-        if (destroyed) unlistenTruncated();
-      } catch {}
-    }
   });
 
   onDestroy(() => {
@@ -664,7 +646,6 @@
         console.error("Failed to save config on unmount:", e)
       );
     }
-    if (unlistenTruncated) unlistenTruncated();
     if (unlistenConfig) unlistenConfig();
     if (unlistenReading) unlistenReading();
   });
@@ -689,7 +670,7 @@
             animated: captionAnimated,
             resetKey: captionText
           }}
-          class="border-input bg-card dark:bg-input/30 relative isolate min-h-48 flex-1 overflow-y-auto rounded-md border p-4 text-base leading-relaxed whitespace-pre-wrap shadow-xs"
+          class="play-panel border-input relative isolate min-h-48 flex-1 overflow-y-auto border p-4 text-base leading-relaxed whitespace-pre-wrap shadow-xs"
         >
           {#each captionWords as word, i (word.offset)}<span
               data-word-offset={word.offset}
@@ -700,7 +681,7 @@
         <label for="reading-text" class="sr-only">{$_("play.textLabel")}</label>
         <Textarea
           id="reading-text"
-          class="bg-card dark:bg-input/30 field-sizing-fixed min-h-48 flex-1 resize-none p-4 text-base leading-relaxed md:text-base"
+          class="play-panel field-sizing-fixed min-h-48 flex-1 resize-none p-4 text-base leading-relaxed md:text-base"
           placeholder={$_("play.placeholder")}
           bind:value={manualText}
         />
@@ -740,59 +721,55 @@
     {/if}
   </div>
 
-  <StatusLine status={statusLine} class="px-1" />
+  <div use:mountMessages class="text-xs wrap-anywhere">
+    <StatusLine status={statusLine} class="mt-1" />
 
-  {#if error}
-    {@const view = classifyError(error)}
-    <div class="border-destructive/50 bg-destructive/10 rounded-lg border p-3" role="alert">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-destructive text-sm wrap-anywhere">
-          {view.message}
-        </p>
-        <div class="flex items-center gap-2">
-          {#if view.openEngines}
-            <Button variant="outline" size="sm" href="/engines">
-              {$_("play.errorOpenEngines")}
+    {#if error}
+      {@const view = classifyError(error)}
+      <div class="mt-1" role="alert">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-destructive text-xs wrap-anywhere">
+            {view.message}
+          </p>
+          <div class="flex items-center gap-2">
+            {#if view.openEngines}
+              <Button variant="outline" size="sm" href="/engines">
+                {$_("play.errorOpenEngines")}
+              </Button>
+            {/if}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={$_("play.errorDismiss")}
+              title={$_("play.errorDismiss")}
+              onclick={() => (error = null)}
+            >
+              <X />
             </Button>
-          {/if}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={$_("play.errorDismiss")}
-            title={$_("play.errorDismiss")}
-            onclick={() => (error = null)}
-          >
-            <X />
-          </Button>
+          </div>
         </div>
+        {#if view.raw}
+          <details class="mt-2">
+            <summary class="text-muted-foreground cursor-pointer text-xs">
+              {$_("play.errorDetails")}
+            </summary>
+            <pre
+              class="text-muted-foreground bg-background/50 mt-1 max-h-32 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">{view.raw}</pre>
+          </details>
+        {/if}
       </div>
-      {#if view.raw}
-        <details class="mt-2">
-          <summary class="text-muted-foreground cursor-pointer text-xs">
-            {$_("play.errorDetails")}
-          </summary>
-          <pre
-            class="text-muted-foreground bg-background/50 mt-1 max-h-32 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">{view.raw}</pre>
-        </details>
-      {/if}
-    </div>
-  {/if}
-
-  {#if truncationWarning}
-    <div class="rounded-sm border border-amber-500/50 bg-amber-500/10 p-3">
-      <p class="text-sm text-amber-600 dark:text-amber-400">
-        {$_("play.truncatedDescription", {
-          values: {
-            original: truncationWarning.originalLength.toLocaleString(),
-            truncated: truncationWarning.truncatedLength.toLocaleString(),
-            max: truncationWarning.maxLength.toLocaleString()
-          }
-        })}
-      </p>
-    </div>
-  {/if}
-
+    {/if}
+    {#if isHistoryEffective(config) && historyStore.error}
+      <p role="alert" class="text-destructive mt-1">{historyStore.error}</p>
+    {/if}
+  </div>
   {#if isHistoryEffective(config)}
-    <RecentHistory compact limit={3} onRestore={restoreReading} />
+    <RecentHistory
+      compact
+      limit={3}
+      onRestore={restoreReading}
+      onSuccess={(message) => statusLine.show("success", message)}
+      onError={(message) => statusLine.show("error", message)}
+    />
   {/if}
 </div>
