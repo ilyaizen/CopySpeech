@@ -125,6 +125,7 @@ export const holocall: Effect = {
     const voice = ctx.createBuffer(nch, input.length, sr);
     for (let c = 0; c < nch; c++) {
       const glitched = applyBursts(input.getChannelData(c), sr, bursts);
+      // SAFETY: applyBursts returns `new Float32Array(data)`, which allocates an ArrayBuffer.
       voice.copyToChannel(glitched as Float32Array<ArrayBuffer>, c);
     }
 
