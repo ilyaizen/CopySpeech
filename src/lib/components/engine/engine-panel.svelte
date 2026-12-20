@@ -246,7 +246,7 @@
         {:else}
           <p class="text-muted-foreground text-xs">{$_("engines.noCredentialNeeded")}</p>
         {/if}
-        <div class="ms-auto flex items-center gap-1">
+        <div class="flex items-center gap-1">
           <Button
             variant="outline"
             size="sm"
@@ -258,7 +258,7 @@
           </Button>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onclick={openDocs}
             aria-label={`${$_(`engine.${entry.id}.title`)}: ${$_("engines.docs")}`}
           >
