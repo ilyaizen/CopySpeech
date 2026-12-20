@@ -7,7 +7,7 @@
 // and the EQ, saturation, compression and AM wobble run live as audio streams
 // through.
 //
-// Rust keeps game_boy and cyberpunk on the batch path, so `createLiveEffect`
+// Rust keeps game_boy, cyberpunk and holocall on the batch path, so `createLiveEffect`
 // returns null for them and the scheduler plays straight into its destination.
 
 import type { EffectId } from "#lib/types";

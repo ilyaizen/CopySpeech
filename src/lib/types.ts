@@ -368,7 +368,7 @@ export interface HotkeyConfig {
   shortcut: string;
 }
 
-export type EffectId = "none" | "walkie_talkie" | "game_boy" | "cyberpunk";
+export type EffectId = "none" | "walkie_talkie" | "game_boy" | "cyberpunk" | "holocall";
 
 export interface PostProcessProvider {
   id: string;

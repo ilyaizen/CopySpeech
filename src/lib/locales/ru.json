@@ -277,7 +277,8 @@
         "none": "Нет",
         "walkieTalkie": "Рация",
         "gameBoy": "8-битный Game Boy",
-        "cyberpunk": "Киберпанк"
+        "cyberpunk": "Киберпанк",
+        "holocall": "Голозвонок"
       }
     },
     "about": {

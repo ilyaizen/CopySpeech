@@ -872,6 +872,7 @@ fn parse_effect(effect: &str) -> Result<EffectId, String> {
         "walkie_talkie" => Ok(EffectId::WalkieTalkie),
         "game_boy" => Ok(EffectId::GameBoy),
         "cyberpunk" => Ok(EffectId::Cyberpunk),
+        "holocall" => Ok(EffectId::Holocall),
         _ => Err(format!("unsupported effect: {}", effect)),
     }
 }

@@ -259,6 +259,7 @@ export type TranslationKeys =
   | "settings.effects.options.walkieTalkie"
   | "settings.effects.options.gameBoy"
   | "settings.effects.options.cyberpunk"
+  | "settings.effects.options.holocall"
   | "settings.about.version"
   | "settings.about.versionDescription"
   | "settings.about.sourceCode"

@@ -133,7 +133,7 @@ function reachableNodes(nodes: FakeNode[], start: FakeNode): FakeNode[] {
   return visited;
 }
 
-const BATCH_ONLY: EffectId[] = ["none", "game_boy", "cyberpunk"];
+const BATCH_ONLY: EffectId[] = ["none", "game_boy", "cyberpunk", "holocall"];
 
 afterEach(() => {
   vi.useRealTimers();

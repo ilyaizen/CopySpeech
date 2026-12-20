@@ -2951,6 +2951,7 @@ mod streaming_tests {
         assert!(effect_streams_live(&EffectId::WalkieTalkie));
         assert!(!effect_streams_live(&EffectId::GameBoy));
         assert!(!effect_streams_live(&EffectId::Cyberpunk));
+        assert!(!effect_streams_live(&EffectId::Holocall));
 
         assert!(effects_active(true, true));
         assert!(!effects_active(false, true));

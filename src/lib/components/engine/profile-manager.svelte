@@ -81,7 +81,7 @@
     "kale",
     "tontaube-flash"
   ];
-  const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk"];
+  const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk", "holocall"];
 
   const fallbackEngineOptions = ENGINES.map((e) => ({ value: e, label: e }));
   const effectOptions = EFFECTS.map((e) => ({ value: e, label: e }));

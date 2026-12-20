@@ -9,6 +9,7 @@ pub enum EffectId {
     WalkieTalkie,
     GameBoy,
     Cyberpunk,
+    Holocall,
 }
 
 impl Default for EffectId {
