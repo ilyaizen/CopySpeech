@@ -336,7 +336,7 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "चार चयन योग्य ONNX मॉडल (25–80MB) और 8 प्राकृतिक आवाज़ें।"
+      "description": "चार चयन योग्य ONNX मॉडल (28–82MB) और 8 प्राकृतिक आवाज़ें।"
     },
     "qwen": {
       "title": "Qwen3-TTS",
@@ -572,6 +572,7 @@
       "filter": "इंजन फ़िल्टर करें",
       "all": "सभी",
       "availableModels": "उपलब्ध मॉडल:",
+      "downloadSize": "डाउनलोड: {size}",
       "deprecatedNote": "अप्रचलित। {date} को बंद होगा। विकल्प: Realtime API के माध्यम से {replacement}।",
       "hideKey": "API कुंजी छिपाएँ",
       "showKey": "API कुंजी दिखाएँ",
@@ -711,7 +712,7 @@
     "apiKeyInSettings": "सेटिंग्स में API की",
     "engines": {
       "tinyvoca": {
-        "detail": "CPU पर तुरंत अंग्रेज़ी आवाज़ें। दो आवाज़ें, लगभग 45 MB, बिना key के।"
+        "detail": "CPU पर तुरंत अंग्रेज़ी आवाज़ें। दो आवाज़ें, लगभग 27 MB, बिना key के।"
       },
       "kale": {
         "detail": "CPU पर तेज़ अंग्रेज़ी आवाज़ें। दस आवाज़ें, लगभग 29 MB, बिना key के।"
@@ -744,6 +745,7 @@
   "footer": {
     "listening": "सुन रहा है",
     "paused": "रुका हुआ",
+    "checking": "जाँच हो रही है...",
     "switchEngine": "TTS इंजन बदलें। मौजूदा इंजन: {engine}",
     "available": "उपलब्ध",
     "unavailable": "अनुपलब्ध - कॉन्फ़िगरेशन जाँचें",

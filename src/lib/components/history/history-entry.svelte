@@ -170,9 +170,9 @@
         {/if}
       </Button>
       <Button
-        variant="ghost"
+        variant="destructive"
         size="sm"
-        class="text-destructive hover:text-destructive h-7 w-7 p-0"
+        class="h-7 w-7 p-0"
         onclick={handleDelete}
         title={$_("history.deleteEntryTooltip")}
       >

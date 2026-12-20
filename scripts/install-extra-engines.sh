@@ -49,11 +49,11 @@ select_extra_engine() {
     fi
     echo "" >&2
     log C_CYAN "  Choose an extra local engine:" >&2
-    echo "     1. kitten          - Kitten TTS (25-80 MB, CPU/GPU)" >&2
-    echo "     2. kokoro          - Kokoro TTS (~335 MB, CPU/GPU)" >&2
-    echo "     3. piper           - Piper TTS (~20-100 MB/voice)" >&2
+    echo "     1. kitten          - Kitten TTS (28-82 MB, CPU/GPU)" >&2
+    echo "     2. kokoro          - Kokoro TTS (~353 MB, CPU/GPU)" >&2
+    echo "     3. piper           - Piper TTS (~63 MB/voice)" >&2
     echo "     4. pocket          - Kyutai Pocket TTS (CPU/GPU)" >&2
-    echo "     5. qwen            - Qwen3-TTS (~1.2 GB, multilingual)" >&2
+    echo "     5. qwen            - Qwen3-TTS (~2.5-4.5 GB, multilingual)" >&2
     echo "     6. tontaube-flash  - Tontaube Flash (~670 MB, CPU/GPU)" >&2
     local pick=""
     while true; do

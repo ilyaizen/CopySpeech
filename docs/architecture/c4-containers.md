@@ -87,7 +87,7 @@ flowchart LR
 
 CopySpeech defines 19 engine kinds (`src-tauri/src/config/tts.rs:10-35`). Seventeen are named engines. `Local` runs a CLI command that the user sets. `Http` calls an endpoint that the user sets.
 
-Eight named engines run on the user's machine: TinyVoca, Kale, Tontaube Flash, Kokoro, Piper, Kitten, Qwen, and Pocket. Nine run in the cloud, and Edge-TTS is one of them. Local engine files install to `dirs::data_local_dir()/CopySpeech/engines/<id>` (`src-tauri/src/commands/install.rs:912`). See [engines](../engines.md) for the user view.
+Eight named engines run on the user's machine: TinyVoca, Kale TTS, Tontaube Flash, Kokoro, Piper, Kitten, Qwen, and Pocket. Nine run in the cloud, and Edge-TTS is one of them. Local engine files install to `dirs::data_local_dir()/CopySpeech/engines/<id>` (`src-tauri/src/commands/install.rs:912`). See [engines](../engines.md) for the user view.
 
 ## Protocols
 

@@ -56,6 +56,7 @@ describe("engine configuration dashboard", () => {
     const fields = [...view.container.querySelectorAll("input")];
     expect(new Set(fields.map((field) => field.id)).size).toBe(fields.length);
     expect(view.getByText("FISH_API_KEY", { exact: false })).toBeTruthy();
+    expect(view.getByText(/Download: ~29 MB/)).toBeTruthy();
     expect(view.queryByRole("button", { name: /Fish.*Show API key/ })).toBeNull();
     expect(view.getByRole("button", { name: /Test Fish/ }).hasAttribute("disabled")).toBe(false);
     expect(

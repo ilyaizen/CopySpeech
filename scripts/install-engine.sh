@@ -53,7 +53,7 @@ select_primary_engine() {
     fi
     echo "" >&2
     log C_CYAN "  Choose a CopySpeech installer:" >&2
-    echo "     1. tiny-voca  - tiny-voca (~45 MB, 2 voices, CPU)" >&2
+    echo "     1. tiny-voca  - tiny-voca (~27 MB, 2 voices, CPU)" >&2
     echo "     2. kale       - Kale TTS (~29 MB, 10 voices, CPU)" >&2
     echo "     3. uv         - Install or verify uv only" >&2
     echo "     4. extra      - Other local engines (kitten, kokoro, piper, pocket, qwen, tontaube-flash)" >&2
@@ -160,7 +160,7 @@ install_kale() {
     log C_GREEN "  [DONE] engine"
 
     local kale_ids=(Kenzie Simone Amy Frankie Darlene Owen Toby Jack Earl Magnus)
-    local chosen_voice="Magnus"
+    local chosen_voice="Kenzie"
     if (( ${#VOICES[@]} > 0 )); then
         local id
         for id in "${kale_ids[@]}"; do
@@ -245,7 +245,7 @@ install_tiny_voca() {
         exit 1
     fi
 
-    log C_GRAY "  Downloading weights (about 45 MB)..."
+    log C_GRAY "  Downloading weights (about 27 MB)..."
     invoke_uv run --project "$engine_dir" python "$SCRIPT_DIR/engines/fetch-tiny-voca-weights.py" --dest "$weights_dir"
 
     local model="$weights_dir/onnx/model.onnx"

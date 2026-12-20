@@ -28,9 +28,9 @@ https://github.com/user-attachments/assets/6ca5c67c-2c83-4ce5-bcc9-8db4c6c4b164
 
 - **Double-copy trigger.** No hotkey needed. The tray and the Play page also start playback.
 - **17 built-in engines.** Run them locally or in the cloud. Add any CLI tool or HTTP endpoint. See [docs/engines.md](docs/engines.md).
-  - Local: tiny-voca (default, English text only), Kale (Windows, English text only), Tontaube Flash (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket.
+  - Local: tiny-voca (default, English text only), Kale TTS (Windows, English text only), Tontaube Flash (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket.
   - Cloud: Edge-TTS (no API key), OpenAI, ElevenLabs, Cartesia, Fish Audio, xAI, Mistral, Google Gemini, Microsoft Azure.
-- **One-click local installs.** Kale (Windows) and tiny-voca install from onboarding.
+- **One-click local installs.** Kale TTS (Windows) and tiny-voca install from onboarding.
 - **Live captions.** Words highlight as they play. Captions need an engine that reports timings.
 - **Streaming playback.** Local engines start speaking after the first audio window.
 - **Speed, pitch, and volume.** Voice profiles save each combination per engine.
@@ -50,7 +50,7 @@ Download a build from [Releases](https://github.com/ilyaizen/CopySpeech/releases
 | Linux             | `.AppImage`, `.deb`, or `.rpm`                                           |
 | Browser companion | `CopySpeech-Companion-<version>.zip`                                     |
 
-On first launch, onboarding asks you to pick an engine and a voice. tiny-voca is the default on every OS. Windows also offers Kale.
+On first launch, onboarding asks you to pick an engine and a voice. tiny-voca is the default on every OS. Windows also offers Kale TTS.
 
 **Linux:** Wayland blocks global hotkeys. Use double-copy or the tray.
 

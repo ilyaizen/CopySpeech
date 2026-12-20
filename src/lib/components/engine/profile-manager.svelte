@@ -48,6 +48,7 @@
     EngineOptionValue,
     TtsEngine,
     EffectId,
+    ProfileTextProcessing,
     VoiceCatalogEntry,
     VoiceProfile
   } from "#lib/types";
@@ -107,45 +108,66 @@
   type DialogMode = "export" | "import" | "delete";
   let dialogMode = $state<DialogMode | null>(null);
 
+  const DEFAULT_TEXT_PROCESSING: ProfileTextProcessing = {
+    mode: "inherit_global",
+    strip_emote_brackets: false,
+    bracketed_emote_strategy: "keep_literal"
+  };
+
   // §5: built-in profile templates — selecting one copies a fresh VoiceProfile
   // seed into profiles (new id), never a live reference. Mirrors the Rust
   // default_*_profile() pattern generalized to an on-demand list.
-  const BUILTIN_PROFILE_PRESETS: {
-    name: string;
-    engine: TtsEngine;
-    voice: string;
-    voiceLabel: string;
-    engineOptions: Record<string, EngineOptionValue>;
-    speed?: number;
-    pitch?: number;
-    effect?: EffectId;
-  }[] = [
+  type ProfilePreset = Omit<VoiceProfile, "id" | "text_processing"> & {
+    text_processing: ProfileTextProcessing;
+  };
+
+  const BUILTIN_PROFILE_PRESETS: ProfilePreset[] = [
     {
-      name: "Edge - Ava",
-      engine: "edge",
-      voice: "en-US-AvaMultilingualNeural",
-      voiceLabel: "Ava, Multilingual",
-      engineOptions: {}
+      name: "ElevenLabs - Heisenberg",
+      description: null,
+      engine: "elevenlabs",
+      voice: "iEBOK9alpKauGRvBSsFi",
+      voice_label: "Heisenberg - Emotional Male Support Agent/Narrator",
+      speed: 1.4,
+      pitch: 0.9,
+      effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: true, active_template_id: "dramatize" },
+      text_processing: DEFAULT_TEXT_PROCESSING,
+      engine_options: {
+        engine: "elevenlabs",
+        model_id: "eleven_v4_turbo",
+        output_format: "pcm_44100",
+        similarity_boost: 0.25,
+        stability: 0.5,
+        style: 0.75,
+        use_speaker_boost: true
+      }
     },
     {
-      name: "Kale - Magnus",
+      name: "Kale TTS - Kenzie",
+      description: null,
       engine: "kale",
-      voice: "Magnus",
-      voiceLabel: "Magnus",
-      engineOptions: { engine: "kale" },
-      speed: 1.25,
-      pitch: 0.78,
-      effect: "walkie_talkie"
+      voice: "Kenzie",
+      voice_label: "Kenzie",
+      speed: 1.4,
+      pitch: 1.15,
+      effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: false, active_template_id: null },
+      text_processing: DEFAULT_TEXT_PROCESSING,
+      engine_options: { engine: "kale" }
     },
     {
       name: "tiny-voca - M2",
+      description: null,
       engine: "tiny-voca",
       voice: "M2",
-      voiceLabel: "M2",
-      engineOptions: { engine: "tiny-voca" },
-      speed: 1.25,
-      pitch: 0.78,
-      effect: "walkie_talkie"
+      voice_label: "M2",
+      speed: 1.4,
+      pitch: 0.9,
+      effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: false, active_template_id: null },
+      text_processing: DEFAULT_TEXT_PROCESSING,
+      engine_options: { engine: "tiny-voca" }
     }
   ];
 
@@ -680,22 +702,14 @@
     statusLine.show("success", $_("profiles.toast.imported", { values: { name: imported.name } }));
   }
 
-  function newFromPreset(preset: (typeof BUILTIN_PROFILE_PRESETS)[number]) {
+  function newFromPreset(preset: ProfilePreset) {
     const profile: VoiceProfile = {
+      ...preset,
       id: makeId(),
-      name: preset.name,
-      description: null,
-      engine: preset.engine,
-      voice: preset.voice,
-      voice_label: preset.voiceLabel,
-      speed: preset.speed ?? 1.0,
-      pitch: preset.pitch ?? 1.0,
-      effects: {
-        enabled: preset.effect !== undefined,
-        active_effect: preset.effect ?? "none"
-      },
-      post_process: { enabled: false, active_template_id: null },
-      engine_options: preset.engineOptions
+      effects: { ...preset.effects },
+      post_process: { ...preset.post_process },
+      text_processing: { ...preset.text_processing },
+      engine_options: { ...preset.engine_options }
     };
     localConfig.tts.profiles = [...profiles, profile];
     selectProfile(profile.id);
@@ -726,7 +740,7 @@
     <div class="ms-auto flex flex-wrap justify-end gap-1.5 rtl:justify-start">
       <DropdownMenu>
         <DropdownMenuTrigger
-          class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap shadow-xs"
+          class="button-bevel bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap shadow-xs"
           title={$_("profiles.newFromTemplate")}
         >
           <Plus size={14} />
@@ -754,9 +768,8 @@
         {$_("common.import")}
       </Button>
       <Button
-        variant="outline"
+        variant="destructive"
         size="sm"
-        class="text-destructive hover:text-destructive"
         onclick={deleteActive}
         disabled={!active || active.id === "default"}
       >

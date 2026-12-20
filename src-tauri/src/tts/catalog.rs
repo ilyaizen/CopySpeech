@@ -199,7 +199,7 @@ pub fn list_engines() -> Vec<EngineCatalogEntry> {
         EngineCatalogEntry {
             engine: TtsEngine::Kitten,
             label: "Kitten TTS".into(),
-            description: "Free local TTS via KittenTTS — four model sizes (25–80MB), 8 built-in voices, native captions."
+            description: "Free local TTS via KittenTTS — four model sizes (28–82MB), 8 built-in voices, native captions."
                 .into(),
             docs_url: "https://github.com/KittenML/KittenTTS".into(),
             supports_voice_refresh: false,
@@ -288,7 +288,7 @@ pub fn list_engines() -> Vec<EngineCatalogEntry> {
         EngineCatalogEntry {
             engine: TtsEngine::Piper,
             label: "Piper".into(),
-            description: "Free local TTS via Piper — per-voice download, ~20-100MB each.".into(),
+            description: "Free local TTS via Piper — per-voice download, ~63MB each.".into(),
             docs_url: "https://github.com/OHF-Voice/piper1-gpl".into(),
             supports_voice_refresh: false,
             supports_pitch: false,

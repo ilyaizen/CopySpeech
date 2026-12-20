@@ -1,6 +1,7 @@
 // Infinite drag-and-hover marquee action for the provider rows (Settings About and the
 // landing page). Pass the viewport element; direction is +1 or -1. Reduced motion stops the
-// loop and leaves the row scrollable. The loop pauses while the viewport is offscreen.
+// JS loop and clears the inline transform so the stylesheet can drive motion. The loop
+// pauses while the viewport is offscreen.
 export function marquee(viewport: HTMLDivElement, direction: number) {
   const track = viewport.querySelector(".track");
   const row = viewport.querySelector(".provider-list");
@@ -59,7 +60,8 @@ export function marquee(viewport: HTMLDivElement, direction: number) {
       offset = 0;
       speed = 0;
       last = 0;
-      updatePosition();
+      // Leave the transform to the stylesheet's reduced-motion loop.
+      trackElement.style.transform = "";
     } else {
       viewport.scrollLeft = 0;
       measure();

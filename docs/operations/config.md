@@ -66,19 +66,19 @@ The app reads three inputs: environment variables, a `.env` file beside the app,
 
 `AppConfig` holds these sections (`src-tauri/src/config/mod.rs`, `AppConfig`). Defaults come from `AppConfig::default` and each section's `Default` impl.
 
-| Section                      | Holds                                                | Default                                                           | Read in                  |
-| ---------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------- | ------------------------ |
-| `version`                    | App version stamp                                    | Current app version                                               | `config/mod.rs`          |
-| `general`                    | Startup, tray, language, and runtime flags           | See flags below                                                   | `config/general.rs`      |
-| `trigger`                    | Double-copy listening, copy window, max text length  | Listening on; window 1500 ms; max text length 100000              | `config/trigger.rs`      |
-| `tts`                        | Engines, voice profiles, engine options              | Active engine `tiny-voca`; profiles for Kale, tiny-voca, and Edge | `config/tts.rs`          |
-| `playback`                   | Volume, retrigger mode, streaming, captions, ducking | Volume 100; retrigger `Interrupt`; streaming on                   | `config/playback.rs`     |
-| `hud`                        | Playback overlay                                     | Off; bottom left; 300 × 100; opacity 0.85                         | `config/hud.rs`          |
-| `output`                     | Save each reading to a folder                        | Off; empty folder; `copyspeech-{compact_datetime}-{seq}.wav`      | `config/output.rs`       |
-| `history`                    | Speech history and cache                             | Off; persistent storage; keep latest 15                           | `config/output.rs`       |
-| `hotkey`                     | Global shortcut                                      | Off; `Win+Shift+A`                                                | `config/hotkey.rs`       |
-| `sanitization`, `pagination` | Text cleanup and splitting                           | See `Default` impls                                               | `config/sanitization.rs` |
-| `post_process`               | Post-processing providers                            | See `Default` impl                                                | `config/post_process.rs` |
+| Section                      | Holds                                                | Default                                                                         | Read in                  |
+| ---------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------ |
+| `version`                    | App version stamp                                    | Current app version                                                             | `config/mod.rs`          |
+| `general`                    | Startup, tray, language, and runtime flags           | See flags below                                                                 | `config/general.rs`      |
+| `trigger`                    | Double-copy listening, copy window, max text length  | Listening on; window 1500 ms; max text length 100000                            | `config/trigger.rs`      |
+| `tts`                        | Engines, voice profiles, engine options              | Active engine `tiny-voca`; profiles Kale TTS - Kenzie, tiny-voca - M2, and Edge | `config/tts.rs`          |
+| `playback`                   | Volume, retrigger mode, streaming, captions, ducking | Volume 100; retrigger `Interrupt`; streaming on                                 | `config/playback.rs`     |
+| `hud`                        | Playback overlay                                     | Off; bottom left; 300 × 100; opacity 0.85                                       | `config/hud.rs`          |
+| `output`                     | Save each reading to a folder                        | Off; empty folder; `copyspeech-{compact_datetime}-{seq}.wav`                    | `config/output.rs`       |
+| `history`                    | Speech history and cache                             | Off; persistent storage; keep latest 15                                         | `config/output.rs`       |
+| `hotkey`                     | Global shortcut                                      | Off; `Win+Shift+A`                                                              | `config/hotkey.rs`       |
+| `sanitization`, `pagination` | Text cleanup and splitting                           | See `Default` impls                                                             | `config/sanitization.rs` |
+| `post_process`               | Post-processing providers                            | See `Default` impl                                                              | `config/post_process.rs` |
 
 Per-profile engine settings are in [profile engine settings](../profile-engine-settings.md).
 

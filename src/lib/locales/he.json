@@ -336,7 +336,7 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "ארבעה מודלי ONNX לבחירה (25–80MB) עם 8 קולות טבעיים."
+      "description": "ארבעה מודלי ONNX לבחירה (28–82MB) עם 8 קולות טבעיים."
     },
     "qwen": {
       "title": "Qwen3-TTS",
@@ -572,6 +572,7 @@
       "filter": "סינון מנועים",
       "all": "הכול",
       "availableModels": "מודלים זמינים:",
+      "downloadSize": "הורדה: {size}",
       "deprecatedNote": "הוצא משימוש. נכבה ב-{date}. תחליף: {replacement} דרך ה-Realtime API.",
       "hideKey": "הסתרת מפתח API",
       "showKey": "הצגת מפתח API",
@@ -711,7 +712,7 @@
     "apiKeyInSettings": "מפתח API בהגדרות",
     "engines": {
       "tinyvoca": {
-        "detail": "קולות באנגלית מיידיים על המעבד. שני קולות, כ-45 MB, בלי מפתח."
+        "detail": "קולות באנגלית מיידיים על המעבד. שני קולות, כ-27 MB, בלי מפתח."
       },
       "kale": {
         "detail": "קולות באנגלית מהירים על המעבד. עשרה קולות, כ-29 MB, בלי מפתח."
@@ -744,6 +745,7 @@
   "footer": {
     "listening": "מקשיב",
     "paused": "מושהה",
+    "checking": "בודק...",
     "switchEngine": "החלף מנוע TTS. המנוע הנוכחי: {engine}",
     "available": "זמין",
     "unavailable": "לא זמין - בדוק הגדרות",

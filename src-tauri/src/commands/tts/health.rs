@@ -401,7 +401,7 @@ fn local_engine_spec(engine: &str) -> Option<LocalEngineSpec> {
         "kale" => LocalEngineSpec {
             command: "uv".into(),
             args_template: uv_run("kale", "copyspeech-kale.py"),
-            voice: "Magnus".into(),
+            voice: "Kenzie".into(),
         },
         "tontaube-flash" => LocalEngineSpec {
             command: "uv".into(),

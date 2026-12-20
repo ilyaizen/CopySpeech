@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import { Button } from "#lib/components/ui/button/index.js";
+  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import {
     AlertDialog,
@@ -453,7 +453,9 @@
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>{$_("history.cancel")}</AlertDialogCancel>
-      <AlertDialogAction onclick={confirmDelete}>{$_("history.confirmDelete")}</AlertDialogAction>
+      <AlertDialogAction class={buttonVariants({ variant: "destructive" })} onclick={confirmDelete}
+        >{$_("history.confirmDelete")}</AlertDialogAction
+      >
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>

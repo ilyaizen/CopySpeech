@@ -336,7 +336,7 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "Quatre modèles ONNX au choix (25–80 Mo) avec 8 voix naturelles."
+      "description": "Quatre modèles ONNX au choix (28–82 Mo) avec 8 voix naturelles."
     },
     "qwen": {
       "title": "Qwen3-TTS",
@@ -572,6 +572,7 @@
       "filter": "Filtrer les moteurs",
       "all": "Tous",
       "availableModels": "Modèles disponibles:",
+      "downloadSize": "Téléchargement : {size}",
       "deprecatedNote": "Obsolète. Arrêt le {date}. Remplacement : {replacement} via l'API Realtime.",
       "hideKey": "Masquer la clé API",
       "showKey": "Afficher la clé API",
@@ -711,7 +712,7 @@
     "apiKeyInSettings": "Clé API dans les Paramètres",
     "engines": {
       "tinyvoca": {
-        "detail": "Voix anglaises instantanées sur votre processeur. Deux voix, environ 45 Mo, sans clé."
+        "detail": "Voix anglaises instantanées sur votre processeur. Deux voix, environ 27 Mo, sans clé."
       },
       "kale": {
         "detail": "Voix anglaises rapides sur votre processeur. Dix voix, environ 29 Mo, sans clé."
@@ -744,6 +745,7 @@
   "footer": {
     "listening": "À l'écoute",
     "paused": "En pause",
+    "checking": "Vérification...",
     "switchEngine": "Changer de moteur TTS. Moteur actuel : {engine}",
     "available": "Disponible",
     "unavailable": "Indisponible - vérifiez la configuration",

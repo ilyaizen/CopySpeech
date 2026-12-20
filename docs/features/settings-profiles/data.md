@@ -67,7 +67,7 @@ Code: `src-tauri/src/config/mod.rs`, struct `AppConfig`.
 | `text_processing`           | Text handling choices                    |
 | `engine_options`            | Engine-specific options, a free-form map |
 
-Code: `VoiceProfile` in `src-tauri/src/config/tts.rs`. A fresh install seeds three profiles (`src-tauri/src/config/tts.rs` lines 1542–1550): tiny-voca is active, with Kale and Edge also present. A missing field in a saved profile falls back to the Kokoro value from `VoiceProfile::default` (`config/tts.rs` lines 1095–1097).
+Code: `VoiceProfile` in `src-tauri/src/config/tts.rs`. A fresh install seeds three profiles (`src-tauri/src/config/tts.rs` lines 1542–1550): tiny-voca - M2 is active, with Kale TTS - Kenzie and Edge also present. A missing field in a saved profile falls back to the Kokoro value from `VoiceProfile::default` (`config/tts.rs` lines 1095–1097).
 
 ### Per profile and global
 

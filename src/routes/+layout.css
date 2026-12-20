@@ -193,7 +193,7 @@ textarea,
 }
 
 /* Inset edges keep borderless controls at their original size. */
-:is(.button-bevel, [data-slot="dropdown-menu-trigger"]).bg-primary {
+.button-bevel.bg-primary {
   --bevel-edge: color-mix(in oklch, var(--primary-foreground) 22%, transparent);
   --bevel-rim: color-mix(in oklch, black 24%, transparent);
 }
@@ -201,8 +201,7 @@ textarea,
 :is(
   .button-bevel:not(.border),
   .button-ghost:is(.button-icon, :hover, [aria-pressed="true"]),
-  [data-slot="drawer-close"].size-9,
-  [data-slot="dropdown-menu-trigger"]
+  [data-slot="drawer-close"].size-9
 ):not(:focus-visible, [aria-invalid="true"], [data-slot="dropdown-menu-trigger"]:focus) {
   box-shadow:
     inset 1px 1px 0 var(--bevel-edge),

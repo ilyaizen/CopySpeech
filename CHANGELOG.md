@@ -14,7 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Status messages** – Reading errors, truncation notices, and history messages now show in the footer on every page. The Play page no longer has its own truncation banner.
+- **Footer profile status** – The footer profile picker has no beveled edge. Its status dot now reports the active engine state: available, checking, unavailable, error, paused, or not checked.
 - **Surface style** – Cards, buttons, inputs, and dividers share one beveled edge style. The dark background texture is stronger.
+- **New-profile presets** – The profile menu now offers ElevenLabs - Heisenberg, Kale TTS - Kenzie, and tiny-voca - M2. Each preset copies its full profile settings, including effects, post-processing, text processing, and engine options.
+- **Fresh-install profile defaults** – The bundled Kale profile is now Kale TTS - Kenzie (speed 1.4, pitch 1.15). The bundled tiny-voca profile is tiny-voca - M2 (speed 1.4, pitch 0.9). Both keep walkie-talkie on.
+- **Kale TTS naming** – The local Kale engine shows as Kale TTS in onboarding, engine lists, the landing page, and HUD labels.
+- **Engine download sizes** – Each local engine row on the Engines page shows the approximate download size. Sizes now match the current downloads: tiny-voca ~27 MB, Kitten ~28–82 MB per model, Piper ~63 MB per voice, Kokoro ~353 MB, Pocket ~226 MB, and Qwen3-TTS ~2.5–4.5 GB per model.
 
 ## [0.4.0] - 2026-12-14
 

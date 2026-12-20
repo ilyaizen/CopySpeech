@@ -72,7 +72,7 @@ Release tags have the form `v<version>`. The workflows read the version from `pa
 
 | Script                                                                  | Engines                                             |
 | ----------------------------------------------------------------------- | --------------------------------------------------- |
-| `scripts/install-engine.sh`, `scripts/install-engine.ps1`               | uv, Kale, tiny-voca                                 |
+| `scripts/install-engine.sh`, `scripts/install-engine.ps1`               | uv, Kale TTS, tiny-voca                             |
 | `scripts/install-extra-engines.sh`, `scripts/install-extra-engines.ps1` | Kitten, Kokoro, Piper, Pocket, Qwen, Tontaube Flash |
 | `scripts/uninstall-engine.sh`, `scripts/uninstall-engine.ps1`           | Any engine                                          |
 

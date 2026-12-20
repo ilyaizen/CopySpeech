@@ -23,7 +23,7 @@ fn engine_display_name(engine: &TtsEngine) -> String {
         TtsEngine::Kokoro => "Kokoro".into(),
         TtsEngine::Pocket => "Pocket".into(),
         TtsEngine::TinyVoca => "tiny-voca".into(),
-        TtsEngine::Kale => "kale".into(),
+        TtsEngine::Kale => "Kale TTS".into(),
         TtsEngine::TontaubeFlash => "Tontaube Flash".into(),
         TtsEngine::OpenAI => "OpenAI".into(),
         TtsEngine::ElevenLabs => "ElevenLabs".into(),

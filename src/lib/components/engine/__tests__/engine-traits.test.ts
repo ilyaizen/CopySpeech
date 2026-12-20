@@ -24,6 +24,13 @@ describe("engine row bubbles", () => {
       expect(entry.traits, entry.id).toContain("needsApiKey");
     }
   });
+
+  it("gives every local engine a download size and no cloud engine one", () => {
+    for (const entry of ALL_SETUP_ENTRIES) {
+      if (entry.kind === "local") expect(entry.downloadSize, entry.id).toBeTruthy();
+      else expect(entry.downloadSize, entry.id).toBeUndefined();
+    }
+  });
 });
 
 describe("model chip labels", () => {

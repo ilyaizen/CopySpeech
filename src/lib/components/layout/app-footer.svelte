@@ -42,6 +42,35 @@
     profiles.find((profile) => profile.id === currentConfig?.tts.active_profile_id) ?? null
   );
 
+  const statusIndicator = $derived.by(() => {
+    if (!activeProfile) {
+      return {
+        label: isListening ? $_("footer.listening") : $_("footer.paused"),
+        dotClass: isListening ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-muted"
+      };
+    }
+    if (availability === "error") {
+      return { label: $_("footer.error"), dotClass: "bg-red-500" };
+    }
+    if (availability === "unavailable") {
+      return { label: $_("footer.unavailable"), dotClass: "bg-red-500" };
+    }
+    if (!isListening) {
+      return { label: $_("footer.paused"), dotClass: "bg-muted" };
+    }
+    switch (availability) {
+      case "checking":
+        return { label: $_("footer.checking"), dotClass: "animate-pulse bg-amber-500" };
+      case "available":
+        return {
+          label: $_("footer.available"),
+          dotClass: "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"
+        };
+      default:
+        return { label: $_("footer.notChecked"), dotClass: "bg-muted" };
+    }
+  });
+
   async function loadProfileInfo() {
     if (!isTauri || isHudRoute) return;
 
@@ -121,15 +150,14 @@
   >
     <div class="flex items-center justify-between gap-2">
       <div class="flex min-w-0 items-center gap-2">
-        {#if activeProfile}
-          <div
-            class={cn(
-              "h-2.5 w-2.5 shrink-0 rounded-full",
-              isListening ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-muted"
-            )}
-            title={isListening ? $_("footer.listening") : $_("footer.paused")}
-          ></div>
+        <div
+          role="status"
+          aria-label={statusIndicator.label}
+          title={statusIndicator.label}
+          class={cn("h-2.5 w-2.5 shrink-0 rounded-full", statusIndicator.dotClass)}
+        ></div>
 
+        {#if activeProfile}
           <DropdownMenu bind:open={dropdownOpen}>
             <DropdownMenuTrigger
               class="hover:bg-muted/50 focus:ring-ring min-w-0 cursor-pointer truncate rounded px-1 py-0.5 text-xs transition-colors focus:ring-2 focus:ring-offset-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
@@ -169,14 +197,8 @@
             </DropdownMenuContent>
           </DropdownMenu>
         {:else}
-          <div
-            class={cn(
-              "h-2.5 w-2.5 shrink-0 rounded-full",
-              isListening ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-muted"
-            )}
-          ></div>
           <span class="text-card-foreground truncate text-xs">
-            {isListening ? $_("footer.listening") : $_("footer.paused")}
+            {statusIndicator.label}
           </span>
         {/if}
       </div>

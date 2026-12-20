@@ -312,10 +312,9 @@
         <div class="flex gap-2">
           {#if isInstalled}
             <Button
-              variant="outline"
+              variant="destructive"
               disabled={busy}
               onclick={() => (confirmingUninstall = true)}
-              class="text-destructive"
             >
               <Trash2 size={14} class="me-2" />
               {$_("engines.uninstall")}

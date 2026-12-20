@@ -195,7 +195,7 @@ def main() -> int:
     parser.add_argument(
         "--model",
         default="KittenML/kitten-tts-nano-0.8",
-        help="HuggingFace model id (default: kitten-tts-nano-0.8, 25MB)",
+        help="HuggingFace model id (default: kitten-tts-nano-0.8, 60MB)",
     )
     parser.add_argument("--output", help="Output WAV file path (required unless --serve)")
     parser.add_argument("--serve", action="store_true", help="Keep the model in RAM and read JSON requests on stdin")

@@ -28,7 +28,7 @@ Settings and profiles hold every user choice in one JSON file. A profile holds t
 - Resets the file to defaults – `reset_config` in `src-tauri/src/commands/config.rs`.
 - Validates a config without saving it – `validate_config` in `src-tauri/src/commands/config.rs`.
 - Lists, creates, duplicates, renames, deletes, and switches profiles – `ProfileManager` in `src/lib/components/engine/profile-manager.svelte`. Changes reach the backend through `set_config`. Switching uses `set_active_profile` in `src-tauri/src/commands/tts/profiles.rs`.
-- Switches the active profile from the footer – `src/lib/components/layout/app-footer.svelte`.
+- Switches the active profile from the footer and reports the active engine's availability – `src/lib/components/layout/app-footer.svelte`.
 - Exports and imports the whole config, and single profiles – `import-export-settings.svelte` and `profile-export-dialog.svelte`.
 - Auto-saves profile edits when the experimental switch and the auto-save option are both on – `src/routes/voices/+page.svelte`.
 

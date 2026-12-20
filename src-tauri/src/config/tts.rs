@@ -40,7 +40,7 @@ pub enum TtsEngine {
 
 impl Default for TtsEngine {
     fn default() -> Self {
-        // Fresh-install default on every OS: tiny-voca (CPU only, about 45 MB).
+        // Fresh-install default on every OS: tiny-voca (CPU only, about 27 MB).
         // Existing configs keep their active engine: only a fresh config seeds
         // the default engine's profile.
         TtsEngine::TinyVoca
@@ -1360,17 +1360,15 @@ pub(crate) const TINY_VOCA_DEFAULT_VOICE: &str = "M2";
 
 pub(crate) fn default_tiny_voca_profile() -> VoiceProfile {
     let engine = TtsEngine::TinyVoca;
-    let voice = TINY_VOCA_DEFAULT_VOICE.to_string();
-    let voice_label = catalog_voice_label(&engine, &voice);
     VoiceProfile {
         id: TINY_VOCA_DEFAULT_PROFILE_ID.into(),
-        name: "tiny-voca".into(),
+        name: "tiny-voca - M2".into(),
         description: None,
         engine,
-        voice,
-        voice_label,
-        speed: 1.25,
-        pitch: 0.78,
+        voice: TINY_VOCA_DEFAULT_VOICE.into(),
+        voice_label: Some(TINY_VOCA_DEFAULT_VOICE.into()),
+        speed: 1.4,
+        pitch: 0.9,
         effects: ProfileEffects {
             enabled: true,
             active_effect: crate::config::EffectId::WalkieTalkie,
@@ -1386,7 +1384,7 @@ pub(crate) const KALE_DEFAULT_PROFILE_ID: &str = "profile-kale-default";
 
 /// The voice Windows fresh installs start on. Onboarding lists it first in
 /// its install list, so the installer picks it as the default.
-pub(crate) const KALE_DEFAULT_VOICE: &str = "Magnus";
+pub(crate) const KALE_DEFAULT_VOICE: &str = "Kenzie";
 
 pub(crate) fn default_kale_profile() -> VoiceProfile {
     let engine = TtsEngine::Kale;
@@ -1394,13 +1392,13 @@ pub(crate) fn default_kale_profile() -> VoiceProfile {
     let voice_label = catalog_voice_label(&engine, &voice);
     VoiceProfile {
         id: KALE_DEFAULT_PROFILE_ID.into(),
-        name: "Kale".into(),
+        name: "Kale TTS - Kenzie".into(),
         description: None,
         engine,
         voice,
         voice_label,
-        speed: 1.25,
-        pitch: 0.78,
+        speed: 1.4,
+        pitch: 1.15,
         effects: ProfileEffects {
             enabled: true,
             active_effect: crate::config::EffectId::WalkieTalkie,

@@ -376,8 +376,13 @@ mod tests {
             };
             assert_eq!(profile.effects.active_effect, effect);
             if walkie {
-                assert_eq!(profile.speed, 1.25);
-                assert_eq!(profile.pitch, 0.78);
+                assert_eq!(profile.speed, 1.4);
+                let expected_pitch = if profile.id == crate::config::tts::KALE_DEFAULT_PROFILE_ID {
+                    1.15
+                } else {
+                    0.9
+                };
+                assert_eq!(profile.pitch, expected_pitch);
             }
         }
 

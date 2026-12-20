@@ -200,6 +200,16 @@ export interface ProfilePostProcess {
   active_template_id: string | null;
 }
 
+export type ProfileTextProcessingMode = "inherit_global" | "disabled" | "enabled";
+
+export type BracketedEmoteStrategy = "keep_literal" | "strip" | "convert_to_ssml_or_instruction";
+
+export interface ProfileTextProcessing {
+  mode: ProfileTextProcessingMode;
+  strip_emote_brackets: boolean;
+  bracketed_emote_strategy: BracketedEmoteStrategy;
+}
+
 // Engine options are flat scalar settings written by the catalog UI and read by
 // the Rust side; nested payloads are not part of the contract.
 export type EngineOptionValue = string | number | boolean | string[] | null;
@@ -215,6 +225,7 @@ export interface VoiceProfile {
   pitch: number;
   effects: ProfileEffects;
   post_process: ProfilePostProcess;
+  text_processing?: ProfileTextProcessing;
   engine_options: Record<string, EngineOptionValue>;
 }
 

@@ -3,7 +3,7 @@
 // contract before being committed to config, while preserving backwards
 // compatibility with older profile schemas.
 
-import type { EffectId, TtsEngine, VoiceProfile } from "#lib/types";
+import type { EffectId, ProfileTextProcessing, TtsEngine, VoiceProfile } from "#lib/types";
 
 // Untrusted import JSON is validated field by field; prototype tags stand in
 // for `typeof` and every check runs on the imported object directly.
@@ -87,12 +87,26 @@ export function isValidProfile(p: ParsedJson): p is VoiceProfile {
  * ({ enabled: false, active_template_id: null }) if absent or partially defined.
  */
 export function normalizeImportedProfile(profile: VoiceProfile): VoiceProfile {
+  const rawTextProcessing = profile.text_processing;
+  const textProcessing: ProfileTextProcessing =
+    rawTextProcessing && isObjectTag(rawTextProcessing)
+      ? {
+          mode: rawTextProcessing.mode ?? "inherit_global",
+          strip_emote_brackets: rawTextProcessing.strip_emote_brackets ?? false,
+          bracketed_emote_strategy: rawTextProcessing.bracketed_emote_strategy ?? "keep_literal"
+        }
+      : {
+          mode: "inherit_global",
+          strip_emote_brackets: false,
+          bracketed_emote_strategy: "keep_literal"
+        };
   const normalized: VoiceProfile = {
     ...profile,
     description: isStringTag(profile.description) ? profile.description : null,
     voice_label: isStringTag(profile.voice_label) ? profile.voice_label : null,
     engine_options: isObjectTag(profile.engine_options) ? profile.engine_options : {},
-    post_process: { enabled: false, active_template_id: null }
+    post_process: { enabled: false, active_template_id: null },
+    text_processing: textProcessing
   };
   if (isObjectTag(profile.post_process)) {
     const templateId = profile.post_process.active_template_id;

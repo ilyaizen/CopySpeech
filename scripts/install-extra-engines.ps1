@@ -37,11 +37,11 @@ function Select-ExtraEngine {
     }
     Write-Host ""
     Write-Host "  Choose an extra local engine:" -ForegroundColor Cyan
-    Write-Host "     1. kitten          - Kitten TTS (25-80 MB, CPU/GPU)" -ForegroundColor Gray
-    Write-Host "     2. kokoro          - Kokoro TTS (~335 MB, CPU/GPU)" -ForegroundColor Gray
-    Write-Host "     3. piper           - Piper TTS (~20-100 MB/voice)" -ForegroundColor Gray
+    Write-Host "     1. kitten          - Kitten TTS (28-82 MB, CPU/GPU)" -ForegroundColor Gray
+    Write-Host "     2. kokoro          - Kokoro TTS (~353 MB, CPU/GPU)" -ForegroundColor Gray
+    Write-Host "     3. piper           - Piper TTS (~63 MB/voice)" -ForegroundColor Gray
     Write-Host "     4. pocket          - Kyutai Pocket TTS (CPU/GPU)" -ForegroundColor Gray
-    Write-Host "     5. qwen            - Qwen3-TTS (~1.2 GB, multilingual)" -ForegroundColor Gray
+    Write-Host "     5. qwen            - Qwen3-TTS (~2.5-4.5 GB, multilingual)" -ForegroundColor Gray
     Write-Host "     6. tontaube-flash  - Tontaube Flash (~670 MB, CPU/GPU)" -ForegroundColor Gray
     $map = @{ "1" = "kitten"; "2" = "kokoro"; "3" = "piper"; "4" = "pocket"; "5" = "qwen"; "6" = "tontaube-flash" }
     do {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
   import { Slider } from "#lib/components/ui/slider/index.js";
-  import { Button } from "#lib/components/ui/button/index.js";
+  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import {
     AlertDialog,
     AlertDialogAction,
@@ -162,7 +162,7 @@
                     onRunCleanup();
                   }
                 }}
-                class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                class={buttonVariants({ variant: "destructive" })}
               >
                 {$_("settings.history.cleanupDialog.confirm")}
               </AlertDialogAction>

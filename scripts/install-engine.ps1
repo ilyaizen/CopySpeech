@@ -44,7 +44,7 @@ function Select-PrimaryEngine {
     Write-Host ""
     Write-Host "  Choose a CopySpeech installer:" -ForegroundColor Cyan
     Write-Host "     1. kale       - Kale TTS (default, ~29 MB, 10 voices, CPU)" -ForegroundColor Gray
-    Write-Host "     2. tiny-voca  - tiny-voca (~45 MB, 2 voices, CPU)" -ForegroundColor Gray
+    Write-Host "     2. tiny-voca  - tiny-voca (~27 MB, 2 voices, CPU)" -ForegroundColor Gray
     Write-Host "     3. uv         - Install or verify uv only" -ForegroundColor Gray
     Write-Host "     4. extra      - Other local engines (kitten, kokoro, piper, pocket, qwen, tontaube-flash)" -ForegroundColor Gray
     do {
@@ -146,7 +146,7 @@ function Install-KaleEngine {
         @{ Id = "Magnus"; Label = "Magnus (US, deep trailer narrator)" }
     )
     $kaleIds = $kaleVoices | ForEach-Object { $_.Id }
-    $chosenVoice = if ($RequestedVoices -and ($RequestedVoices[0] -in $kaleIds)) { $RequestedVoices[0] } else { "Magnus" }
+    $chosenVoice = if ($RequestedVoices -and ($RequestedVoices[0] -in $kaleIds)) { $RequestedVoices[0] } else { "Kenzie" }
 
     if ($RunSmoke) {
         Write-InstallLine "" Gray
@@ -221,7 +221,7 @@ function Install-TinyVocaEngine {
     New-Item -ItemType Directory -Force $voicesDir | Out-Null
     New-Item -ItemType Directory -Force $outputDir | Out-Null
 
-    Write-InstallLine "  Downloading weights (about 45 MB)..." Gray
+    Write-InstallLine "  Downloading weights (about 27 MB)..." Gray
     Invoke-Uv run --project $engineDir python (Join-Path $PSScriptRoot "engines/fetch-tiny-voca-weights.py") --dest $weightsDir
 
     $model = Join-Path $weightsDir "onnx\model.onnx"

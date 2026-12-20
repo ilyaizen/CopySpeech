@@ -27,12 +27,12 @@ export const ENGINE_CHOICES: EngineChoice[] = [
   },
   {
     id: "kale",
-    name: "Kale",
+    name: "Kale TTS",
     keyless: true,
     installer: "kale",
     installVoices: [
-      "Magnus",
       "Kenzie",
+      "Magnus",
       "Simone",
       "Amy",
       "Frankie",

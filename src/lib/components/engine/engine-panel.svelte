@@ -146,6 +146,12 @@
         {/each}
       </div>
 
+      {#if entry.downloadSize}
+        <p class="text-muted-foreground text-xs">
+          {$_("engines.dashboard.downloadSize", { values: { size: entry.downloadSize } })}
+        </p>
+      {/if}
+
       {#if models.length > 0}
         <div class="flex flex-wrap items-center gap-1">
           <span class="text-muted-foreground me-1.5 text-xs">

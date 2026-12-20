@@ -159,7 +159,7 @@ afterEach(() => {
 });
 
 describe("profile-manager defaults and effects", () => {
-  it("creates new profiles with effects off even when experimental is enabled", async () => {
+  it("adds the selected preset with its effects and leaves existing profiles unchanged", async () => {
     const config = testConfig();
     config.general.experimental_enabled = true;
     config.tts.active_profile_id = "p1";
@@ -186,11 +186,20 @@ describe("profile-manager defaults and effects", () => {
     await fireEvent.click(presetItems[0]);
 
     expect(config.tts.profiles.length).toBe(2);
-    expect(config.tts.profiles[1].effects).toEqual({ enabled: false, active_effect: "none" });
+    expect(config.tts.profiles[1]).toMatchObject({
+      name: "ElevenLabs - Heisenberg",
+      effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: true, active_template_id: "dramatize" },
+      text_processing: {
+        mode: "inherit_global",
+        strip_emote_brackets: false,
+        bracketed_emote_strategy: "keep_literal"
+      }
+    });
     expect(config.tts.profiles[0].effects).toEqual({ enabled: true, active_effect: "cyberpunk" });
   });
 
-  it("offers the Edge, Kale and tiny-voca presets in the New menu", async () => {
+  it("offers the ElevenLabs, Kale TTS and tiny-voca presets in the New menu", async () => {
     const config = testConfig();
     config.tts.active_profile_id = "p1";
     config.tts.profiles = [
@@ -212,37 +221,72 @@ describe("profile-manager defaults and effects", () => {
     const view = render(ProfileManager, { localConfig: config });
     await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
     const names = view.getAllByRole("menuitem").map((item) => item.textContent?.trim());
-    expect(names).toEqual(["Edge - Ava", "Kale - Magnus", "tiny-voca - M2"]);
+    expect(names).toEqual(["ElevenLabs - Heisenberg", "Kale TTS - Kenzie", "tiny-voca - M2"]);
 
-    await fireEvent.click(view.getByRole("menuitem", { name: "Kale - Magnus" }));
+    await fireEvent.click(view.getByRole("menuitem", { name: "Kale TTS - Kenzie" }));
     expect(config.tts.profiles).toHaveLength(2);
     expect(config.tts.profiles[1]).toMatchObject({
-      name: "Kale - Magnus",
+      name: "Kale TTS - Kenzie",
       engine: "kale",
-      voice: "Magnus",
-      voice_label: "Magnus",
-      speed: 1.25,
-      pitch: 0.78,
+      voice: "Kenzie",
+      voice_label: "Kenzie",
+      speed: 1.4,
+      pitch: 1.15,
       effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: false, active_template_id: null },
       engine_options: { engine: "kale" }
     });
   });
 
-  it("adds the Edge - Ava preset with the Edge profile defaults", async () => {
+  it("adds the ElevenLabs - Heisenberg preset with its engine options", async () => {
     const config = testConfig();
     config.tts.active_profile_id = "p1";
     config.tts.profiles = [];
 
     const view = render(ProfileManager, { localConfig: config });
     await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
-    await fireEvent.click(view.getByRole("menuitem", { name: "Edge - Ava" }));
+    await fireEvent.click(view.getByRole("menuitem", { name: "ElevenLabs - Heisenberg" }));
     expect(config.tts.profiles).toHaveLength(1);
     expect(config.tts.profiles[0]).toMatchObject({
-      name: "Edge - Ava",
-      engine: "edge",
-      voice: "en-US-AvaMultilingualNeural",
-      voice_label: "Ava, Multilingual",
-      engine_options: {}
+      name: "ElevenLabs - Heisenberg",
+      engine: "elevenlabs",
+      voice: "iEBOK9alpKauGRvBSsFi",
+      voice_label: "Heisenberg - Emotional Male Support Agent/Narrator",
+      speed: 1.4,
+      pitch: 0.9,
+      effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: true, active_template_id: "dramatize" },
+      engine_options: {
+        engine: "elevenlabs",
+        model_id: "eleven_v4_turbo",
+        output_format: "pcm_44100",
+        similarity_boost: 0.25,
+        stability: 0.5,
+        style: 0.75,
+        use_speaker_boost: true
+      }
+    });
+  });
+
+  it("adds the tiny-voca - M2 preset on the tiny-voca engine", async () => {
+    const config = testConfig();
+    config.tts.active_profile_id = "p1";
+    config.tts.profiles = [];
+
+    const view = render(ProfileManager, { localConfig: config });
+    await fireEvent.click(view.getByRole("button", { name: /New Profile|New/i }));
+    await fireEvent.click(view.getByRole("menuitem", { name: "tiny-voca - M2" }));
+    expect(config.tts.profiles).toHaveLength(1);
+    expect(config.tts.profiles[0]).toMatchObject({
+      name: "tiny-voca - M2",
+      engine: "tiny-voca",
+      voice: "M2",
+      voice_label: "M2",
+      speed: 1.4,
+      pitch: 0.9,
+      effects: { enabled: true, active_effect: "walkie_talkie" },
+      post_process: { enabled: false, active_template_id: null },
+      engine_options: { engine: "tiny-voca" }
     });
   });
 

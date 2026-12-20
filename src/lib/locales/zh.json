@@ -336,7 +336,7 @@
     },
     "kitten": {
       "title": "Kitten TTS",
-      "description": "四个可选 ONNX 模型（25–80MB），提供 8 种自然声音。"
+      "description": "四个可选 ONNX 模型（28–82MB），提供 8 种自然声音。"
     },
     "qwen": {
       "title": "Qwen3-TTS",
@@ -572,6 +572,7 @@
       "filter": "筛选引擎",
       "all": "全部",
       "availableModels": "可用模型：",
+      "downloadSize": "下载：{size}",
       "deprecatedNote": "已弃用，将于 {date} 停止服务。替代方案：通过 Realtime API 使用 {replacement}。",
       "hideKey": "隐藏 API 密钥",
       "showKey": "显示 API 密钥",
@@ -711,7 +712,7 @@
     "apiKeyInSettings": "在设置中填写 API 密钥",
     "engines": {
       "tinyvoca": {
-        "detail": "在 CPU 上即时生成英文语音。两种声音，约 45 MB，无需密钥。"
+        "detail": "在 CPU 上即时生成英文语音。两种声音，约 27 MB，无需密钥。"
       },
       "kale": {
         "detail": "在 CPU 上快速生成英文语音。十种声音，约 29 MB，无需密钥。"
@@ -744,6 +745,7 @@
   "footer": {
     "listening": "监听中",
     "paused": "已暂停",
+    "checking": "检查中...",
     "switchEngine": "切换 TTS 引擎。当前引擎：{engine}",
     "available": "可用",
     "unavailable": "不可用——请检查配置",

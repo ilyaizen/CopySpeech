@@ -203,12 +203,14 @@
     {$_("settings.about.acknowledgments")}
   </h3>
   {#each [providers, localProviders] as items, index}
+    {@const direction = index === 0 ? 1 : -1}
     <div
       class="marquee mt-5 font-mono"
       role="group"
       aria-labelledby="acknowledgments-title"
       dir="ltr"
-      use:marquee={index === 0 ? 1 : -1}
+      data-marquee-direction={direction}
+      use:marquee={direction}
     >
       <div class="track">
         <ul class="provider-list">
@@ -317,17 +319,34 @@
     font-weight: 600;
     line-height: 16px;
   }
+  @keyframes reduced-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .marquee {
       overflow-x: auto;
       cursor: auto;
       touch-action: auto;
+      scrollbar-width: none;
     }
-    .track {
-      will-change: auto;
-    }
-    .provider-list[aria-hidden="true"] {
+    .marquee::-webkit-scrollbar {
       display: none;
+    }
+    /* Slow compositor-driven loop; the clone stays visible for the seamless wrap. */
+    .marquee .track {
+      animation: reduced-marquee 120s linear infinite;
+    }
+    .marquee[data-marquee-direction="-1"] .track {
+      animation-direction: reverse;
+    }
+    .marquee:hover .track,
+    .marquee:focus-within .track {
+      animation-play-state: paused;
     }
   }
 </style>

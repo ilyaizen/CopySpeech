@@ -64,7 +64,7 @@ export interface EngineSetupEntry {
   installerId?: string;
   /** Required whenever `installerId` is set. */
   voiceMode?: VoiceMode;
-  /** Approximate download size, shown in the install dialog header. */
+  /** Approximate download size, shown on the engine row and in the install dialog. */
   downloadSize?: string;
   credential: CredentialKind;
   credentialTarget?: CredentialTarget;
@@ -169,7 +169,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
   {
     id: "kale",
     traits: ["free", "cpu", "englishOnly"],
-    menuLabel: "Kale",
+    menuLabel: "Kale TTS",
     kind: "local",
     installerId: "kale",
     // Ten voices (US and British), all served by the one 15 MB int8 ONNX model.
@@ -184,9 +184,9 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     menuLabel: "tiny-voca",
     kind: "local",
     installerId: "tiny-voca",
-    // Two voices (F2, M2), both served by the one 18 MB ONNX model.
+    // Two voices (F2, M2), both served by the one 21 MB ONNX model.
     voiceMode: "shared",
-    downloadSize: "~45 MB, fetched at install",
+    downloadSize: "~27 MB, fetched at install",
     credential: "none",
     docsUrl: "https://github.com/n4ze3m/tiny-voca"
   },
@@ -197,7 +197,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     kind: "local",
     installerId: "kokoro",
     voiceMode: "shared",
-    downloadSize: "~335 MB shared model",
+    downloadSize: "~353 MB incl. export checkpoint, fetched at install",
     credential: "none",
     docsUrl: "https://github.com/thewh1teagle/kokoro-onnx"
   },
@@ -208,7 +208,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     kind: "local",
     installerId: "kitten",
     voiceMode: "shared",
-    downloadSize: "~25–80 MB selected model, fetched on first use",
+    downloadSize: "~28–82 MB selected model, fetched on first use",
     credential: "none",
     docsUrl: "https://github.com/KittenML/KittenTTS"
   },
@@ -219,7 +219,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     kind: "local",
     installerId: "qwen",
     voiceMode: "shared",
-    downloadSize: "~1.2 GB selected model, fetched on first use",
+    downloadSize: "~2.5–4.5 GB selected model, fetched on first use",
     credential: "none",
     docsUrl: "https://github.com/QwenLM/Qwen3-TTS"
   },
@@ -230,7 +230,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     kind: "local",
     installerId: "piper",
     voiceMode: "per-voice",
-    downloadSize: "~20-100 MB / voice",
+    downloadSize: "~63 MB / voice, fetched at install",
     credential: "none",
     docsUrl: "https://github.com/OHF-Voice/piper1-gpl"
   },
@@ -242,7 +242,7 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     installerId: "pocket",
     // 14 built-in voices, all served by the one 100M-parameter model.
     voiceMode: "shared",
-    downloadSize: "~100M params, fetched on first use",
+    downloadSize: "~226 MB incl. voice, fetched on first use",
     credential: "none",
     docsUrl: "https://github.com/kyutai-labs/pocket-tts"
   },
