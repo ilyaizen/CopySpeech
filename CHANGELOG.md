@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-20
+
 ### Added
 
 - **Holocall effect** – A new voice effect that sounds like a sci-fi holocall. A short rising tone opens each reading. The voice stays clear, with a faint metallic shimmer and short digital glitches on vowels about every 2 s. Only the 0.08 s opener adds time, so captions stay in sync. The Cyberpunk effect is unchanged.
@@ -20,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fresh-install profile defaults** – The bundled Kale profile is now Kale TTS - Kenzie (speed 1.4, pitch 1.15). The bundled tiny-voca profile is tiny-voca - M2 (speed 1.4, pitch 0.9). Both keep walkie-talkie on.
 - **Kale TTS naming** – The local Kale engine shows as Kale TTS in onboarding, engine lists, the landing page, and HUD labels.
 - **Engine download sizes** – Each local engine row on the Engines page shows the approximate download size. Sizes now match the current downloads: tiny-voca ~27 MB, Kitten ~28–82 MB per model, Piper ~63 MB per voice, Kokoro ~353 MB, Pocket ~226 MB, and Qwen3-TTS ~2.5–4.5 GB per model.
+- **Engines page actions** – The Test and Docs buttons sit at the start of each engine row, after its install button (right side in RTL layouts). The Docs icon button now matches the Test button height.
 
 ## [0.4.0] - 2026-12-14
 
