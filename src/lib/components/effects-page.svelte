@@ -24,7 +24,8 @@
     { value: "none", label: $_("settings.effects.options.none") },
     { value: "walkie_talkie", label: $_("settings.effects.options.walkieTalkie") },
     { value: "game_boy", label: $_("settings.effects.options.gameBoy") },
-    { value: "cyberpunk", label: $_("settings.effects.options.cyberpunk") }
+    { value: "cyberpunk", label: $_("settings.effects.options.cyberpunk") },
+    { value: "holocall", label: $_("settings.effects.options.holocall") }
   ];
 
   onMount(async () => {

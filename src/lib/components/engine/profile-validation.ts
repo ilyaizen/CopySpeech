@@ -41,7 +41,7 @@ const ENGINES: TtsEngine[] = [
   "tontaube-flash"
 ];
 
-const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk"];
+const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk", "holocall"];
 
 /**
  * Validates that an untrusted parsed JSON payload conforms to the VoiceProfile shape.
