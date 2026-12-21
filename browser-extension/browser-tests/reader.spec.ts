@@ -32,6 +32,7 @@ test("reader captures article text without navigation and paints its original wo
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => `chrome-extension://copyspeech/${asset}`,
         sendMessage: async () => false,
         onMessage: { addListener: (listener: any) => (w.receive = listener) }
@@ -112,6 +113,7 @@ test("reader refuses empty articles and preserves a selection that appears befor
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => asset,
         sendMessage: async () => false,
         onMessage: { addListener: (listener: any) => (w.receive = listener) }
@@ -173,6 +175,7 @@ test("parsing does not fetch images from the cloned page", async ({ page }) => {
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => asset,
         sendMessage: async () => false,
         onMessage: { addListener: (listener: any) => (w.receive = listener) }
@@ -213,6 +216,7 @@ test("reader refuses an article over the native text limit", async ({ page }) =>
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => asset,
         sendMessage: async () => false,
         onMessage: { addListener: (listener: any) => (w.receive = listener) }
@@ -259,6 +263,7 @@ test("clicking read article text seeks playback only when the app takes seeks", 
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => asset,
         sendMessage: async (m: any) => {
           w.sent.push(m);
@@ -439,6 +444,7 @@ test("reader skips inline svg and math text inside an article instead of failing
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => asset,
         sendMessage: async () => false,
         onMessage: { addListener: (listener: any) => (w.receive = listener) }

@@ -20,12 +20,12 @@ The companion has no database. It holds frames in memory and one manifest file o
 
 | Leg                          | Transport                                                           | Code                                                   |
 | ---------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
-| Browser to host              | Native messaging over stdio. Chrome starts the host.                | `browser-native-host/src/main.rs` `run`                |
+| Browser to host              | Native messaging over stdio. Each browser starts its own host.                | `browser-native-host/src/main.rs` `run`                |
 | Host to app, Windows         | Named pipe `\\.\pipe\copyspeech-browser`                            | `src-tauri/src/browser_bridge.rs` `PIPE_NAME`          |
 | Host to app, Linux and macOS | Unix socket in `XDG_RUNTIME_DIR`, with a fallback path under `/tmp` | `src-tauri/src/browser_bridge.rs` `bridge_socket_path` |
 | Frame limit                  | 256 KiB per frame                                                   | `browser-native-host/src/lib.rs`, `browser_bridge.rs`  |
 
-The desktop bridge serves one host client at a time. `set_client` records the client.
+The desktop bridge accepts multiple browsers at once. Each browser has its own native host connection.
 
 ## Frames from the browser
 
@@ -61,11 +61,12 @@ Status values are defined in `browser-extension/src/protocol.ts`.
 `BrowserBridge` in `src-tauri/src/browser_bridge.rs` holds:
 
 - `sessions`: one `BrowserSession` per reading or trigger, keyed by session id.
-- `connected` and `automatic_mode`: client state.
-- The client handle: a socket on Unix, a pipe handle on Windows.
+- `clients` holds each connection and its automatic highlighting setting.
+- Status reports a connection while any client remains. Automatic highlighting is on if any client enables it.
 
 Each session holds:
 
+- The browser that requested the reading, or the browsers that opted in when a trigger started.
 - Fragments and the spoken text, after sanitize and pagination.
 - The raw text, used for trigger matching.
 - Atomic counters for sequence, active fragment, position, status, cancellation, and delivery.
@@ -101,7 +102,14 @@ Code: `browser-extension/src/options.ts`, `content.ts`, `worker.ts`.
 
 ## Registration manifest
 
-On Windows, the installed app writes `com.copyspeech.browser.json` next to the bundled host. It sets `type: stdio`, the path to the host, and `allowed_origins`. The registry key `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.copyspeech.browser` points to the manifest. Code: `src-tauri/src/browser_registration.rs` `register_in`, `point_registry_at`.
+On Windows, the installed app registers two manifests under the current user account.
+Both use `stdio` and point to the bundled native host.
+
+- Chromium uses `com.copyspeech.browser.json` with `allowed_origins`.
+- Firefox uses `com.copyspeech.browser.firefox.json` with `allowed_extensions`.
+  The default value of `HKCU\Software\Mozilla\NativeMessagingHosts\com.copyspeech.browser` points to this file.
+
+See `register_for_platform` and `register_firefox` in `src-tauri/src/browser_registration.rs`.
 
 On Linux, `browser-native-host/install-linux.sh` writes manifests for Chrome and Firefox.
 

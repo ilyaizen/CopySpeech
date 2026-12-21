@@ -30,6 +30,7 @@ scripts/bench/.venv/
 /browser-extension/test-results/
 /browser-extension/dist/
 /browser-extension/dist-firefox/
+/browser-extension/web-ext-artifacts/
 /scripts/debug-beep-fuzz.ts
 nul
 /.crowdin

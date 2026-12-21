@@ -63,7 +63,7 @@ On first launch, onboarding asks you to pick an engine and a voice. tiny-voca is
 
 **From source:** `browser-extension/dist/` does not exist until you build it. Run `bun run build` in `browser-extension/`, then select `browser-extension/dist/` instead of the zip folder.
 
-Installed Windows builds register the Chrome host at launch. Edge, Firefox, Linux, and macOS need manual setup. See [BROWSER_EXTENSION.md](BROWSER_EXTENSION.md).
+Installed Windows builds register the native host for Chrome, detected Chromium browsers, and Firefox at launch. Install the browser extension separately. See [BROWSER_EXTENSION.md](BROWSER_EXTENSION.md).
 
 ## Integrations
 

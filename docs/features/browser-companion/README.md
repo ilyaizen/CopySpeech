@@ -26,7 +26,7 @@ The browser companion lets a browser extension read web text aloud through the d
 - Shows playback progress and highlights the current word on the page – `state` frames, `content.ts` `present`.
 - Forwards pause, resume, skip, seek, and stop from the page to the app – `control` frames.
 - Lets the page claim a double-copy or hotkey reading, so it can show progress and controls – `trigger-started` frames, and a `trigger-claim` message between the page and the worker.
-- Registers the native messaging host with Chrome on Windows – `src-tauri/src/browser_registration.rs`.
+- Registers the native messaging host with Chromium browsers and Firefox on Windows – `src-tauri/src/browser_registration.rs`.
 
 Terms follow the [glossary](../../glossary.md). The app-side speech path is in [playback](../playback/README.md). Triggers are in [trigger](../trigger/README.md).
 
@@ -67,7 +67,7 @@ flowchart LR
 | Options page     | Stores the extension settings                              | `browser-extension/src/options.ts`                                    |
 | Native host      | Relays stdio frames to the desktop bridge                  | `browser-native-host/src/main.rs`, `browser-native-host/src/lib.rs`   |
 | Browser bridge   | Server, sessions, frame handling, progress ticker          | `src-tauri/src/browser_bridge.rs`                                     |
-| Registration     | Writes the host manifest and the Chrome registry key       | `src-tauri/src/browser_registration.rs`                               |
+| Registration     | Writes separate Chromium and Firefox host registrations       | `src-tauri/src/browser_registration.rs`                               |
 | Playback store   | Reports progress and finish, handles pause and seek events | `src/lib/stores/playback-store.svelte.ts`                             |
 
 ## Depends on / used by
@@ -78,9 +78,9 @@ flowchart LR
 ## Supported browsers
 
 - Chrome: registration on Windows; manual install on Linux.
-- Firefox: manifest and Linux install script exist. Windows registration is manual. PDF reading is not supported.
+- Firefox 153 or later supports web pages. Windows registers the host automatically. Linux uses the install script.
 - PDF reading: Chrome and Edge 128 or later.
-- Edge and macOS: no registration path in the app.
+- Windows registers detected Edge installations.
 
 Platform details: [local setup](../../operations/local-setup.md) and [deployment](../../architecture/deployment.md).
 

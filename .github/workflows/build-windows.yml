@@ -7,6 +7,10 @@ on:
         description: "Release tag (auto-detected from package.json if empty)"
         required: false
         type: string
+      sign_firefox:
+        description: "Submit a new companion version to Mozilla for unlisted signing and attach the signed XPI"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -95,6 +99,20 @@ jobs:
           Compress-Archive -Path dist/* -DestinationPath ../CopySpeech-Companion-${{ steps.version.outputs.version }}.zip -Force
         shell: pwsh
 
+      - name: Validate and package Firefox companion
+        working-directory: browser-extension
+        run: bun run package:firefox
+
+      - name: Sign Firefox companion with Mozilla
+        if: inputs.sign_firefox
+        working-directory: browser-extension
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          if (!$env:WEB_EXT_API_KEY -or !$env:WEB_EXT_API_SECRET) { throw "Missing Mozilla signing credentials" }
+          bun run sign:firefox
+
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -106,7 +124,7 @@ jobs:
           workspaces: "./src-tauri -> target"
 
       - name: Build browser companion host
-        # Bundled by src-tauri/tauri.windows.conf.json; the app registers it with Chromium browsers on launch.
+        # Installed builds register the bundled host for Chromium browsers and Firefox.
         run: cargo build --release --manifest-path browser-native-host/Cargo.toml
 
       - name: Build Tauri app
@@ -130,3 +148,12 @@ jobs:
           tag_name: ${{ steps.tag.outputs.tag }}
           draft: true
           files: CopySpeech-Companion-*.zip
+
+      - name: Attach signed Firefox companion to draft release
+        if: inputs.sign_firefox
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          draft: true
+          fail_on_unmatched_files: true
+          files: browser-extension/web-ext-artifacts/*.xpi

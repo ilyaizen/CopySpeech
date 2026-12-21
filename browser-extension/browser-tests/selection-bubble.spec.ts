@@ -19,6 +19,7 @@ async function loadPage(page: Page, selectionBubble: boolean) {
         onChanged: { addListener: (f: any) => (w.settingsChanged = f) }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => `chrome-extension://copyspeech/${asset}`,
         sendMessage: async (m: any) => {
           w.sent.push(m);
@@ -38,6 +39,25 @@ async function loadPage(page: Page, selectionBubble: boolean) {
     .toBe(true);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
 }
+
+test("copy wakes only a live extension context", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await loadPage(page, true);
+  const wakes = await page.evaluate(() => {
+    // SAFETY: loadPage installed this runtime stub.
+    const w = window as any;
+    document.dispatchEvent(new Event("copy"));
+    w.chrome.runtime.id = undefined;
+    w.chrome.runtime.sendMessage = () => {
+      throw new Error("Extension context invalidated.");
+    };
+    document.dispatchEvent(new Event("copy"));
+    return w.sent.filter((m: any) => m.type === "wake").length;
+  });
+  expect(wakes).toBe(1);
+  expect(errors).toEqual([]);
+});
 
 async function selectSource(page: Page) {
   await page.evaluate(() => {

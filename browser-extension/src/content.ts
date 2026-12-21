@@ -56,6 +56,7 @@ if (!scope[marker]) {
   // The PDF reader has more text after this reading: the next chunk follows when it completes.
   let pdfMore = false;
   const bubble = selectionBubble(() => {
+    if (!contextAlive()) return;
     void chrome.runtime.sendMessage({ type: "read-bubble" }).catch(() => cleanup());
   });
   async function loadSettings() {
@@ -90,10 +91,23 @@ if (!scope[marker]) {
   // Wake the worker on every copy: the double-copy trigger announces within
   // milliseconds of the second copy, and only an awake worker holds the
   // native-host port the announce travels through. One message per copy.
-  document.addEventListener("copy", () => {
+  // After a Chrome reload, DOM listeners can outlive the extension. Calling
+  // sendMessage then throws synchronously, before a promise exists.
+  function contextAlive() {
+    if (chrome.runtime?.id) return true;
+    document.removeEventListener("copy", onCopy);
+    document.removeEventListener("click", onSeekClick, true);
+    bubble.setEnabled(false);
+    cleanup();
+    return false;
+  }
+  function onCopy() {
+    if (!contextAlive()) return;
     void chrome.runtime.sendMessage({ type: "wake" }).catch(() => {});
-  });
+  }
+  document.addEventListener("copy", onCopy);
   const sendControl = (action: ControlAction) => {
+    if (!contextAlive()) return;
     const target = owner?.readingId
       ? { reading_id: owner.readingId }
       : trigger
@@ -134,7 +148,7 @@ if (!scope[marker]) {
   // click outside the read text is a no-op. Capture phase, so the page's own
   // handlers cannot swallow it before the default action is prevented.
   const onSeekClick = (event: MouseEvent) => {
-    if (!readerCapture || !readerSeek || owner === null || !anchor?.valid()) return;
+    if (!contextAlive() || !readerCapture || !readerSeek || owner === null || !anchor?.valid()) return;
     if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
       return;
     if (panel !== null && event.composedPath().includes(panel)) return;
@@ -412,6 +426,7 @@ if (!scope[marker]) {
       "close",
       "Hide playback box",
       () => {
+        if (!contextAlive()) return;
         showPanel = false;
         if (panel) panel.hidden = true;
         void chrome.storage.local.set({ showPanel: false });

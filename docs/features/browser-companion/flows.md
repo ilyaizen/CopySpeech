@@ -21,8 +21,7 @@ status: current
 
 1. Windows installed build: the app writes the host manifest and the registry key at startup. Debug builds skip this step – `src-tauri/src/browser_registration.rs`.
 2. Linux: `browser-native-host/install-linux.sh` writes manifests for Chrome and Firefox, and creates symlinks where the browser config directories exist.
-3. Firefox on Windows: manual registry entry, documented in the extension guide.
-4. Edge: no registration path.
+3. On Windows, Firefox uses a separate manifest. Detected Edge installations use the Chromium manifest.
 5. macOS: the registration step does nothing.
 
 ## First run
@@ -43,16 +42,16 @@ sequenceDiagram
     alt open fails
         H-->>W: error "Open CopySpeech"
     else open succeeds
-        B->>B: set client
+        B->>B: add connection
         W->>H: hello (automatic)
         H->>B: hello
-        B->>B: store automatic mode
+        B->>B: store automatic mode for this connection
     end
 ```
 
-Code: `worker.ts` (connect), `browser-native-host/src/main.rs` `run`, `browser_bridge.rs` `set_client`.
+Code: `worker.ts` (connect), `browser-native-host/src/main.rs` `run`, `browser_bridge.rs` `serve_client`.
 
-The desktop bridge sends no reply to `hello`. The worker keeps the port open only while automatic mode is on.
+The desktop bridge sends no reply to `hello`. The worker keeps the port open during a reading or while automatic mode is on.
 
 ## Read a selection or article
 
@@ -115,7 +114,7 @@ Code: `worker.ts` `capture` and the `read-pdf` handler, `content.ts` `capturePdf
 ## Double-copy or hotkey trigger
 
 1. The clipboard watcher or hotkey starts a reading. The bridge creates a trigger session with the copied text.
-2. When a companion is connected with automatic mode on, the bridge sends `trigger-started` within 2 seconds. If none answers in time, the bridge cancels the session and sends nothing.
+2. The bridge waits up to 2 seconds for an automatic connection. It sends `trigger-started` to all connected companions with automatic mode on. If none connects, the bridge cancels the session.
 3. The worker sends a `trigger` event to every frame of every permitted tab.
 4. A content script whose live selection matches the raw text sends `trigger-claim`.
 5. The worker checks the claim. It then relays `state` frames to the claimant only.
@@ -136,11 +135,13 @@ Code: `browser_bridge.rs` control handler (`pause`, `resume`, `skip-*`, `stop`).
 
 - Host cannot connect: the host sends `error "Open CopySpeech"` and exits. The worker sets the badge to `!` and releases the port.
 - Invalid frame: the host sends an `error` frame and exits.
-- Desktop app closes the connection: the host sends `error "CopySpeech disconnected"`. The bridge clears automatic mode.
+- Desktop app closes the connection: the host sends `error "CopySpeech disconnected"`. The bridge removes only that connection and its settings.
 - `rejected` frame or a `state` error: the worker shows the error badge.
 - Failure to deliver an `accepted` or `state` frame to the page: the worker sends `stop`.
 
-There is no reconnect loop. The worker reconnects on the next capture, on a copy event, when settings change, and at startup or install.
+There is no reconnect loop. A copy on a warm worker can restore the port without scanning tabs.
+After an extension update, reload previously open pages to remove listeners from the old version.
+ The worker reconnects on the next capture, on a copy event, when settings change, and at startup or install.
 
 > Inferred: when the desktop app disconnects, sessions stay in the session map until a new start replaces them, the store finishes them, or a failure removes them.
 

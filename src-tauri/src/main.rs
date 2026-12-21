@@ -104,7 +104,7 @@ fn main() {
                 log::warn!("[autostart] legacy entry migration failed: {e}");
             }
 
-            // --- Register bundled browser companion host for Chromium browsers ---
+            // Register the bundled browser companion host.
             match tauri::Manager::path(app).resource_dir() {
                 Ok(resource_dir) => {
                     let registered =

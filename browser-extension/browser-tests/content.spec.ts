@@ -33,6 +33,7 @@ test("real DOM acceptance, native interval, controls, mutation and cleanup (tran
         onChanged: { addListener: (f: any) => (w.settingsChanged = f) }
       },
       runtime: {
+        id: "companion",
         // The hover button resolves its icon through runtime.getURL at load.
         getURL: (asset: string) => `chrome-extension://copyspeech/${asset}`,
         sendMessage: async (m: any) => {
@@ -276,6 +277,7 @@ test("follows the spoken word into view", async ({ page }) => {
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => `chrome-extension://copyspeech/${asset}`,
         sendMessage: async (m: any) => {
           w.sent.push(m);

@@ -58,6 +58,7 @@ async function install(page: Page, withPdfJs = true) {
         onChanged: { addListener: () => {} }
       },
       runtime: {
+        id: "companion",
         getURL: (asset: string) => `chrome-extension://copyspeech/${asset}`,
         sendMessage: async (message: CopyCommand) => {
           w.sent.push(message);

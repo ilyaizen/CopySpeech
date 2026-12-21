@@ -27,19 +27,21 @@ use std::collections::HashMap;
 #[cfg(not(target_os = "windows"))]
 use std::os::unix::net::UnixListener;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Listener, Manager, State};
 #[cfg(target_os = "windows")]
-use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
+use windows::core::Owned;
+#[cfg(target_os = "windows")]
+use windows::Win32::Foundation::{ERROR_IO_PENDING, ERROR_PIPE_CONNECTED, HANDLE};
 #[cfg(target_os = "windows")]
 use windows::Win32::Storage::FileSystem::{
     ReadFile, WriteFile, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, PIPE_ACCESS_DUPLEX,
 };
 #[cfg(target_os = "windows")]
-use windows::Win32::System::Pipes::{ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe};
+use windows::Win32::System::Pipes::{ConnectNamedPipe, CreateNamedPipeW, PIPE_UNLIMITED_INSTANCES};
 #[cfg(target_os = "windows")]
-use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject, INFINITE};
+use windows::Win32::System::Threading::CreateEventW;
 #[cfg(target_os = "windows")]
 use windows::Win32::System::IO::{GetOverlappedResult, OVERLAPPED};
 
@@ -211,11 +213,8 @@ struct BrowserSession {
     /// fails after delivery must not tear the session down mid-audio: the
     /// frontend reports the terminal state when the buffered audio drains.
     delivered: AtomicBool,
-    /// Unix only: the connected host stream, so the state ticker can push
-    /// `state` frames on the session's own socket (Windows projects through
-    /// the global pipe handle instead).
-    #[cfg(not(target_os = "windows"))]
-    stream: Mutex<Option<SafeHandle>>,
+    // Weak links prevent a finished connection from surviving until playback ends.
+    recipients: Mutex<Vec<Weak<Client>>>,
 }
 
 impl BrowserSession {
@@ -237,17 +236,27 @@ impl BrowserSession {
 
 // HANDLE wrapper for Send+Sync
 #[cfg(target_os = "windows")]
-#[derive(Clone)]
-struct SafeHandle(HANDLE);
+struct SafeHandle(Owned<HANDLE>);
 #[cfg(target_os = "windows")]
 unsafe impl Send for SafeHandle {}
 #[cfg(target_os = "windows")]
 unsafe impl Sync for SafeHandle {}
 
-/// True when a failed I/O call means "started, still pending" (ERROR_IO_PENDING).
+/// Each operation owns its event until completion, including immediate success.
 #[cfg(target_os = "windows")]
-fn is_pending(e: &std::io::Error) -> bool {
-    e.raw_os_error() == Some(997)
+unsafe fn complete_io(
+    handle: HANDLE,
+    op: &OVERLAPPED,
+    result: windows::core::Result<()>,
+) -> std::io::Result<u32> {
+    if let Err(e) = result {
+        if e.code() != ERROR_IO_PENDING.to_hresult() {
+            return Err(e.into());
+        }
+    }
+    let mut moved = 0;
+    GetOverlappedResult(handle, op, &mut moved, true)?;
+    Ok(moved)
 }
 
 /// Run one blocking overlapped READ to completion; returns the bytes read.
@@ -257,10 +266,11 @@ fn is_pending(e: &std::io::Error) -> bool {
 /// which deadlocked the duplex relay (2026-09-09).
 #[cfg(target_os = "windows")]
 unsafe fn overlapped_read(handle: HANDLE) -> std::io::Result<Vec<u8>> {
-    let event = CreateEventW(None, true, false, None)
-        .map_err(|e| std::io::Error::from_raw_os_error(e.code().0))?;
-    let mut overlapped = OVERLAPPED::default();
-    overlapped.hEvent = event;
+    let event = Owned::new(CreateEventW(None, true, false, None)?);
+    let mut overlapped = OVERLAPPED {
+        hEvent: *event,
+        ..Default::default()
+    };
 
     let mut chunk = vec![0u8; MAX_FRAME];
     let mut got: u32 = 0;
@@ -270,19 +280,7 @@ unsafe fn overlapped_read(handle: HANDLE) -> std::io::Result<Vec<u8>> {
         Some(&mut got),
         Some(&mut overlapped),
     );
-    if result.is_err() {
-        let err = std::io::Error::last_os_error();
-        if !is_pending(&err) {
-            return Err(err);
-        }
-    }
-    if WaitForSingleObject(event, INFINITE) != WAIT_OBJECT_0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    let mut moved: u32 = 0;
-    if GetOverlappedResult(handle, &overlapped, &mut moved, false).is_err() {
-        return Err(std::io::Error::last_os_error());
-    }
+    let moved = complete_io(handle, &overlapped, result)?;
     chunk.truncate(moved as usize);
     Ok(chunk)
 }
@@ -290,26 +288,15 @@ unsafe fn overlapped_read(handle: HANDLE) -> std::io::Result<Vec<u8>> {
 /// Run one blocking overlapped WRITE to completion.
 #[cfg(target_os = "windows")]
 unsafe fn overlapped_write(handle: HANDLE, buf: &[u8]) -> std::io::Result<()> {
-    let event = CreateEventW(None, true, false, None)
-        .map_err(|e| std::io::Error::from_raw_os_error(e.code().0))?;
-    let mut overlapped = OVERLAPPED::default();
-    overlapped.hEvent = event;
+    let event = Owned::new(CreateEventW(None, true, false, None)?);
+    let mut overlapped = OVERLAPPED {
+        hEvent: *event,
+        ..Default::default()
+    };
 
     let mut written: u32 = 0;
     let result = WriteFile(handle, Some(buf), Some(&mut written), Some(&mut overlapped));
-    if result.is_err() {
-        let err = std::io::Error::last_os_error();
-        if !is_pending(&err) {
-            return Err(err);
-        }
-    }
-    if WaitForSingleObject(event, INFINITE) != WAIT_OBJECT_0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    let mut moved: u32 = 0;
-    if GetOverlappedResult(handle, &overlapped, &mut moved, false).is_err() {
-        return Err(std::io::Error::last_os_error());
-    }
+    let moved = complete_io(handle, &overlapped, result)?;
     if moved as usize != buf.len() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::WriteZero,
@@ -330,20 +317,6 @@ unsafe fn overlapped_write(handle: HANDLE, buf: &[u8]) -> std::io::Result<()> {
 /// Same `SafeHandle` name for the shared code below; wraps a connected stream.
 #[cfg(not(target_os = "windows"))]
 struct SafeHandle(std::os::unix::net::UnixStream);
-
-// `UnixStream` is not `Clone`, but it can `try_clone` its descriptor — a
-// duplicated handle to the same socket, which is exactly what the ticker and
-// the session thread both need.
-#[cfg(not(target_os = "windows"))]
-impl Clone for SafeHandle {
-    fn clone(&self) -> Self {
-        SafeHandle(
-            self.0
-                .try_clone()
-                .expect("duplicating the bridge socket fd"),
-        )
-    }
-}
 
 /// Unix twin of `overlapped_read`: one blocking read into a fresh buffer.
 /// An empty result means the peer disconnected (EOF).
@@ -368,65 +341,70 @@ fn stream_write(stream: &SafeHandle, buf: &[u8]) -> std::io::Result<()> {
     writer.write_all(buf)
 }
 
+struct Client {
+    pipe: SafeHandle,
+    automatic: AtomicBool,
+    // A ticker and the request thread can both write to this byte stream.
+    writer: Mutex<()>,
+}
+
 pub struct BrowserBridge {
     sessions: Mutex<HashMap<String, Arc<BrowserSession>>>,
-    #[cfg(target_os = "windows")]
-    /// Windows only: the global pipe handle the state ticker writes through.
-    /// Unix sockets need no global handle — state flows through the session's
-    /// own stream, so the field does not exist there.
-    pipe_handle: Mutex<Option<SafeHandle>>,
-    /// Unix only: the connected host stream, for frames sent outside a
-    /// request (`trigger-started`) and for trigger sessions' state.
-    #[cfg(not(target_os = "windows"))]
-    client: Mutex<Option<SafeHandle>>,
-    /// True while a native host is connected.
-    connected: AtomicBool,
-    /// Latched true once any native host completes a `hello` handshake.
+    clients: Mutex<Vec<Arc<Client>>>,
+    // Serialize browser commands and trigger replacement, never idle reads.
+    commands: Mutex<()>,
     handshake_seen: AtomicBool,
-    /// The extension's "Highlight when I double-copy" setting (`hello`).
-    automatic_mode: AtomicBool,
 }
 
 impl BrowserBridge {
     pub fn new() -> Self {
         Self {
             sessions: Mutex::new(HashMap::new()),
-            #[cfg(target_os = "windows")]
-            pipe_handle: Mutex::new(None),
-            #[cfg(not(target_os = "windows"))]
-            client: Mutex::new(None),
-            connected: AtomicBool::new(false),
+            clients: Mutex::new(Vec::new()),
+            commands: Mutex::new(()),
             handshake_seen: AtomicBool::new(false),
-            automatic_mode: AtomicBool::new(false),
         }
+    }
+
+    fn connect(&self, pipe: SafeHandle) -> Arc<Client> {
+        let client = Arc::new(Client {
+            pipe,
+            automatic: AtomicBool::new(false),
+            writer: Mutex::new(()),
+        });
+        self.clients.lock().unwrap().push(client.clone());
+        client
+    }
+
+    fn disconnect(&self, client: &Arc<Client>) {
+        client.automatic.store(false, Ordering::Relaxed);
+        self.clients
+            .lock()
+            .unwrap()
+            .retain(|c| !Arc::ptr_eq(c, client));
     }
 
     pub fn status(&self) -> BrowserCompanionStatus {
+        let clients = self.clients.lock().unwrap();
         BrowserCompanionStatus {
-            connected: self.connected.load(Ordering::Relaxed),
+            connected: !clients.is_empty(),
             seen: self.handshake_seen.load(Ordering::Relaxed),
-            automatic: self.automatic_mode.load(Ordering::Relaxed),
+            automatic: clients.iter().any(|c| c.automatic.load(Ordering::Relaxed)),
         }
     }
 
-    /// True when a connected companion asked to follow trigger speaks. Gates
-    /// every trigger frame: an extension without the setting (or an older
-    /// one, which disconnects on unknown event types) never receives them.
     fn follows_triggers(&self) -> bool {
-        self.connected.load(Ordering::Relaxed) && self.automatic_mode.load(Ordering::Relaxed)
+        self.status().automatic
     }
-}
 
-/// Native host connected (`Some`) or gone (`None`). A disconnect also forgets
-/// the client's settings; the next connection re-sends `hello`.
-fn set_client(bridge: &BrowserBridge, client: Option<SafeHandle>) {
-    bridge.connected.store(client.is_some(), Ordering::Relaxed);
-    if client.is_none() {
-        bridge.automatic_mode.store(false, Ordering::Relaxed);
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        *bridge.client.lock().unwrap() = client;
+    fn followers(&self) -> Vec<Weak<Client>> {
+        self.clients
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|c| c.automatic.load(Ordering::Relaxed))
+            .map(Arc::downgrade)
+            .collect()
     }
 }
 
@@ -472,16 +450,41 @@ pub fn start_browser_bridge(app: AppHandle) -> Result<(), String> {
 /// Windows transport: overlapped named-pipe server.
 #[cfg(target_os = "windows")]
 fn start_windows_pipe(app: AppHandle) -> Result<(), String> {
-    let bridge = app.state::<BrowserBridge>();
-    let pipe_name_wide: Vec<u16> = PIPE_NAME.encode_utf16().chain(std::iter::once(0)).collect();
+    let name: Vec<u16> = PIPE_NAME.encode_utf16().chain([0]).collect();
+    let mut listener = create_pipe(&name, true)?;
+    std::thread::spawn(move || loop {
+        let connected = connect_pipe(&listener);
+        // Keep the name reserved while the next instance starts listening.
+        let next = match create_pipe(&name, false) {
+            Ok(next) => next,
+            Err(e) => {
+                log::error!("[Browser] {e}");
+                break;
+            }
+        };
+        match connected {
+            Ok(()) => serve_client(app.clone(), listener),
+            // A browser can exit between opening the pipe and our accept.
+            Err(e) => log::warn!("[Browser] Pipe connect failed: {e}"),
+        }
+        listener = next;
+    });
+    Ok(())
+}
 
+#[cfg(target_os = "windows")]
+fn create_pipe(pipe_name_wide: &[u16], first: bool) -> Result<SafeHandle, String> {
+    let mut flags = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED;
+    if first {
+        flags |= FILE_FLAG_FIRST_PIPE_INSTANCE;
+    }
     // Create named pipe with per-user ACL (default security descriptor).
     let handle = unsafe {
         let h = CreateNamedPipeW(
             windows::core::PCWSTR(pipe_name_wide.as_ptr()),
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED,
+            flags,
             windows::Win32::System::Pipes::NAMED_PIPE_MODE(0),
-            1,
+            PIPE_UNLIMITED_INSTANCES,
             MAX_FRAME as u32,
             MAX_FRAME as u32,
             0,
@@ -493,27 +496,28 @@ fn start_windows_pipe(app: AppHandle) -> Result<(), String> {
                 std::io::Error::last_os_error()
             ));
         }
-        h
+        SafeHandle(Owned::new(h))
     };
-
-    *bridge.pipe_handle.lock().unwrap() = Some(SafeHandle(handle));
-
-    log::info!("[Browser] Named pipe server listening on {}", PIPE_NAME);
-
-    // Spawn connection acceptor loop.
-    let app_clone = app.clone();
-    let handle_for_thread = SafeHandle(handle);
-    std::thread::spawn(move || {
-        if let Err(e) = accept_connections(app_clone, handle_for_thread) {
-            log::error!("[Browser] Pipe server error: {}", e);
-        }
-    });
-    Ok(())
+    Ok(handle)
 }
 
-/// Linux transport: Unix stream socket at a fixed per-user path. One client at
-/// a time, mirroring the pipe server. A stale socket file (crash leftover) is
-/// replaced by `UnixListener::bind` failing-over through its error.
+#[cfg(target_os = "windows")]
+fn connect_pipe(pipe: &SafeHandle) -> std::io::Result<()> {
+    unsafe {
+        let event = Owned::new(CreateEventW(None, true, false, None)?);
+        let mut op = OVERLAPPED {
+            hEvent: *event,
+            ..Default::default()
+        };
+        match ConnectNamedPipe(*pipe.0, Some(&mut op)) {
+            // A client can open the instance before ConnectNamedPipe runs.
+            Err(e) if e.code() == ERROR_PIPE_CONNECTED.to_hresult() => Ok(()),
+            result => complete_io(*pipe.0, &op, result).map(|_| ()),
+        }
+    }
+}
+
+/// Unix transport: a separate stream for each browser.
 #[cfg(not(target_os = "windows"))]
 fn start_unix_socket(app: AppHandle) -> Result<(), String> {
     let path = bridge_socket_path();
@@ -533,22 +537,10 @@ fn start_unix_socket(app: AppHandle) -> Result<(), String> {
         path.display()
     );
 
-    // Accept loop: one connection at a time, same as the pipe server.
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             match stream {
-                Ok(stream) => {
-                    log::info!("[Browser] Native host connected");
-                    let stream = SafeHandle(stream);
-                    let bridge = app.state::<BrowserBridge>();
-                    set_client(&bridge, Some(stream.clone()));
-                    if let Err(e) = handle_session(app.clone(), stream) {
-                        log::warn!("[Browser] Session error: {}", e);
-                    }
-                    set_client(&bridge, None);
-                    let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
-                    log::info!("[Browser] Native host disconnected");
-                }
+                Ok(stream) => serve_client(app.clone(), SafeHandle(stream)),
                 Err(e) => {
                     log::warn!("[Browser] Accept failed: {e}");
                 }
@@ -834,52 +826,20 @@ fn rebased_captions(caps: CaptionAlignment, expected: &str) -> Option<CaptionAli
     })
 }
 
-#[cfg(target_os = "windows")]
-fn accept_connections(app: AppHandle, pipe: SafeHandle) -> Result<(), String> {
-    loop {
-        unsafe {
-            // Wait for client connection (overlapped; handle is FILE_FLAG_OVERLAPPED).
-            let event = match CreateEventW(None, true, false, None) {
-                Ok(e) => e,
-                Err(e) => return Err(format!("CreateEventW failed: {}", e)),
-            };
-            let mut overlapped = OVERLAPPED::default();
-            overlapped.hEvent = event;
-            let connected = ConnectNamedPipe(pipe.0, Some(&mut overlapped));
-            if connected.is_err() {
-                let error = std::io::Error::last_os_error();
-                let raw = error.raw_os_error().unwrap_or(0);
-                if raw != 997 && raw != 0 {
-                    // Not ERROR_IO_PENDING / ERROR_PIPE_CONNECTED: real failure.
-                    log::warn!("[Browser] ConnectNamedPipe failed: {}", error);
-                    continue;
-                }
-            }
-            if WaitForSingleObject(event, INFINITE) != WAIT_OBJECT_0 {
-                log::warn!(
-                    "[Browser] Connect wait failed: {}",
-                    std::io::Error::last_os_error()
-                );
-                continue;
-            }
-
-            log::info!("[Browser] Native host connected");
-            let bridge = app.state::<BrowserBridge>();
-            set_client(&bridge, Some(pipe.clone()));
-
-            // Handle messages until disconnect.
-            if let Err(e) = handle_session(app.clone(), pipe.clone()) {
-                log::warn!("[Browser] Session error: {}", e);
-            }
-
-            set_client(&bridge, None);
-            let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
-            DisconnectNamedPipe(pipe.0).ok();
+fn serve_client(app: AppHandle, pipe: SafeHandle) {
+    std::thread::spawn(move || {
+        let bridge = app.state::<BrowserBridge>();
+        let client = bridge.connect(pipe);
+        if let Err(e) = handle_session(app.clone(), &client) {
+            log::warn!("[Browser] Session error: {e}");
         }
-    }
+        bridge.disconnect(&client);
+        let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
+    });
 }
 
-fn handle_session(app: AppHandle, pipe: SafeHandle) -> Result<(), String> {
+fn handle_session(app: AppHandle, client: &Arc<Client>) -> Result<(), String> {
+    let pipe = &client.pipe;
     // Byte-stream framing: reads may coalesce multiple frames or split one.
     // Accumulate into `buffer`, then parse every complete frame available,
     // keeping the remainder for the next read.
@@ -890,9 +850,9 @@ fn handle_session(app: AppHandle, pipe: SafeHandle) -> Result<(), String> {
         // object and deadlocked the duplex relay). Unix: plain blocking read,
         // which already has independent read/write state.
         #[cfg(target_os = "windows")]
-        let chunk = unsafe { overlapped_read(pipe.0).map_err(|e| e.to_string())? };
+        let chunk = unsafe { overlapped_read(*pipe.0).map_err(|e| e.to_string())? };
         #[cfg(not(target_os = "windows"))]
-        let chunk = stream_read(&pipe).map_err(|e| e.to_string())?;
+        let chunk = stream_read(pipe).map_err(|e| e.to_string())?;
         if chunk.is_empty() {
             log::info!("[Browser] Native host disconnected");
             return Ok(());
@@ -913,14 +873,15 @@ fn handle_session(app: AppHandle, pipe: SafeHandle) -> Result<(), String> {
             let message: Value = serde_json::from_slice(&buffer[4..4 + length])
                 .map_err(|e| format!("Invalid JSON: {}", e))?;
             buffer.drain(..4 + length);
-            handle_message(app.clone(), &pipe, message)?;
+            handle_message(app.clone(), client, message)?;
         }
     }
 }
 
-fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(), String> {
+fn handle_message(app: AppHandle, pipe: &Arc<Client>, message: Value) -> Result<(), String> {
     let bridge = app.state::<BrowserBridge>();
 
+    let _command = bridge.commands.lock().unwrap();
     // Validate protocol.
     let v = message.get("v").and_then(|v| v.as_u64());
     if v != Some(1) {
@@ -939,7 +900,7 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                 .get("automatic")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false);
-            bridge.automatic_mode.store(automatic, Ordering::Relaxed);
+            pipe.automatic.store(automatic, Ordering::Relaxed);
             bridge.handshake_seen.store(true, Ordering::Relaxed);
             let _ = app.emit(COMPANION_STATUS_EVENT, bridge.status());
             log::info!("[Browser] Hello: automatic={}", automatic);
@@ -966,7 +927,7 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                 return Ok(());
             }
 
-            start_browser_reading(app, pipe, request_id, raw_text)?;
+            start_browser_reading(app.clone(), pipe, request_id, raw_text)?;
         }
         "control" => {
             // Readings and trigger speaks share one control path: every action
@@ -981,6 +942,12 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                 .and_then(|v| v.as_str())
                 .ok_or("Missing action")?;
 
+            let Some(session) = bridge.sessions.lock().unwrap().get(session_id).cloned() else {
+                return Ok(());
+            };
+            if !session.can_control(pipe) {
+                return Ok(());
+            }
             match action {
                 // Explicit events: `playback-toggle-pause` would flip the state, so a
                 // resume sent while playing would pause the reading.
@@ -1004,13 +971,6 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                     // the extension only sends seek for page-started readings.
                     let Some(offset) = message.get("offset").and_then(|v| v.as_u64()) else {
                         log::warn!("[Browser] Seek control without offset");
-                        return Ok(());
-                    };
-                    let session_arc = {
-                        let sessions = bridge.sessions.lock().unwrap();
-                        sessions.get(session_id).cloned()
-                    };
-                    let Some(session) = session_arc else {
                         return Ok(());
                     };
                     if session.kind != SessionKind::Reading {
@@ -1052,13 +1012,7 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
                     // The playback store also reports the cancelled status via
                     // browser_reading_finished; cancel eagerly here so the
                     // session ends even if the webview is unresponsive.
-                    let session_arc = {
-                        let sessions = bridge.sessions.lock().unwrap();
-                        sessions.get(session_id).cloned()
-                    };
-                    if let Some(session) = session_arc {
-                        finish_session(&app, &session, SessionStatus::Cancelled);
-                    }
+                    finish_session(&app, &session, SessionStatus::Cancelled);
                 }
                 _ => {
                     log::warn!("[Browser] Unknown control action: {}", action);
@@ -1076,7 +1030,7 @@ fn handle_message(app: AppHandle, pipe: &SafeHandle, message: Value) -> Result<(
 /// Create the reading session, then trigger synthesis via speak_queued.
 fn start_browser_reading(
     app: AppHandle,
-    pipe: &SafeHandle,
+    pipe: &Arc<Client>,
     request_id: String,
     raw_text: String,
 ) -> Result<(), String> {
@@ -1128,20 +1082,21 @@ fn start_browser_reading(
         status: AtomicU8::new(SessionStatus::Buffering as u8),
         cancelled: AtomicBool::new(false),
         delivered: AtomicBool::new(false),
-        #[cfg(not(target_os = "windows"))]
-        stream: Mutex::new(Some(pipe.clone())),
+        recipients: Mutex::new(vec![Arc::downgrade(pipe)]),
     });
 
     install_session(&app, session.clone());
 
-    // Send acceptance.
-    send_accepted(pipe, &request_id, &reading_id)?;
+    if let Err(e) = send_accepted(pipe, &request_id, &reading_id) {
+        finish_session(&app, &session, SessionStatus::Cancelled);
+        return Err(e);
+    }
 
     // Start the state ticker before synthesis: speak_queued only returns once
     // the whole reading is generated, and the ticker is the only writer of
     // `state` frames, so starting it later would pin the panel at "buffering"
     // for the entire generation even while audio already plays.
-    spawn_state_ticker(app.clone(), session.clone());
+    spawn_state_ticker(session.clone());
 
     // Spawn synthesis via the existing speak_queued command.
     let app_clone = app.clone();
@@ -1221,8 +1176,8 @@ pub fn begin_trigger(app: &AppHandle, trigger_id: &str, trigger: &SpeakTrigger, 
     {
         return;
     }
-    #[cfg(not(target_os = "windows"))]
     let bridge = app.state::<BrowserBridge>();
+    let _command = bridge.commands.lock().unwrap();
     let session = Arc::new(BrowserSession {
         id: trigger_id.to_string(),
         kind: SessionKind::Trigger,
@@ -1236,8 +1191,7 @@ pub fn begin_trigger(app: &AppHandle, trigger_id: &str, trigger: &SpeakTrigger, 
         status: AtomicU8::new(SessionStatus::Buffering as u8),
         cancelled: AtomicBool::new(false),
         delivered: AtomicBool::new(false),
-        #[cfg(not(target_os = "windows"))]
-        stream: Mutex::new(bridge.client.lock().unwrap().clone()),
+        recipients: Mutex::new(Vec::new()),
     });
     install_session(app, session.clone());
     spawn_trigger_announce(
@@ -1276,13 +1230,8 @@ fn spawn_trigger_announce(
             }
             return;
         }
-        #[cfg(not(target_os = "windows"))]
-        {
-            // The connection arrived after the session was built; Unix state
-            // frames flow through the session's own socket, so pick it up now.
-            *session.stream.lock().unwrap() = bridge.client.lock().unwrap().clone();
-        }
-        if let Err(e) = send_to_host(&bridge, &trigger_started_message(&trigger_id, &trigger)) {
+        *session.recipients.lock().unwrap() = bridge.followers();
+        if let Err(e) = session.deliver(&trigger_started_message(&trigger_id, &trigger)) {
             log::warn!("[Browser] trigger-started not delivered: {}", e);
             session.cancelled.store(true, Ordering::Relaxed);
             bridge.sessions.lock().unwrap().remove(&trigger_id);
@@ -1294,7 +1243,7 @@ fn spawn_trigger_announce(
             trigger.source,
             trigger.raw_text.chars().count()
         );
-        spawn_state_ticker(app, session);
+        spawn_state_ticker(session);
     })
 }
 
@@ -1418,15 +1367,14 @@ fn finish_session(app: &AppHandle, session: &Arc<BrowserSession>, status: Sessio
     let seq = session.sequence.fetch_add(1, Ordering::Relaxed) + 1;
     // Terminal frames report the reading's final highlight verdict.
     let reason = degrade_reason(session);
-    let _ = send_state(&bridge, session, seq, status.as_str(), None, reason);
+    let _ = send_state(session, seq, status.as_str(), None, reason);
     bridge.sessions.lock().unwrap().remove(&session.id);
 }
 
 /// Background loop that pushes `state` messages whenever the projected word
 /// or the playback status changes.
-fn spawn_state_ticker(app: AppHandle, session: Arc<BrowserSession>) {
+fn spawn_state_ticker(session: Arc<BrowserSession>) {
     std::thread::spawn(move || {
-        let bridge = app.state::<BrowserBridge>();
         let mut last_word: Option<Option<(usize, usize)>> = None;
         let mut last_status: Option<u8> = None;
         // Outer None = nothing logged yet; inner = current degrade reason.
@@ -1449,7 +1397,7 @@ fn spawn_state_ticker(app: AppHandle, session: Arc<BrowserSession>) {
             let changed = last_status != Some(status_u8) || last_word.as_ref() != Some(&word);
             if changed {
                 let seq = session.sequence.fetch_add(1, Ordering::Relaxed) + 1;
-                if send_state(&bridge, &session, seq, status, word.clone(), reason).is_err() {
+                if send_state(&session, seq, status, word.clone(), reason).is_err() {
                     // Pipe is gone; stop ticking.
                     return;
                 }
@@ -1584,7 +1532,7 @@ fn word_start_at(words: &[WordTiming], offset: usize) -> Option<f64> {
     start
 }
 
-fn send_accepted(pipe: &SafeHandle, request_id: &str, reading_id: &str) -> Result<(), String> {
+fn send_accepted(pipe: &Arc<Client>, request_id: &str, reading_id: &str) -> Result<(), String> {
     let message = json!({
         "v": 1,
         "type": "accepted",
@@ -1602,7 +1550,7 @@ fn send_accepted(pipe: &SafeHandle, request_id: &str, reading_id: &str) -> Resul
     send_frame(pipe, &message)
 }
 
-fn send_rejected(pipe: &SafeHandle, request_id: &str, reason: &str) -> Result<(), String> {
+fn send_rejected(pipe: &Arc<Client>, request_id: &str, reason: &str) -> Result<(), String> {
     log::info!(
         "[Browser] Rejected: request_id={} reason={}",
         request_id,
@@ -1618,7 +1566,6 @@ fn send_rejected(pipe: &SafeHandle, request_id: &str, reason: &str) -> Result<()
 }
 
 fn send_state(
-    bridge: &State<'_, BrowserBridge>,
     session: &BrowserSession,
     seq: u64,
     status: &str,
@@ -1626,22 +1573,34 @@ fn send_state(
     reason: Option<&str>,
 ) -> Result<(), String> {
     let message = state_message(session, seq, status, word, reason);
-    // Windows: the ticker has no stream of its own; it writes through the
-    // global pipe handle. Unix: state flows through the session's own socket.
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(pipe_handle) = bridge.pipe_handle.lock().unwrap().as_ref() {
-            return send_frame(pipe_handle, &message);
-        }
-        Ok(())
+    session.deliver(&message)
+}
+
+impl BrowserSession {
+    fn recipients(&self) -> Vec<Arc<Client>> {
+        self.recipients
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(Weak::upgrade)
+            .filter(|c| self.kind == SessionKind::Reading || c.automatic.load(Ordering::Relaxed))
+            .collect()
     }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = bridge;
-        let stream = session.stream.lock().unwrap().clone();
-        match stream {
-            Some(stream) => send_frame(&stream, &message),
-            None => Ok(()),
+
+    fn can_control(&self, client: &Arc<Client>) -> bool {
+        !self.cancelled.load(Ordering::Relaxed)
+            && self.recipients().iter().any(|c| Arc::ptr_eq(c, client))
+    }
+
+    fn deliver(&self, message: &Value) -> Result<(), String> {
+        let mut delivered = false;
+        for client in self.recipients() {
+            delivered |= send_frame(&client, message).is_ok();
+        }
+        if delivered {
+            Ok(())
+        } else {
+            Err("No reachable browser recipient".into())
         }
     }
 }
@@ -1668,25 +1627,12 @@ fn state_message(
     message
 }
 
-/// Write a frame to the connected host outside any request (no-op when none
-/// is connected).
-fn send_to_host(bridge: &BrowserBridge, message: &Value) -> Result<(), String> {
-    #[cfg(target_os = "windows")]
-    let host = bridge.pipe_handle.lock().unwrap().clone();
-    #[cfg(not(target_os = "windows"))]
-    let host = bridge.client.lock().unwrap().clone();
-    match host {
-        Some(host) => send_frame(&host, message),
-        None => Ok(()),
-    }
-}
-
-fn send_error(pipe: &SafeHandle, message: &str) -> Result<(), String> {
+fn send_error(pipe: &Arc<Client>, message: &str) -> Result<(), String> {
     let payload = json!({"v": 1, "type": "error", "message": message});
     send_frame(pipe, &payload)
 }
 
-fn send_frame(pipe: &SafeHandle, message: &Value) -> Result<(), String> {
+fn send_frame(pipe: &Arc<Client>, message: &Value) -> Result<(), String> {
     let bytes = serde_json::to_vec(message).map_err(|e| format!("Serialize failed: {}", e))?;
     if bytes.is_empty() || bytes.len() > MAX_FRAME - 4 {
         return Err("Frame size out of bounds".into());
@@ -1696,12 +1642,14 @@ fn send_frame(pipe: &SafeHandle, message: &Value) -> Result<(), String> {
     frame.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
     frame.extend_from_slice(&bytes);
 
+    let _write = pipe.writer.lock().unwrap();
+    let pipe = &pipe.pipe;
     // Windows: overlapped write — the session read is parked while this runs,
     // so the write MUST go through on the same overlapped handle.
     // Unix: plain blocking write on the session's own stream.
     #[cfg(target_os = "windows")]
     unsafe {
-        overlapped_write(pipe.0, &frame).map_err(|e| format!("WriteFile failed: {}", e))?;
+        overlapped_write(*pipe.0, &frame).map_err(|e| format!("WriteFile failed: {}", e))?;
     }
     #[cfg(not(target_os = "windows"))]
     stream_write(pipe, &frame).map_err(|e| format!("Socket write failed: {e}"))?;
@@ -1774,8 +1722,7 @@ mod tests {
             status: AtomicU8::new(SessionStatus::Playing as u8),
             cancelled: AtomicBool::new(false),
             delivered: AtomicBool::new(false),
-            #[cfg(not(target_os = "windows"))]
-            stream: Mutex::new(None),
+            recipients: Mutex::new(Vec::new()),
         }
     }
 
@@ -2179,22 +2126,115 @@ mod tests {
         assert_eq!(frame["word"], json!({ "start": 0, "end": 1 }));
     }
 
+    #[cfg(target_os = "windows")]
+    fn test_pair(first: bool) -> (SafeHandle, std::fs::File) {
+        let name = format!(
+            r"\\.\pipe\copyspeech-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        );
+        let wide: Vec<_> = name.encode_utf16().chain([0]).collect();
+        let server = create_pipe(&wide, first).unwrap();
+        let open = move || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(name)
+                .unwrap()
+        };
+        let peer = if first {
+            // Exercise the already-connected case.
+            let peer = open();
+            connect_pipe(&server).unwrap();
+            peer
+        } else {
+            let peer = std::thread::spawn(open);
+            connect_pipe(&server).unwrap();
+            peer.join().unwrap()
+        };
+        (server, peer)
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn test_pair(_first: bool) -> (SafeHandle, std::os::unix::net::UnixStream) {
+        let (server, peer) = std::os::unix::net::UnixStream::pair().unwrap();
+        (SafeHandle(server), peer)
+    }
+
+    fn read_message(peer: &mut impl std::io::Read) -> Value {
+        let mut len = [0; 4];
+        peer.read_exact(&mut len).unwrap();
+        let mut bytes = vec![0; u32::from_le_bytes(len) as usize];
+        peer.read_exact(&mut bytes).unwrap();
+        serde_json::from_slice(&bytes).unwrap()
+    }
+
     #[test]
     fn triggers_need_a_connected_host_with_double_copy_highlighting_on() {
         let bridge = BrowserBridge::new();
-        bridge.automatic_mode.store(true, Ordering::Relaxed);
-        assert!(!bridge.follows_triggers(), "no host connected");
-        bridge.connected.store(true, Ordering::Relaxed);
+        assert!(!bridge.follows_triggers());
+        let (pipe, _peer) = test_pair(true);
+        let client = bridge.connect(pipe);
+        assert!(!bridge.follows_triggers(), "no hello yet");
+        client.automatic.store(true, Ordering::Relaxed);
         assert!(bridge.follows_triggers());
-        bridge.automatic_mode.store(false, Ordering::Relaxed);
+        client.automatic.store(false, Ordering::Relaxed);
         assert!(!bridge.follows_triggers(), "setting off");
-        bridge.automatic_mode.store(true, Ordering::Relaxed);
-        set_client(&bridge, None);
+        client.automatic.store(true, Ordering::Relaxed);
+        bridge.disconnect(&client);
         assert!(!bridge.follows_triggers());
         assert!(
-            !bridge.automatic_mode.load(Ordering::Relaxed),
-            "a disconnect forgets the setting until the next hello"
+            !client.automatic.load(Ordering::Relaxed),
+            "forget setting on disconnect"
         );
+    }
+
+    #[test]
+    fn two_browsers_isolate_readings_and_share_opted_in_triggers() {
+        let bridge = BrowserBridge::new();
+        let (first, mut chrome_peer) = test_pair(true);
+        let chrome = bridge.connect(first);
+        chrome.automatic.store(true, Ordering::Relaxed);
+        let (second, mut firefox_peer) = test_pair(false);
+        let firefox = bridge.connect(second);
+        assert!(bridge.follows_triggers());
+        assert_eq!(bridge.followers().len(), 1);
+
+        let reading = session_with("a", "a", vec![], None);
+        reading
+            .recipients
+            .lock()
+            .unwrap()
+            .push(Arc::downgrade(&firefox));
+        assert!(reading.can_control(&firefox));
+        assert!(!reading.can_control(&chrome));
+        send_state(&reading, 1, "playing", None, None).unwrap();
+        assert_eq!(read_message(&mut firefox_peer)["reading_id"], "r");
+
+        firefox.automatic.store(true, Ordering::Relaxed);
+        let trigger = trigger_session("a", "a");
+        *trigger.recipients.lock().unwrap() = bridge.followers();
+        send_state(&trigger, 1, "playing", None, None).unwrap();
+        for peer in [&mut chrome_peer, &mut firefox_peer] {
+            assert_eq!(read_message(peer)["trigger_id"], "trigger-1");
+        }
+        bridge.disconnect(&chrome);
+        assert!(bridge.status().connected && bridge.follows_triggers());
+        assert!(!trigger.can_control(&chrome));
+        send_state(&trigger, 2, "completed", None, None).unwrap();
+        assert_eq!(read_message(&mut firefox_peer)["status"], "completed");
+        drop(chrome);
+        drop(chrome_peer);
+        let (replacement, mut peer) = test_pair(false);
+        let new_chrome = bridge.connect(replacement);
+        new_chrome.automatic.store(true, Ordering::Relaxed);
+        assert!(!trigger.can_control(&new_chrome));
+        assert!(!reading.can_control(&new_chrome));
+        send_accepted(&new_chrome, "new", "browser-new").unwrap();
+        assert_eq!(read_message(&mut peer)["reading_id"], "browser-new");
+        bridge.disconnect(&new_chrome);
+        bridge.disconnect(&firefox);
+        assert!(!bridge.status().connected);
     }
 
     #[test]

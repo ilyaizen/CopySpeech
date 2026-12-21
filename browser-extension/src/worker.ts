@@ -9,6 +9,8 @@ import {
   type TriggerStarted
 } from "./protocol";
 
+declare const FIREFOX_BUILD: boolean;
+
 // Deliverables are worker-built objects given to chrome.tabs.sendMessage, which
 // types its payload through an unresolved generic; hand-roll the variants it
 // actually sends and let deliver() stamp the document token.
@@ -270,7 +272,7 @@ async function capture(
         if (main) {
           // pdf: true means the page's PDF reader hook is not loaded: inject pdf.js before the reader
           // capture asks for it. A failed injection leaves no hook, and the capture reports that.
-          if (main.pdf)
+          if (main.pdf && !(typeof FIREFOX_BUILD !== "undefined" && FIREFOX_BUILD))
             await chrome.scripting
               .executeScript({
                 target: { tabId, documentIds: [main.documentId] },
@@ -327,7 +329,7 @@ chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => 
   // the full initialize for the real `automatic` value; a warm worker only
   // reconnects a port that died and nothing else has revived.
   if (message.type === "wake") {
-    if (!automatic || !port) void initialize();
+    if (!automatic || !port) void initialize(false);
     return;
   }
   const r = route;
@@ -486,11 +488,11 @@ chrome.permissions.onAdded.addListener(() => {
 });
 // Serialize registration updates when permission and settings events arrive together.
 let initialization = Promise.resolve();
-function initialize() {
-  initialization = initialization.catch(() => {}).then(applySettings);
+function initialize(refreshScripts = true) {
+  initialization = initialization.catch(() => {}).then(() => applySettings(refreshScripts));
   return initialization;
 }
-async function applySettings() {
+async function applySettings(refreshScripts: boolean) {
   const settings = await chrome.storage.local.get(["automatic", "selectionBubble"]);
   const origins = await permittedOrigins();
   // On unless turned off; it still needs at least one permitted website.
@@ -498,6 +500,8 @@ async function applySettings() {
   port?.postMessage({ v: 1, type: "hello", automatic });
   if (automatic) connect();
   else if (!route) await release();
+  // A copy can revive the port without reinjecting every permitted frame.
+  if (!refreshScripts) return;
   // "paragraph-hover" is a legacy id: installed browsers keep this registration across updates.
   const scripts = await chrome.scripting.getRegisteredContentScripts({ ids: ["paragraph-hover"] });
   // The Read aloud bubble and trigger highlighting need the content script

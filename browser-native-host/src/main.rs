@@ -1,5 +1,5 @@
 // Native messaging host binary: stdin/stdout framing to Windows named pipe bridge.
-// Chrome/Edge launches this process; it forwards protocol messages to the running CopySpeech app.
+// Each browser launches its own process; it forwards protocol messages to the running CopySpeech app.
 //
 // Both legs run concurrently: the desktop replies to `start` only (hello/state are
 // log-only or unsolicited), so lockstep request/response forwarding deadlocks —
@@ -238,9 +238,8 @@ impl io::Write for PipeChannel {
 fn open_pipe(pipe_name: &str) -> std::io::Result<PipeChannel> {
     let wide: Vec<u16> = pipe_name.encode_utf16().chain(std::iter::once(0)).collect();
     let name = windows::core::PCWSTR(wide.as_ptr());
-    // The desktop serves one client at a time. A new reading started while the
-    // previous host is still exiting finds the instance busy; wait for the
-    // server to re-listen instead of failing the reading.
+    // Concurrent launches can race the creation of the next pipe instance.
+    // Wait for the listener before retrying.
     let mut attempts = 0;
     let handle = loop {
         let opened = unsafe {
@@ -290,10 +289,7 @@ fn resolve_endpoint(endpoint: &str) -> std::path::PathBuf {
     dir.join(endpoint)
 }
 
-/// Linux: connect to the desktop bridge's Unix stream socket. One client at a
-/// time is served, so a busy server surfaces here as a connect error and the
-/// worker shows CopySpeech as unavailable — no wait-and-retry policy to keep
-/// in sync with the desktop.
+/// Linux and macOS use one Unix stream per browser connection.
 #[cfg(not(windows))]
 fn open_channel(endpoint: &str) -> std::io::Result<PipeChannel> {
     let path = resolve_endpoint(endpoint);

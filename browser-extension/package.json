@@ -1,11 +1,14 @@
 {
   "name": "copyspeech-browser-companion",
   "private": true,
-  "version": "0.3.3",
+  "version": "0.4.2",
   "type": "module",
   "scripts": {
     "build": "bun build.mjs chrome",
     "build:firefox": "bun build.mjs firefox",
+    "package:firefox": "bun run build:firefox && bunx --package web-ext@10.10.0 web-ext lint -s dist-firefox && bunx --package web-ext@10.10.0 web-ext build -s dist-firefox --overwrite-dest",
+    "source:firefox": "tar -czf web-ext-artifacts/source.tar.gz -C .. browser-extension/src browser-extension/build.mjs browser-extension/bun.lock browser-extension/package.json browser-extension/manifest.json browser-extension/options.css browser-extension/options.html browser-extension/READABILITY-LICENSE.txt browser-extension/BUILD.md browser-native-host/com.copyspeech.browser.firefox.json src-tauri/icons/32x32.png src-tauri/icons/64x64.png src-tauri/icons/128x128.png",
+    "sign:firefox": "bun run source:firefox && bunx --package web-ext@10.10.0 web-ext sign -s dist-firefox --channel unlisted --no-input --upload-source-code web-ext-artifacts/source.tar.gz",
     "check": "tsc --noEmit",
     "test": "bun test tests/anchor.test.ts tests/protocol.test.ts tests/worker.test.ts tests/glide.test.ts tests/pdf-layout.test.ts",
     "test:browser": "bun run build && playwright test --config playwright.config.ts"

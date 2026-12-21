@@ -1,8 +1,8 @@
-// Chromium native-messaging registration, companion staging, and browser launch helpers.
+// Native-messaging registration, Chromium companion staging, and browser launch helpers.
 //
 // Installed builds ship `copyspeech-browser-host` (`.exe` on Windows) and the
 // unpacked companion bundle. On launch, the app stages the companion bundle into
-// user app-data and registers the native host across detected Chromium browsers.
+// user app-data and registers the native host for Chromium browsers and Firefox on Windows.
 // Dev builds stage the companion bundle but skip native-host registration so a
 // developer's repo host registration is never overwritten.
 
@@ -22,6 +22,8 @@ pub const CHROME_WEB_STORE_URL: Option<&str> = None;
 
 #[cfg(target_os = "windows")]
 const CHROME_HOSTS_KEY: &str = r"Software\Google\Chrome\NativeMessagingHosts";
+#[cfg(target_os = "windows")]
+const FIREFOX_HOSTS_KEY: &str = r"Software\Mozilla\NativeMessagingHosts";
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DetectedBrowser {
@@ -160,12 +162,6 @@ pub fn ensure_browser_registrations(resource_dir: &Path) -> Result<bool, String>
         return Ok(false);
     };
     register_for_platform(resource_dir, &bundled_host)
-}
-
-/// Backwards-compatible alias for `ensure_browser_registrations`.
-#[allow(dead_code)]
-pub fn ensure_chrome_registration(resource_dir: &Path) -> Result<bool, String> {
-    ensure_browser_registrations(resource_dir)
 }
 
 fn find_bundled_host(resource_dir: &Path) -> Option<PathBuf> {
@@ -404,7 +400,22 @@ fn register_for_platform(resource_dir: &Path, bundled_host: &Path) -> Result<boo
             changed = true;
         }
     }
+    let firefox_path = manifest_path.with_extension("firefox.json");
+    changed |= register_firefox(bundled_host, &firefox_path, FIREFOX_HOSTS_KEY)?;
     Ok(changed)
+}
+
+#[cfg(target_os = "windows")]
+fn register_firefox(host: &Path, path: &Path, hosts_key: &str) -> Result<bool, String> {
+    // The extension build reads its Gecko ID from the same allowlist.
+    let mut manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../browser-native-host/com.copyspeech.browser.firefox.json"
+    ))
+    .map_err(|e| format!("Invalid Firefox host manifest: {e}"))?;
+    manifest["path"] = plain_path(host).into();
+    let changed = write_manifest_if_changed(path, &manifest.to_string())?;
+    let registered = point_registry_at(hosts_key, path)?;
+    Ok(changed || registered)
 }
 
 #[cfg(target_os = "windows")]
@@ -756,6 +767,38 @@ mod tests {
 
     fn fake_host(dir: &Path) {
         std::fs::write(dir.join(HOST_EXE), b"stub").expect("fake host");
+    }
+
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn firefox_registration_tracks_host_moves_and_preserves_chrome() {
+        let scratch = Scratch::new("firefox");
+        let chrome = scratch.dir.join(format!("{HOST_NAME}.json"));
+        let firefox = chrome.with_extension("firefox.json");
+        let host = scratch.dir.join(HOST_EXE);
+        let key = scratch.hosts_key();
+        let chrome_json = host_manifest_json(&host);
+        std::fs::write(&chrome, &chrome_json).unwrap();
+        assert!(register_firefox(&host, &firefox, &key).unwrap());
+        assert!(!register_firefox(&host, &firefox, &key).unwrap());
+        let moved = scratch.dir.join("new install").join(HOST_EXE);
+        assert!(register_firefox(&moved, &firefox, &key).unwrap());
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&firefox).unwrap()).unwrap();
+        assert_eq!(manifest["name"], HOST_NAME);
+        assert_eq!(manifest["path"], plain_path(&moved));
+        assert_eq!(
+            manifest["allowed_extensions"],
+            serde_json::json!(["copyspeech-companion@ilyaizen.github.io"])
+        );
+        assert!(manifest.get("allowed_origins").is_none());
+        assert_eq!(std::fs::read_to_string(chrome).unwrap(), chrome_json);
+        let registered: String = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey(format!(r"{key}\{HOST_NAME}"))
+            .unwrap()
+            .get_value("")
+            .unwrap();
+        assert_eq!(registered, plain_path(&firefox));
     }
 
     #[test]

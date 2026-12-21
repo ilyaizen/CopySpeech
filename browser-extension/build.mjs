@@ -20,7 +20,6 @@ await mkdir(outdir, { recursive: true });
 
 // Firefox 153 is the first release with documentId targeting (tabs.sendMessage,
 // scripting.executeScript documentIds, sender.documentId); the worker needs all three.
-const FIREFOX_GECKO_ID = "copyspeech-companion@ilyaizen.github.io";
 const FIREFOX_MIN_VERSION = "153.0";
 
 const results = await Promise.all([
@@ -32,16 +31,20 @@ const results = await Promise.all([
     format: "iife",
     minify: true
   }),
-  // pdf.js is injected on demand into PDF tabs. Its IIFE needs an import.meta.url for its worker paths.
-  build({
-    entrypoints: ["src/pdf.ts"],
-    outdir,
-    naming: "pdf.js",
-    target: "browser",
-    format: "iife",
-    minify: true,
-    define: { "import.meta.url": JSON.stringify("chrome-extension://copyspeech/pdf.js") }
-  }),
+  // Firefox protects its PDF viewer from extension injection.
+  ...(target === "chrome"
+    ? [
+        build({
+          entrypoints: ["src/pdf.ts"],
+          outdir,
+          naming: "pdf.js",
+          target: "browser",
+          format: "iife",
+          minify: true,
+          define: { "import.meta.url": JSON.stringify("chrome-extension://copyspeech/pdf.js") }
+        })
+      ]
+    : []),
   // Firefox background event pages load classic scripts; Chrome's service worker takes ESM.
   build({
     entrypoints: ["src/worker.ts"],
@@ -49,6 +52,7 @@ const results = await Promise.all([
     naming: "worker.js",
     target: "browser",
     format: target === "firefox" ? "iife" : "esm",
+    define: { FIREFOX_BUILD: JSON.stringify(target === "firefox") },
     minify: true
   }),
   build({
@@ -66,6 +70,9 @@ for (const result of results) {
 
 // Chrome ships manifest.json verbatim. Firefox gets the derived manifest.
 if (target === "firefox") {
+  const host = await Bun.file("../browser-native-host/com.copyspeech.browser.firefox.json").json();
+  if (host.allowed_extensions?.length !== 1 || !host.allowed_extensions[0])
+    throw new Error("Expected one Firefox companion ID in the native host manifest.");
   const base = JSON.parse(await Bun.file("manifest.json").text());
   // Chrome-only keys: key pins a Chrome ID; minimum_chrome_version does not apply to Firefox.
   const { key: _key, minimum_chrome_version: _min, background: _bg, ...rest } = base;
@@ -74,7 +81,7 @@ if (target === "firefox") {
     background: { scripts: ["worker.js"] },
     browser_specific_settings: {
       gecko: {
-        id: FIREFOX_GECKO_ID,
+        id: host.allowed_extensions[0],
         strict_min_version: FIREFOX_MIN_VERSION,
         data_collection_permissions: { required: ["none"] }
       }
@@ -84,8 +91,9 @@ if (target === "firefox") {
 } else {
   await Bun.write(`${outdir}/manifest.json`, Bun.file("manifest.json"));
 }
-for (const file of ["options.html", "options.css", "READABILITY-LICENSE.txt", "PDFJS-LICENSE.txt"])
-  await Bun.write(`${outdir}/${file}`, Bun.file(file));
+const assets = ["options.html", "options.css", "READABILITY-LICENSE.txt"];
+if (target === "chrome") assets.push("PDFJS-LICENSE.txt");
+for (const file of assets) await Bun.write(`${outdir}/${file}`, Bun.file(file));
 await mkdir(`${outdir}/icons`, { recursive: true });
 for (const size of [32, 64, 128]) {
   await Bun.write(

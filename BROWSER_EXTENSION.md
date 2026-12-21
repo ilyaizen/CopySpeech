@@ -2,7 +2,12 @@
 
 CopySpeech Companion is a Chromium and Firefox extension for reading a text selection aloud
 without leaving the current page. It works with the running Windows desktop app
-through Chrome native messaging and a local named pipe.
+through native messaging and a local named pipe.
+
+Chrome and Firefox can stay connected together. One reading plays at a time.
+Only the browser that starts a page reading receives its progress and can control it.
+Double-copy and hotkey readings send the selected text to every connected companion
+with **Highlight when I double-copy** enabled.
 
 ## What it does
 
@@ -88,7 +93,7 @@ current-word marker, while the fragments around it still follow the word.
 
 ## Chrome registration
 
-Installed Windows builds register Chrome automatically. On launch, CopySpeech
+Installed Windows builds register Chrome and detected Chromium browsers automatically. On launch, CopySpeech
 writes `com.copyspeech.browser.json` next to its bundled
 `copyspeech-browser-host.exe` and points
 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.copyspeech.browser` at it.
@@ -109,7 +114,7 @@ The Windows release workflow runs this step before the Tauri build.
 
 ## Developer setup
 
-This is currently a developer preview, not a packaged extension.
+Use these steps for an unpacked Chromium development build.
 
 1. Build the native host from `browser-native-host/` and update
    `browser-native-host/com.copyspeech.browser.json` with its absolute `.exe`
@@ -121,26 +126,27 @@ This is currently a developer preview, not a packaged extension.
 
 ### Firefox
 
-The Firefox build needs Firefox 153 or later. Earlier versions lack the
-document-targeted messaging and injection the companion uses.
+Firefox 153 or later supports the document IDs used for injection and messaging.
+Installed Windows builds register the Firefox host at launch. Debug builds skip registration.
+On Linux, run `browser-native-host/install-linux.sh`.
 
-1. Run `bun run build:firefox` in `browser-extension/`. This writes
-   `browser-extension/dist-firefox/` with a Firefox manifest derived from
-   `manifest.json`.
-2. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**,
-   and select `dist-firefox/manifest.json`. Temporary add-ons unload on restart.
-3. On the add-on's details page, turn on **Allow access to file URLs** if you
-   want double-copy highlighting in local files.
-4. Register the native host for Firefox. The host manifest uses
-   `allowed_extensions` with the gecko ID `copyspeech-companion@ilyaizen.github.io`.
-   - Linux: `browser-native-host/install-linux.sh` writes both manifests and
-     registers Firefox in `~/.mozilla/native-messaging-hosts/`.
-   - Windows: point the registry default value at the Firefox manifest:
-     `reg add "HKCU\Software\Mozilla\NativeMessagingHosts\com.copyspeech.browser" /ve /t REG_SZ /d "D:\Projects\CopySpeech\browser-native-host\com.copyspeech.browser.firefox.json" /f`
+1. Start the updated desktop app.
+2. In Firefox, open `about:addons`. Select the gear, then **Install Add-on From File**.
+3. Select the Mozilla-signed `.xpi` when available. Allow access to sites where you want automatic highlighting.
 
-The gecko ID is a release identity. Changing it breaks the native host's
-`allowed_extensions` and any signed build, so keep it stable.
+For local testing, run `bun install` and `bun run package:firefox` in `browser-extension/`.
+Open `about:debugging#/runtime/this-firefox` and choose **Load Temporary Add-on**.
+Select the ZIP in `web-ext-artifacts/`. Firefox removes temporary add-ons on restart.
 
-Still open for releases: the Windows build registers Chrome only. Edge and
-Firefox registration, Linux and macOS packaging, and removing the registry
-entry on uninstall are not covered yet.
+### Sign an unlisted Firefox release
+
+Use a new companion version in `browser-extension/manifest.json` and `browser-extension/package.json` for each Mozilla submission.
+The build reads the Gecko ID from `browser-native-host/com.copyspeech.browser.firefox.json`. Keep it stable.
+
+1. Configure Mozilla API credentials as `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in GitHub Actions secrets.
+2. Run **Build Windows Installer** with **sign_firefox** enabled for the new companion version.
+3. Check the signed XPI on the draft release before publication.
+
+The signing step sends the bundle and a source archive to Mozilla for review.
+Leave signing off for desktop-only builds. The workflow always validates the Firefox package.
+For local signing, set the same environment variables. Run `bun run package:firefox` before `bun run sign:firefox` in `browser-extension/`.

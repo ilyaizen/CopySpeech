@@ -153,10 +153,11 @@ test("a page-copy wake revives the native-host port a disconnect killed", async 
   await settle();
   expect(badgeTexts.at(-1)).toBe("!");
   expect(connectCount).toBe(3);
-  // The next copy on a permitted page pings the worker: it must initialize
-  // and reconnect, so the trigger that copy starts has a port to land on.
+  // Reconnecting must leave registered scripts and already open pages alone.
+  const before = [registrations.length, injections.length, delivered.length];
   hooks.message({ type: "wake" }, { tab: { id: 7 }, frameId: 0, documentId: "d" }, () => {});
   await settle();
+  expect([registrations.length, injections.length, delivered.length]).toEqual(before);
   expect(connectCount).toBe(4);
   expect(sent.filter((x) => x.type === "hello")).toHaveLength(5);
   // A live connection heals the stale badge.
