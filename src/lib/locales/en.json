@@ -914,10 +914,7 @@
   "tray": {
     "open": "Open CopySpeech",
     "stop": "Stop reading",
-    "listening": "● Listening",
-    "paused": "○ Paused",
-    "speakClipboard": "Speak Clipboard Now",
-    "settings": "Settings...",
+    "listening": "Listening",
     "quit": "Quit"
   }
 }

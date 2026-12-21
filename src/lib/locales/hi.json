@@ -873,10 +873,7 @@
   "tray": {
     "open": "CopySpeech खोलें",
     "stop": "पढ़ना रोकें",
-    "listening": "● सुन रहा है",
-    "paused": "○ रुका हुआ",
-    "speakClipboard": "अभी क्लिपबोर्ड पढ़ें",
-    "settings": "सेटिंग्स...",
+    "listening": "सुन रहा है",
     "quit": "बंद करें"
   }
 }

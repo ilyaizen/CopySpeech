@@ -873,10 +873,7 @@
   "tray": {
     "open": "Открыть CopySpeech",
     "stop": "Остановить чтение",
-    "listening": "● Ожидание",
-    "paused": "○ Пауза",
-    "speakClipboard": "Озвучить буфер обмена",
-    "settings": "Настройки...",
+    "listening": "Ожидание",
     "quit": "Выход"
   }
 }

@@ -1177,9 +1177,8 @@ pub async fn speak_now(
     result
 }
 
-/// Speak the clipboard for a tray or hotkey press. `trigger` is the hotkey's
-/// browser-companion source, and `None` for the tray.
-pub fn speak_clipboard(app: &AppHandle, trigger: Option<TriggerSource>) {
+/// Speak the clipboard for a global hotkey press, tagged for the browser companion.
+pub fn speak_clipboard(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let result = speak_now(
@@ -1189,7 +1188,7 @@ pub fn speak_clipboard(app: &AppHandle, trigger: Option<TriggerSource>) {
             app.state(),
             None,
             None,
-            trigger,
+            Some(TriggerSource::Hotkey),
         )
         .await;
         if let Err(error) = result {

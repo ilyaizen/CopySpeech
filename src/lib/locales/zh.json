@@ -873,10 +873,7 @@
   "tray": {
     "open": "打开 CopySpeech",
     "stop": "停止朗读",
-    "listening": "● 监听中",
-    "paused": "○ 已暂停",
-    "speakClipboard": "立即朗读剪贴板",
-    "settings": "设置...",
+    "listening": "监听中",
     "quit": "退出"
   }
 }

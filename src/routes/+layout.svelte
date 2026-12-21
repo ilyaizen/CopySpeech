@@ -108,6 +108,7 @@
     isHudWindow,
     isHud: () => isHud,
     pathname: () => page.url.pathname,
+    hasUnsavedEdits: () => saveBar.visible,
     goto,
     syncConfig
   });

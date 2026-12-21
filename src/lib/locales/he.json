@@ -873,10 +873,7 @@
   "tray": {
     "open": "פתיחת CopySpeech",
     "stop": "עצירת ההקראה",
-    "listening": "● מקשיב",
-    "paused": "○ מושהה",
-    "speakClipboard": "הקרא את הלוח עכשיו",
-    "settings": "הגדרות...",
+    "listening": "מקשיב",
     "quit": "יציאה"
   }
 }

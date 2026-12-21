@@ -27,20 +27,19 @@ status: current
 
 # Trigger
 
-The trigger starts speech from the desktop. Three inputs start a reading: a double-copy of clipboard text, a global hotkey, and the tray menu. The trigger code reads the clipboard or the key press. It then hands one reading to the speech path. Text cleanup, synthesis, and playback belong to other features.
+The trigger starts speech from the desktop. Two inputs start a reading: a double-copy of clipboard text and a global hotkey. The trigger code reads the clipboard or the key press. It then hands one reading to the speech path. Text cleanup, synthesis, and playback belong to other features.
 
 ## Use cases
 
 - Copy the same text twice within the double-copy window to hear it (`src-tauri/src/clipboard/mod.rs:TriggerContext::handle_change`).
 - Press the global hotkey to speak the clipboard. The app does not register it on Wayland (`src-tauri/src/hotkey.rs:try_register`).
-- Choose "Speak clipboard" in the tray menu (`src-tauri/src/tray.rs:build`, item `speak`).
-- Turn listening on or off from the tray, Quick settings, or Settings (`src-tauri/src/tray.rs:set_listening`).
+- Turn listening on or off from the tray Listening check item, Quick settings, or Settings (`src-tauri/src/tray.rs:set_listening`).
 - See a short notice after the first copy when the HUD is on (`src-tauri/src/hud.rs:show_hud_clipboard_copied`).
 
 ## Who uses it
 
 - Desktop user: the only direct actor. Copies text, presses the hotkey, or clicks the tray.
-- Browser companion: receives a trigger tag with each double-copy and hotkey reading, so it can match the page selection (`src-tauri/src/clipboard/mod.rs:204`, `src-tauri/src/commands/tts/synthesis.rs:speak_now_internal`). Tray readings carry no tag (`src-tauri/src/tray.rs:327`).
+- Browser companion: receives a trigger tag with each double-copy and hotkey reading, so it can match the page selection (`src-tauri/src/clipboard/mod.rs:204`, `src-tauri/src/commands/tts/synthesis.rs:speak_now_internal`).
 - Web UI: receives `speak-request` and calls `speak_queued` (`src/routes/layout-startup.ts`). Settings and Quick settings write the trigger fields.
 - Control server: not a trigger source. Its `POST /speak` route is covered in [external control](../external-control/README.md). The Wayland hotkey hint points users at it (see [flows](flows.md)).
 
@@ -78,7 +77,6 @@ flowchart LR
     layout -->|"invoke"| queued
     keys --> hotkey --> speakclip
     hotkey --> cfg
-    tray -->|"speak"| speakclip
     tray -->|"toggle"| flag
     speakclip --> speaknow
     settings -->|"set_config, set_listening"| cfg

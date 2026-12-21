@@ -16,7 +16,7 @@ vi.mock("#lib/utils/history-events", () => ({
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.tauriInvoke }));
 
-function shell(hasConfig: boolean, hud = false, pathname = "/") {
+function shell(hasConfig: boolean, hud = false, pathname = "/", unsaved = false) {
   vi.resetAllMocks();
   const live = new Map<
     string,
@@ -47,6 +47,7 @@ function shell(hasConfig: boolean, hud = false, pathname = "/") {
     isHudWindow: hud,
     isHud: () => page.url.pathname === "/hud",
     pathname: () => page.url.pathname,
+    hasUnsavedEdits: () => unsaved,
     goto,
     syncConfig
   });
@@ -104,7 +105,7 @@ it.each([
   await app.destroy();
 });
 
-it.each(["open-settings", "speak-request"])(
+it.each(["open-play", "speak-request"])(
   "unlistens a %s registration that resolves after teardown",
   async (eventName) => {
     const app = shell(false);
@@ -127,3 +128,19 @@ it.each(["open-settings", "speak-request"])(
     for (const unlisten of app.unlisteners) expect(unlisten).toHaveBeenCalledOnce();
   }
 );
+
+it.each([
+  ["/voices", false, true],
+  ["/settings", false, true],
+  ["/", false, false],
+  ["/onboarding", false, false],
+  ["/voices", true, false]
+] as const)("open-play at %s with unsaved=%s navigates: %s", async (path, unsaved, navigates) => {
+  const app = shell(true, false, path, unsaved);
+  await app.mount();
+  app.goto.mockClear();
+  await app.live.get("open-play")!({ payload: { text: "", trigger: null } });
+  if (navigates) expect(app.goto).toHaveBeenCalledWith("/");
+  else expect(app.goto).not.toHaveBeenCalled();
+  await app.destroy();
+});

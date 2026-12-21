@@ -873,10 +873,7 @@
   "tray": {
     "open": "فتح CopySpeech",
     "stop": "إيقاف القراءة",
-    "listening": "● في وضع الاستماع",
-    "paused": "○ متوقف مؤقتًا",
-    "speakClipboard": "قراءة الحافظة الآن",
-    "settings": "الإعدادات...",
+    "listening": "في وضع الاستماع",
     "quit": "خروج"
   }
 }

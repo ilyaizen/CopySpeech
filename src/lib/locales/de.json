@@ -873,10 +873,7 @@
   "tray": {
     "open": "CopySpeech öffnen",
     "stop": "Vorlesen stoppen",
-    "listening": "● Lauscht",
-    "paused": "○ Pausiert",
-    "speakClipboard": "Zwischenablage jetzt vorlesen",
-    "settings": "Einstellungen...",
+    "listening": "Lauscht",
     "quit": "Beenden"
   }
 }

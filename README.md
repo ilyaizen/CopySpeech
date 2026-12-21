@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/6ca5c67c-2c83-4ce5-bcc9-8db4c6c4b164
 
 ## Features
 
-- **Double-copy trigger.** No hotkey needed. The tray and the Play page also start playback.
+- **Double-copy trigger.** No hotkey needed. The Play page also starts playback.
 - **17 built-in engines.** Run them locally or in the cloud. Add any CLI tool or HTTP endpoint. See [docs/engines.md](docs/engines.md).
   - Local: tiny-voca (default, English text only), Kale TTS (Windows, English text only), Tontaube Flash (English text only), Kokoro, Piper, Kitten, Qwen3-TTS, Pocket.
   - Cloud: Edge-TTS (no API key), OpenAI, ElevenLabs, Cartesia, Fish Audio, xAI, Mistral, Google Gemini, Microsoft Azure.
@@ -52,7 +52,7 @@ Download a build from [Releases](https://github.com/ilyaizen/CopySpeech/releases
 
 On first launch, onboarding asks you to pick an engine and a voice. tiny-voca is the default on every OS. Windows also offers Kale TTS.
 
-**Linux:** Wayland blocks global hotkeys. Use double-copy or the tray.
+**Linux:** Wayland blocks global hotkeys. Use double-copy or the Play page.
 
 ### Browser companion (Chrome)
 

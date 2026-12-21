@@ -5,7 +5,7 @@ use crate::tray_labels;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 #[cfg(target_os = "windows")]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
@@ -252,15 +252,6 @@ pub fn set_listening(app: &AppHandle, enabled: bool) {
 /// so a failed or hidden tray opens the main window at launch instead.
 pub fn build(app: &AppHandle, show_tray_icon: bool) -> tauri::Result<bool> {
     app.manage(TrayState::new()?);
-    let version = app.package_info().version.to_string();
-    let version_item = MenuItem::with_id(
-        app,
-        "version",
-        format!("CopySpeech v{version}"),
-        false,
-        None::<&str>,
-    )?;
-    let sep1 = PredefinedMenuItem::separator(app)?;
     // Labels follow the saved locale; `tray_labels::apply` re-applies them on change.
     let labels = {
         let cfg = app.state::<Mutex<AppConfig>>();
@@ -269,46 +260,27 @@ pub fn build(app: &AppHandle, show_tray_icon: bool) -> tauri::Result<bool> {
     };
     let listening = app.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
     let open_item = MenuItem::with_id(app, "open", &labels.open, true, None::<&str>)?;
-    let stop_item = MenuItem::with_id(app, "stop", &labels.stop, false, None::<&str>)?;
-    let toggle_item = MenuItem::with_id(
+    let toggle_item = CheckMenuItem::with_id(
         app,
         "toggle",
-        if listening {
-            &labels.listening
-        } else {
-            &labels.paused
-        },
+        &labels.listening,
         true,
+        listening,
         None::<&str>,
     )?;
-    let speak_item = MenuItem::with_id(app, "speak", labels.speak_clipboard, true, None::<&str>)?;
-    let sep2 = PredefinedMenuItem::separator(app)?;
-    let settings_item = MenuItem::with_id(app, "settings", labels.settings, true, Some("Ctrl+,"))?;
-    let sep3 = PredefinedMenuItem::separator(app)?;
-    let quit_item = MenuItem::with_id(app, "quit", labels.quit, true, Some("Ctrl+Q"))?;
+    let stop_item = MenuItem::with_id(app, "stop", &labels.stop, false, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let quit_item = MenuItem::with_id(app, "quit", &labels.quit, true, Some("Ctrl+Q"))?;
     app.manage(tray_labels::TrayItems {
         open: open_item.clone(),
-        stop: stop_item.clone(),
         toggle: toggle_item.clone(),
-        speak: speak_item.clone(),
-        settings: settings_item.clone(),
+        stop: stop_item.clone(),
         quit: quit_item.clone(),
     });
 
     let menu = Menu::with_items(
         app,
-        &[
-            &version_item,
-            &sep1,
-            &open_item,
-            &toggle_item,
-            &speak_item,
-            &stop_item,
-            &sep2,
-            &settings_item,
-            &sep3,
-            &quit_item,
-        ],
+        &[&open_item, &toggle_item, &stop_item, &separator, &quit_item],
     )?;
 
     let tray_result = TrayIconBuilder::with_id("main")
@@ -324,11 +296,6 @@ pub fn build(app: &AppHandle, show_tray_icon: bool) -> tauri::Result<bool> {
                 let listening = app.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
                 set_listening(app, !listening);
             }
-            "speak" => {
-                log::info!("Tray: speak clipboard");
-                crate::commands::speak_clipboard(app, None);
-            }
-            "settings" => show_settings(app),
             "quit" => {
                 crate::tts::local_daemon::shutdown();
                 app.exit(0);
@@ -396,11 +363,8 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
-}
-
-pub fn show_settings(app: &AppHandle) {
-    show_main_window(app);
-    let _ = app.emit_to("main", "open-settings", ());
+    // The webview returns to the Play page unless onboarding or unsaved edits hold it.
+    let _ = app.emit_to("main", "open-play", ());
 }
 
 pub fn hide_main_window(app: &AppHandle) {

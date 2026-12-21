@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
-use tauri::menu::MenuItem;
+use tauri::menu::{CheckMenuItem, MenuItem};
 use tauri::{AppHandle, Manager, Wry};
 
 use crate::config::AppConfig;
@@ -23,13 +23,11 @@ const CATALOGS: &[(&str, &str)] = &[
     ("zh", include_str!("../../src/lib/locales/zh.json")),
 ];
 
-/// Tray items whose text follows the locale and the listening state.
+/// Tray items whose text follows the locale. The toggle's check follows the listening state.
 pub struct TrayItems {
     pub open: MenuItem<Wry>,
+    pub toggle: CheckMenuItem<Wry>,
     pub stop: MenuItem<Wry>,
-    pub toggle: MenuItem<Wry>,
-    pub speak: MenuItem<Wry>,
-    pub settings: MenuItem<Wry>,
     pub quit: MenuItem<Wry>,
 }
 
@@ -37,9 +35,6 @@ pub struct TrayLabels {
     pub open: String,
     pub stop: String,
     pub listening: String,
-    pub paused: String,
-    pub speak_clipboard: String,
-    pub settings: String,
     pub quit: String,
 }
 
@@ -73,14 +68,11 @@ pub fn labels_for(locale: &str) -> TrayLabels {
         open: pick("open"),
         stop: pick("stop"),
         listening: pick("listening"),
-        paused: pick("paused"),
-        speak_clipboard: pick("speakClipboard"),
-        settings: pick("settings"),
         quit: pick("quit"),
     }
 }
 
-/// Re-apply every tray label from the saved locale and the listening state.
+/// Re-apply every tray label from the saved locale, and the toggle check from the listening state.
 pub fn apply(app: &AppHandle) -> tauri::Result<()> {
     let locale = app
         .state::<Mutex<AppConfig>>()
@@ -91,17 +83,11 @@ pub fn apply(app: &AppHandle) -> tauri::Result<()> {
         .clone();
     let listening = app.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
     let labels = labels_for(&locale);
-    let toggle_text = if listening {
-        labels.listening
-    } else {
-        labels.paused
-    };
     let items = app.state::<TrayItems>();
     items.open.set_text(labels.open)?;
+    items.toggle.set_text(labels.listening)?;
+    items.toggle.set_checked(listening)?;
     items.stop.set_text(labels.stop)?;
-    items.toggle.set_text(toggle_text)?;
-    items.speak.set_text(labels.speak_clipboard)?;
-    items.settings.set_text(labels.settings)?;
     items.quit.set_text(labels.quit)?;
     Ok(())
 }
@@ -110,15 +96,7 @@ pub fn apply(app: &AppHandle) -> tauri::Result<()> {
 mod tests {
     use super::*;
 
-    const KEYS: [&str; 7] = [
-        "open",
-        "stop",
-        "listening",
-        "paused",
-        "speakClipboard",
-        "settings",
-        "quit",
-    ];
+    const KEYS: [&str; 4] = ["open", "stop", "listening", "quit"];
 
     #[test]
     fn every_bundled_catalog_has_every_tray_label() {

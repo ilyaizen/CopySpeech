@@ -6,6 +6,7 @@ interface StartupOptions {
   isHudWindow: boolean;
   isHud: () => boolean;
   pathname: () => string;
+  hasUnsavedEdits: () => boolean;
   goto: (path: string, options?: { replaceState: boolean }) => Promise<void>;
   syncConfig: () => Promise<void>;
 }
@@ -13,7 +14,7 @@ interface StartupOptions {
 // Each layout owns its registrations, including registrations that finish after teardown.
 export function createLayoutStartup(options: StartupOptions) {
   let unlistenSpeak: (() => void) | null = null;
-  let unlistenSettings: (() => void) | null = null;
+  let unlistenOpenPlay: (() => void) | null = null;
   let destroyed = false;
 
   async function mount() {
@@ -26,10 +27,13 @@ export function createLayoutStartup(options: StartupOptions) {
 
     if (isTauri) {
       const { listen } = await import("@tauri-apps/api/event");
-      unlistenSettings = await listen("open-settings", () => {
-        void options.goto("/settings");
+      // Showing the window returns to Play. Onboarding and unsaved edits keep their page.
+      unlistenOpenPlay = await listen("open-play", () => {
+        const path = options.pathname();
+        if (path === "/" || path === "/onboarding" || options.hasUnsavedEdits()) return;
+        void options.goto("/");
       });
-      if (destroyed) unlistenSettings();
+      if (destroyed) unlistenOpenPlay();
     }
 
     await options.syncConfig();
@@ -79,7 +83,7 @@ export function createLayoutStartup(options: StartupOptions) {
     if (options.isWeb) return;
     await stopHistoryEventListeners();
     if (unlistenSpeak) unlistenSpeak();
-    if (unlistenSettings) unlistenSettings();
+    if (unlistenOpenPlay) unlistenOpenPlay();
   }
 
   return { mount, destroy };

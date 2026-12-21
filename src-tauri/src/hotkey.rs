@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::{browser_bridge, commands, config};
+use crate::{commands, config};
 
 /// The last hotkey registration failure, if the shortcut did not register
 /// (taken by another app). Settings reads it through `get_hotkey_error`.
@@ -33,7 +33,7 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                     return;
                 }
                 log::info!("Global hotkey triggered: speak from clipboard");
-                commands::speak_clipboard(app, Some(browser_bridge::TriggerSource::Hotkey));
+                commands::speak_clipboard(app);
             }
         })
         .build()

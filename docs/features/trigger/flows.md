@@ -118,7 +118,6 @@ sequenceDiagram
     participant OS as OS shortcut handler
     participant H as Hotkey plugin handler
     participant CFG as AppConfig
-    participant SC as speak_clipboard
     participant SN as speak_now_internal
     U->>OS: press shortcut
     OS->>H: Pressed event
@@ -193,27 +192,25 @@ sequenceDiagram
     participant T as Tray menu handler
     participant LS as set_listening
     participant TR as Tray icon and labels
-    participant SC as speak_clipboard
     participant AB as do_abort_synthesis
     participant W as Main window
-    U->>T: click Speak clipboard
-    T->>SC: speak_clipboard(app, no trigger tag)
-    U->>T: click Listening or Paused item
+    U->>T: click Listening check item
     T->>LS: set_listening(not current)
     LS->>TR: store flag, refresh icon, apply labels
     U->>T: click Stop (enabled while busy)
     T->>AB: do_abort_synthesis
-    U->>T: click Open or Settings
-    T->>W: show window, Settings emits open-settings
+    U->>T: click Open, or left-click the icon on Windows
+    T->>W: show window, emit open-play
     U->>T: click Quit
     T->>T: stop local engine daemon, exit app
 ```
 
 Notes:
 
-- Tray creation failure at startup opens the main window (`tray.rs:369-371`). `build` returns false, and `should_start_hidden` is false.
-- `sync_visibility` returns an error when the tray is missing and visibility is on: "Tray is unavailable; restart CopySpeech to try again" (`tray.rs:432-440`).
+- Tray creation failure at startup opens the main window (`tray.rs:335-338`). `build` returns false, and `should_start_hidden` is false.
+- `sync_visibility` returns an error when the tray is missing and visibility is on: "Tray is unavailable; restart CopySpeech to try again" (`tray.rs:396-405`).
 - Clicking Stop does not change the listening flag.
+- Showing the window emits `open-play`. The webview goes to the Play page (`/`) unless it is on `/onboarding` or the save bar shows unsaved edits (`src/routes/layout-startup.ts`).
 - The tray menu item text follows the saved locale. Unknown locales fall back to English (`tray_labels.rs:labels_for`).
 
 ## Linux clipboard watch

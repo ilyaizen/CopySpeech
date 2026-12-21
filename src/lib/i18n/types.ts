@@ -755,9 +755,6 @@ export type TranslationKeys =
   | "tray.open"
   | "tray.stop"
   | "tray.listening"
-  | "tray.paused"
-  | "tray.speakClipboard"
-  | "tray.settings"
   | "tray.quit";
 
 /**
