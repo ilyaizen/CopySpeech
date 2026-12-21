@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-21
+
+### Changed
+
+- **Tray menu** – The Listening item is now a check item. It shows a check mark while listening is on.
+- **Opening the window** – Opening CopySpeech from the tray or launching it again returns the app to the Play page. Onboarding and unsaved edits keep their page.
+- **Plain borders** – Cards, buttons, inputs, and dividers use plain borders again. The beveled edge style and the two-tone separators are gone.
+- **Engines page actions** – The Test and Docs buttons sit at the end of each engine row again (left side in RTL layouts). The Docs icon button keeps the Test button height.
+
+### Removed
+
+- **Tray items** – The tray no longer shows the version label, the Speak Clipboard Now item, or the Settings item.
+
 ## [0.4.1] - 2026-12-20
 
 ### Added
