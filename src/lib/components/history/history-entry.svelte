@@ -122,7 +122,7 @@
 
 <div
   class={cn(
-    "history-card border-border bg-card hover:bg-accent/50 rounded-lg border p-4 transition-colors",
+    "border-border bg-card hover:bg-accent/50 rounded-lg border p-4 shadow-sm transition-colors",
     !entry.success && "border-destructive/50"
   )}
 >

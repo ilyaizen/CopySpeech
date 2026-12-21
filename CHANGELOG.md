@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Status messages** – Reading errors, truncation notices, and history messages now show in the footer on every page. The Play page no longer has its own truncation banner.
-- **Footer profile status** – The footer profile picker has no beveled edge. Its status dot now reports the active engine state: available, checking, unavailable, error, paused, or not checked.
-- **Surface style** – Cards, buttons, inputs, and dividers share one beveled edge style. The dark background texture is stronger.
+- **Footer profile status** – The footer profile picker has no border. Its status dot now reports the active engine state: available, checking, unavailable, error, paused, or not checked.
+- **Surface style** – The dark background texture is stronger.
 - **New-profile presets** – The profile menu now offers ElevenLabs - Heisenberg, Kale TTS - Kenzie, and tiny-voca - M2. Each preset copies its full profile settings, including effects, post-processing, text processing, and engine options.
 - **Fresh-install profile defaults** – The bundled Kale profile is now Kale TTS - Kenzie (speed 1.4, pitch 1.15). The bundled tiny-voca profile is tiny-voca - M2 (speed 1.4, pitch 0.9). Both keep walkie-talkie on.
 - **Kale TTS naming** – The local Kale engine shows as Kale TTS in onboarding, engine lists, the landing page, and HUD labels.

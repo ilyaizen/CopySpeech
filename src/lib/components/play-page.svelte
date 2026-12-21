@@ -670,7 +670,7 @@
             animated: captionAnimated,
             resetKey: captionText
           }}
-          class="play-panel border-input relative isolate min-h-48 flex-1 overflow-y-auto border p-4 text-base leading-relaxed whitespace-pre-wrap shadow-xs"
+          class="border-input bg-card dark:bg-input/30 relative isolate min-h-48 flex-1 overflow-y-auto rounded-md border p-4 text-base leading-relaxed whitespace-pre-wrap shadow-xs"
         >
           {#each captionWords as word, i (word.offset)}<span
               data-word-offset={word.offset}
@@ -681,7 +681,7 @@
         <label for="reading-text" class="sr-only">{$_("play.textLabel")}</label>
         <Textarea
           id="reading-text"
-          class="play-panel field-sizing-fixed min-h-48 flex-1 resize-none p-4 text-base leading-relaxed md:text-base"
+          class="bg-card dark:bg-input/30 field-sizing-fixed min-h-48 flex-1 resize-none p-4 text-base leading-relaxed md:text-base"
           placeholder={$_("play.placeholder")}
           bind:value={manualText}
         />

@@ -105,7 +105,6 @@ describe("app-footer", () => {
     });
 
     const trigger = view.getByRole("button", { name: "Switch profile: Reader" });
-    expect(trigger.classList.contains("button-bevel")).toBe(false);
     expect(trigger.classList.contains("border")).toBe(false);
   });
 

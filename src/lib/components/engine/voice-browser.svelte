@@ -301,7 +301,7 @@
   aria-expanded={open}
   onclick={openSheet}
   class={cn(
-    "field-surface border-input bg-background focus-visible:ring-ring inline-flex h-9 w-56 items-center justify-between gap-2 rounded-sm border px-3 text-sm focus-visible:ring-1 focus-visible:outline-none",
+    "border-input bg-background focus-visible:ring-ring inline-flex h-9 w-56 items-center justify-between gap-2 rounded-sm border px-3 text-sm shadow-xs focus-visible:ring-1 focus-visible:outline-none",
     open && "ring-ring ring-1"
   )}
 >
@@ -349,7 +349,7 @@
   >
     <header class="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-3">
       <DrawerTitle class="sr-only">{$_("voicePicker.title")}</DrawerTitle>
-      <div class="field-surface border-border relative min-w-28 flex-1 rounded-sm border">
+      <div class="border-border relative min-w-28 flex-1 rounded-sm border">
         <Search
           size={14}
           class="text-muted-foreground pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
@@ -414,7 +414,7 @@
           title={$_("voicePicker.refresh")}
           disabled={loading}
           onclick={() => onrefresh?.()}
-          class="button-bevel text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-9 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2 disabled:opacity-50"
+          class="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-9 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2 disabled:opacity-50"
         >
           <RefreshCw size={16} class={loading ? "animate-spin" : ""} />
         </button>

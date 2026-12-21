@@ -83,7 +83,7 @@
 
 <!-- Compact settings panel for quick access to the most-used playback and listening controls -->
 <div
-  class="quick-settings settings-card play-panel border-border flex min-w-0 flex-col border shadow-sm"
+  class="quick-settings settings-card bg-card border-border flex min-w-0 flex-col rounded-lg border shadow-sm"
 >
   {#if config}
     <!-- Double-copy listener toggle — uses onchange (not bind) because state lives in the store, not config -->
