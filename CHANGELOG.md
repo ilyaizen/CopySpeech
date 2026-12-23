@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Startup config error** – Some launches showed "Failed to load config: state not managed". The app now creates its windows after it registers the IPC state, so the first page load cannot call commands too early.
+
 ## [0.4.2] - 2026-12-21
 
 ### Changed

@@ -116,10 +116,6 @@ fn main() {
                 Err(e) => log::warn!("[browser] resource dir unavailable: {e}"),
             }
 
-            // --- Wayland: layer-surface HUD, configured before its first map ---
-            #[cfg(target_os = "linux")]
-            hud_layershell::configure_at_startup(app);
-
             // --- Init audio player with saved config ---
             let app_handle = app.handle().clone();
             let mut player = audio::AudioPlayer::new(app_handle);
@@ -162,11 +158,27 @@ fn main() {
             let bridge = browser_bridge::BrowserBridge::new();
             app.manage(bridge);
 
+            app.manage(hotkey::HotkeyError::default());
+
             // --- Build the tray and its window hooks; the tray decides start visibility ---
             let tray_available = tray::build(app.handle(), show_tray_icon)?;
             let start_hidden =
                 tray::should_start_hidden(has_config, start_minimized, tray_available);
             tray::set_available(app.handle(), tray_available);
+
+            // --- Create the configured windows after all IPC state is managed ---
+            // tauri.conf.json sets `create: false`. Tauri creates config windows
+            // before this closure runs, and WebView2 creation pumps messages, so
+            // the first window's startup IPC can reach a command before
+            // `app.manage` ran ("state not managed"). Build them only now.
+            for window_config in app.config().app.windows.clone() {
+                tauri::WebviewWindowBuilder::from_config(app.handle(), &window_config)?.build()?;
+            }
+
+            // --- Wayland: layer-surface HUD, configured before its first map ---
+            #[cfg(target_os = "linux")]
+            hud_layershell::configure_at_startup(app);
+
             tray::attach_window_events(app.handle());
 
             #[cfg(not(target_os = "macos"))]
@@ -208,7 +220,6 @@ fn main() {
                 cfg.effective_hotkey()
             };
 
-            app.manage(hotkey::HotkeyError::default());
             if let Err(e) = hotkey::register(app.handle(), &hotkey_config) {
                 log::warn!("Failed to register initial hotkey: {}", e);
             }

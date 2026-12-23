@@ -59,6 +59,7 @@
         "minHeight": 400,
         "center": true,
         "visible": false,
+        "create": false,
         "devtools": true
       },
       {
@@ -74,7 +75,8 @@
         "alwaysOnTop": true,
         "resizable": false,
         "skipTaskbar": true,
-        "visible": false
+        "visible": false,
+        "create": false
       }
     ]
   },
