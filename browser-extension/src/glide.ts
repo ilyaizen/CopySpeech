@@ -1,7 +1,7 @@
 /**
- * Animated word captions for the companion — KISS version using mix-blend-mode: difference.
- * A single foreground pill with difference blend mode inverts text naturally.
- * No color probing, no background layer, no coverage math.
+ * Animated word captions for the companion. One translucent highlight pill
+ * glides between words. It uses no blend mode, so the pill composites as its
+ * own layer without pulling the page below into a backdrop group.
  */
 
 export const MARK_TRANSITION_MS = 120;
@@ -9,6 +9,9 @@ const MARK_FRAME_CAP_MS = 40;
 const MARK_PADDING_X = 4;
 const MARK_PADDING_Y = 2;
 const MARK_RADIUS_PX = 4;
+const MARK_FILL = "rgba(255, 208, 0, 0.35)";
+
+type GlideRect = { left: number; top: number; width: number; height: number };
 
 type GlideTween = {
   raf: number;
@@ -18,16 +21,17 @@ type GlideTween = {
   view: Window;
   range: Range;
   key: string;
+  to: GlideRect;
   dx: number;
   dy: number;
-  w0: number;
-  w1: number;
+  sx0: number;
 };
 
 export class CaptionGlide {
   private animated: boolean;
   private paintedKey: string | null = null;
   private paintedRange: Range | null = null;
+  private drawn: GlideRect | null = null;
   private mark: HTMLDivElement | null = null;
   private tween: GlideTween | null = null;
 
@@ -48,18 +52,17 @@ export class CaptionGlide {
       return;
     }
     const previous = this.paintedRange;
-    const fromLeft = markOffset(this.mark?.style.left);
-    const fromTop = markOffset(this.mark?.style.top);
-    const fromWidth = markOffset(this.mark?.style.width);
-    const settlesInstantly = !this.glides() || previous === null || this.mark === null;
-    this.ensureMark(range);
-    if (settlesInstantly) this.settle(range, key);
-    else this.startTween(range, key, { left: fromLeft, top: fromTop, width: fromWidth });
+    const from = this.drawn;
+    const settlesInstantly =
+      !this.glides() || previous === null || this.mark === null || from === null;
+    const to = this.place(range);
+    if (settlesInstantly || to === null) this.settle(range, key, to);
+    else this.startTween(range, key, from, to);
   }
 
   reposition() {
     if (this.tween !== null || this.paintedRange === null) return;
-    this.ensureMark(this.paintedRange);
+    this.drawn = this.place(this.paintedRange);
   }
 
   hold() {
@@ -73,6 +76,7 @@ export class CaptionGlide {
     this.removeMark();
     this.paintedKey = null;
     this.paintedRange = null;
+    this.drawn = null;
   }
 
   private view(): Window | null {
@@ -96,10 +100,11 @@ export class CaptionGlide {
     );
   }
 
-  private settle(range: Range, key: string) {
+  private settle(range: Range, key: string, rect: GlideRect | null) {
     this.cancelTween();
     this.paintedKey = key;
     this.paintedRange = range;
+    this.drawn = rect;
   }
 
   private rangeRects(range: Range): DOMRect[] {
@@ -112,21 +117,24 @@ export class CaptionGlide {
     return rects.filter((rect) => rect.width > 0 && rect.height > 0);
   }
 
-  private ensureMark(range: Range) {
+  /* Position the pill at range's word and return that target rect. */
+  private place(range: Range): GlideRect | null {
     const rects = this.rangeRects(range);
     if (rects.length === 0) {
       this.removeMark();
-      return;
+      return null;
     }
     const rect = rects[0]!;
+    const [baseX, baseY] = this.hostOffsets();
+    const target = {
+      left: Math.round(rect.left + baseX - MARK_PADDING_X),
+      top: Math.round(rect.top + baseY - MARK_PADDING_Y),
+      width: Math.round(rect.width + MARK_PADDING_X * 2),
+      height: Math.round(rect.height + MARK_PADDING_Y * 2)
+    };
     if (this.mark !== null && this.mark.isConnected) {
-      /* Update existing mark to new word's position (target position for tween). */
-      const [baseX, baseY] = this.hostOffsets();
-      this.mark.style.left = `${Math.round(rect.left + baseX - MARK_PADDING_X)}px`;
-      this.mark.style.top = `${Math.round(rect.top + baseY - MARK_PADDING_Y)}px`;
-      this.mark.style.width = `${Math.round(rect.width + MARK_PADDING_X * 2)}px`;
-      this.mark.style.height = `${Math.round(rect.height + MARK_PADDING_Y * 2)}px`;
-      return;
+      positionMark(this.mark, target);
+      return target;
     }
     this.removeMark();
     const mark = this.doc.createElement("div");
@@ -134,21 +142,19 @@ export class CaptionGlide {
     mark.setAttribute("aria-hidden", "true");
     mark.style.position = "absolute";
     mark.style.borderRadius = `${MARK_RADIUS_PX}px`;
-    /* A white fill under difference inverts everything under the pill, so the
-       spoken word stays readable on light and dark pages alike. */
-    mark.style.background = "#fff";
-    mark.style.mixBlendMode = "difference";
+    /* A translucent accent shade keeps the word readable on light and dark
+       pages without a blend mode or a full-page backdrop group. */
+    mark.style.background = MARK_FILL;
     mark.style.pointerEvents = "none";
     mark.style.boxSizing = "border-box";
-    /* Above positioned page text: the word itself must be part of the backdrop. */
+    mark.style.transformOrigin = "left top";
+    mark.style.willChange = "transform";
+    /* Above positioned page text: the word stays visible under the tint. */
     mark.style.zIndex = "2147483646";
     this.doc.documentElement.appendChild(mark);
     this.mark = mark;
-    const [baseX, baseY] = this.hostOffsets();
-    mark.style.left = `${Math.round(rect.left + baseX - MARK_PADDING_X)}px`;
-    mark.style.top = `${Math.round(rect.top + baseY - MARK_PADDING_Y)}px`;
-    mark.style.width = `${Math.round(rect.width + MARK_PADDING_X * 2)}px`;
-    mark.style.height = `${Math.round(rect.height + MARK_PADDING_Y * 2)}px`;
+    positionMark(mark, target);
+    return target;
   }
 
   private removeMark() {
@@ -162,48 +168,32 @@ export class CaptionGlide {
     return [view.scrollX, view.scrollY];
   }
 
-  private startTween(
-    range: Range,
-    key: string,
-    from: { left: number; top: number; width: number }
-  ) {
+  private startTween(range: Range, key: string, from: GlideRect, to: GlideRect) {
     this.cancelTween();
+    this.paintedKey = key;
+    this.paintedRange = range;
     const view = this.view();
     const mark = this.mark;
-    const rects = this.rangeRects(range);
+    const values = [from.left, from.top, from.width, to.left, to.top, to.width];
     if (
       view === null ||
       view.requestAnimationFrame === undefined ||
       mark === null ||
-      rects.length === 0
+      to.width <= 0 ||
+      values.some((value) => Number.isNaN(value))
     ) {
-      this.settle(range, key);
+      this.settle(range, key, to);
       return;
     }
-    const toLeft = markOffset(mark?.style.left);
-    const toTop = markOffset(mark?.style.top);
-    const toWidth = markOffset(mark?.style.width);
-    if (
-      Number.isNaN(toLeft) ||
-      Number.isNaN(toTop) ||
-      Number.isNaN(toWidth) ||
-      Number.isNaN(from.left) ||
-      Number.isNaN(from.top) ||
-      Number.isNaN(from.width)
-    ) {
-      this.settle(range, key);
-      return;
-    }
-    const dx = from.left - toLeft;
-    const dy = from.top - toTop;
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
     // A word on another line animates on its own line: sliding the pill
     // there would sweep it diagonally across the text between the two lines.
-    // The mark already sits at the target, so only the width morphs.
+    // The mark already sits at the target, so only its width morphs.
     const crossesLines = Math.abs(dy) >= 1;
     const travelX = crossesLines ? 0 : dx;
     const travelY = crossesLines ? 0 : dy;
-    const w0 = from.width;
-    const w1 = toWidth;
+    const sx0 = from.width / to.width;
     const tween: GlideTween = {
       raf: 0,
       elapsed: 0,
@@ -212,13 +202,12 @@ export class CaptionGlide {
       view,
       range,
       key,
+      to,
       dx: travelX,
       dy: travelY,
-      w0,
-      w1
+      sx0
     };
-    mark.style.transform = `translate(${travelX}px,${travelY}px)`;
-    mark.style.width = `${w0}px`;
+    mark.style.transform = glideTransform(travelX, travelY, sx0);
     const frame = () => {
       if (this.tween !== tween) return;
       if (!tween.range.startContainer.isConnected) {
@@ -231,13 +220,19 @@ export class CaptionGlide {
       tween.elapsed = Math.min(tween.elapsed + step, MARK_TRANSITION_MS);
       const t = tween.elapsed / MARK_TRANSITION_MS;
       const p = easeGlide(t);
-      mark.style.transform = `translate(${tween.dx * (1 - p)}px,${tween.dy * (1 - p)}px)`;
-      mark.style.width = `${w0 + (w1 - w0) * p}px`;
+      const sx = tween.sx0 + (1 - tween.sx0) * p;
+      mark.style.transform = glideTransform(tween.dx * (1 - p), tween.dy * (1 - p), sx);
+      this.drawn = {
+        left: tween.to.left + tween.dx * (1 - p),
+        top: tween.to.top + tween.dy * (1 - p),
+        width: tween.to.width * sx,
+        height: tween.to.height
+      };
       if (t < 1) {
         tween.raf = view.requestAnimationFrame(frame);
         return;
       }
-      this.settle(tween.range, tween.key);
+      this.settle(tween.range, tween.key, tween.to);
     };
     this.tween = tween;
     tween.raf = view.requestAnimationFrame(frame);
@@ -254,10 +249,17 @@ export class CaptionGlide {
   }
 }
 
-function markOffset(value: string | undefined): number {
-  if (value === undefined) return NaN;
-  const parsed = parseFloat(value);
-  return Number.isNaN(parsed) ? NaN : parsed;
+function positionMark(mark: HTMLDivElement, rect: GlideRect) {
+  mark.style.left = `${rect.left}px`;
+  mark.style.top = `${rect.top}px`;
+  mark.style.width = `${rect.width}px`;
+  mark.style.height = `${rect.height}px`;
+}
+
+/* The pill's base rect is the target word. Position and width travel by
+   transform only, so each frame stays off the layout path. */
+function glideTransform(x: number, y: number, sx: number): string {
+  return `translate(${x}px,${y}px) scale(${sx},1)`;
 }
 
 /** CSS cubic-bezier(x1, y1, x2, y2) as an easing function over [0, 1]. */
@@ -279,5 +281,5 @@ function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number
   };
 }
 
-/** Extra swift easing in: most of the travel happens early, then it settles. */
-const easeGlide = cubicBezier(0, 0.5, 0, 1);
+/** Ease in and out: starts gently and lands gently. Matches the app's --ease-in-out token. */
+const easeGlide = cubicBezier(0.4, 0, 0.2, 1);

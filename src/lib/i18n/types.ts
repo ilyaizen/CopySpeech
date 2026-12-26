@@ -292,6 +292,8 @@ export type TranslationKeys =
   | "settings.appearance.animations"
   | "settings.appearance.animationsTooltip"
   | "settings.appearance.animationsReducedTooltip"
+  | "settings.appearance.monoFont"
+  | "settings.appearance.monoFontTooltip"
   | "settings.hotkey.enable"
   | "settings.hotkey.enableTooltip"
   | "settings.hotkey.globalHotkey"

@@ -331,7 +331,7 @@
 }
 /* the spoken word is lit by the caption glide pill (caption-glide.ts), not by the word */
 .landing .w {
-  transition: color 0.12s ease-out;
+  transition: color 0.12s ease-in-out;
 }
 /* copied selection: CSS Highlight API paints one range; .sel is the fallback */
 .landing .promise.sel .w {

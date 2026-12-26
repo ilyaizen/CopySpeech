@@ -2,6 +2,31 @@ use super::*;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tokio::sync::oneshot;
 
+#[test]
+fn render_requires_a_local_non_browser_request_and_strict_body() {
+    let parse = |host: &str, extra: &str, body: &str| {
+        parse_request(
+            format!(
+                "POST /render HTTP/1.1\r\nHost: {host}\r\n{extra}Content-Length: {}\r\n\r\n{body}",
+                body.len()
+            )
+            .as_bytes(),
+        )
+    };
+    let host = "127.0.0.1:43117";
+    let header = "X-CopySpeech-Render: 1\r\n";
+    let body = r#"{"text":"JS"}"#;
+    assert!(matches!(
+        parse(host, header, body),
+        Ok(ControlRequest::Render(_))
+    ));
+    assert!(parse(host, "", body).is_err());
+    assert!(parse("example.org:43117", header, body).is_err());
+    assert!(parse(host, &format!("{header}Origin: null\r\n"), body).is_err());
+    assert!(parse(host, header, r#"{"text":"JS","directory":"x"}"#).is_err());
+    assert!(parse(host, header, r#"{"text":" "}"#).is_err());
+}
+
 fn post_request(path: &str, body: &str) -> Vec<u8> {
     format!(
         "POST {} HTTP/1.1\r\nContent-Length: {}\r\n\r\n{}",

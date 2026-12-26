@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Derive colored tray artwork from CopySpeech's original RGBA icon.
+"""Render monochrome listening tray icons for light and dark themes.
 
-Requires Pillow. Hue rotation retains each pixel's saturation, brightness and alpha.
+Requires Pillow. An alpha threshold removes the source logo's bottom shadow.
 """
 
-import colorsys
 from pathlib import Path
 
 from PIL import Image
@@ -12,20 +11,21 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src-tauri/icons/icon.png"
 OUTPUT = ROOT / "src-tauri/icons/tray"
+ALPHA_THRESHOLD = 224
+THEME_COLORS = {"dark": (255, 255, 255), "light": (0, 0, 0)}
 
 
-def render(hue_shift: float, destination: Path) -> None:
-    image = Image.open(SOURCE).convert("RGBA")
-    pixels = []
-    for red, green, blue, alpha in image.getdata():
-        hue, saturation, value = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
-        r, g, b = colorsys.hsv_to_rgb((hue + hue_shift) % 1, saturation, value)
-        pixels.append((round(r * 255), round(g * 255), round(b * 255), alpha))
-    image.putdata(pixels)
+def render(color: tuple[int, int, int], destination: Path) -> None:
+    source = Image.open(SOURCE).convert("RGBA")
+    alpha = source.getchannel("A").point(
+        lambda value: 255 if value >= ALPHA_THRESHOLD else 0
+    )
+    image = Image.new("RGBA", source.size, (*color, 0))
+    image.putalpha(alpha)
     image.save(destination)
 
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    render(-0.13, OUTPUT / "speaking.png")
-    render(-0.45, OUTPUT / "paused.png")
+    for theme, color in THEME_COLORS.items():
+        render(color, OUTPUT / f"listening-{theme}.png")

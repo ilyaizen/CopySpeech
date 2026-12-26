@@ -317,7 +317,9 @@
       "themeTooltip": "Elige tu esquema de colores preferido",
       "animations": "Animaciones",
       "animationsTooltip": "Activa o desactiva las transiciones de fundido de la interfaz",
-      "animationsReducedTooltip": "La preferencia de movimiento reducido del sistema mantiene las transiciones desactivadas."
+      "animationsReducedTooltip": "La preferencia de movimiento reducido del sistema mantiene las transiciones desactivadas.",
+      "monoFont": "Fuente monoespaciada",
+      "monoFontTooltip": "Usar IBM Plex Mono en la interfaz"
     },
     "hotkey": {
       "enable": "Atajo",

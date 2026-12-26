@@ -20,7 +20,7 @@ The companion has no database. It holds frames in memory and one manifest file o
 
 | Leg                          | Transport                                                           | Code                                                   |
 | ---------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
-| Browser to host              | Native messaging over stdio. Each browser starts its own host.                | `browser-native-host/src/main.rs` `run`                |
+| Browser to host              | Native messaging over stdio. Each browser starts its own host.      | `browser-native-host/src/main.rs` `run`                |
 | Host to app, Windows         | Named pipe `\\.\pipe\copyspeech-browser`                            | `src-tauri/src/browser_bridge.rs` `PIPE_NAME`          |
 | Host to app, Linux and macOS | Unix socket in `XDG_RUNTIME_DIR`, with a fallback path under `/tmp` | `src-tauri/src/browser_bridge.rs` `bridge_socket_path` |
 | Frame limit                  | 256 KiB per frame                                                   | `browser-native-host/src/lib.rs`, `browser_bridge.rs`  |

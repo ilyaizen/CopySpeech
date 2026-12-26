@@ -10,9 +10,10 @@
   $effect(() => {
     const playing = playbackStore.isPlaying;
     const paused = playbackStore.isPaused;
+    const error = playbackStore.error !== null;
     if (!isTauri) return;
-    void invoke("set_tray_playback_state", { playing, paused }).catch((error) => {
-      console.error("Failed to sync tray playback state:", error);
+    void invoke("set_tray_playback_state", { playing, paused, error }).catch((cause) => {
+      console.error("Failed to sync tray playback state:", cause);
     });
   });
 

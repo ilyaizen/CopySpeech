@@ -1,5 +1,8 @@
 // TTS synthesis commands — speak_now, speak_queued, speak_history_entry.
 
+mod render;
+pub(crate) use render::{render_segment, RenderRequest};
+
 use crate::abort::AbortScope;
 use crate::audio;
 use crate::browser_bridge::{self, SpeakTrigger, TriggerSource};

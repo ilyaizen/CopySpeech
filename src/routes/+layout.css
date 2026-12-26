@@ -4,6 +4,10 @@
 
 @import "@fontsource/lato/400.css";
 @import "@fontsource/lato/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/ibm-plex-mono/700.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -16,6 +20,7 @@ textarea,
 
 :root {
   --font-sans: "Lato", "ui-sans-serif", "system-ui", "sans-serif";
+  --font-ui-mono: "JetBrains Mono", ui-monospace, monospace;
   --radius: 4px;
   --background: oklch(0.99 0.01 190);
   --foreground: oklch(0.2 0.01 190);
@@ -43,6 +48,13 @@ textarea,
   --sidebar-accent-foreground: oklch(0.2 0.01 190);
   --sidebar-border: oklch(0.85 0.01 190);
   --sidebar-ring: oklch(0.58 0.01 190);
+}
+
+/* Interface mono font toggle: swaps the app type to IBM Plex Mono. */
+:root.interface-mono {
+  --font-sans: "IBM Plex Mono", ui-monospace, monospace;
+  --font-ui-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 .dark {
@@ -269,7 +281,7 @@ textarea,
 
 .app-brand,
 .app-nav-link {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-ui-mono);
 }
 
 .app-nav-link {
@@ -341,7 +353,7 @@ textarea,
 /* Settings sidebar: same type as .app-nav-link. Hebrew has no case and
    tracking splits its letters, so RTL drops those and uses the app font. */
 .settings-nav-button {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-ui-mono);
   font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.08em;

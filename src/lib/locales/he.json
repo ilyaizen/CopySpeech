@@ -317,7 +317,9 @@
       "themeTooltip": "בחר את ערכת הצבעים המועדפת עליך",
       "animations": "אנימציות",
       "animationsTooltip": "מפעיל או מכבה את מעברי ההנפשה בממשק",
-      "animationsReducedTooltip": "הגדרת התנועה המופחתת במערכת משאירה את המעברים כבויים."
+      "animationsReducedTooltip": "הגדרת התנועה המופחתת במערכת משאירה את המעברים כבויים.",
+      "monoFont": "גופן מונוספייס",
+      "monoFontTooltip": "השתמש ב-IBM Plex Mono בממשק"
     },
     "hotkey": {
       "enable": "מקש קיצור",

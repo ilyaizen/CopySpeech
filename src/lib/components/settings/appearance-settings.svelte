@@ -39,6 +39,13 @@
   }
 
   const reducedMotion = $derived(animationsStore.reducedMotion);
+
+  $effect(() => {
+    document.documentElement.classList.toggle(
+      "interface-mono",
+      localConfig.general.mono_font_enabled
+    );
+  });
 </script>
 
 <div class="space-y-3">
@@ -82,6 +89,17 @@
       onchange={(v) => {
         localConfig.general.animations_enabled = v;
       }}
+    />
+  </SettingRow>
+
+  <SettingRow
+    label={$_("settings.appearance.monoFont")}
+    tooltip={$_("settings.appearance.monoFontTooltip")}
+  >
+    <Switch
+      id="mono-font"
+      aria-label={$_("settings.appearance.monoFont")}
+      bind:checked={localConfig.general.mono_font_enabled}
     />
   </SettingRow>
 

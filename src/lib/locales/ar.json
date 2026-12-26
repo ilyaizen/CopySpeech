@@ -317,7 +317,9 @@
       "themeTooltip": "اختر نظام الألوان المفضّل لديك",
       "animations": "الرسوم المتحركة",
       "animationsTooltip": "تشغيل أو إيقاف انتقالات التلاشي في الواجهة",
-      "animationsReducedTooltip": "إعداد تقليل الحركة في النظام يُبقي انتقالات التلاشي مطفأة."
+      "animationsReducedTooltip": "إعداد تقليل الحركة في النظام يُبقي انتقالات التلاشي مطفأة.",
+      "monoFont": "خط أحادي المسافة",
+      "monoFontTooltip": "استخدم خط IBM Plex Mono في الواجهة"
     },
     "hotkey": {
       "enable": "اختصار",

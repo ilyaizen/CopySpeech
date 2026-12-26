@@ -70,6 +70,9 @@ export type CopyCommand =
       offset?: number;
     }
   | { type: "control"; document_token: string; trigger_id: string; action: ControlAction }
+  // Frame -> worker: a webapp page's control-server call, relayed for pages
+  // whose own fetch to loopback is blocked by browser policy or content blockers.
+  | { type: "relay"; method: string; path: string; body: string }
   | { type: "settings" };
 
 /** Reply sent back by a content-script frame answering a capture command. */

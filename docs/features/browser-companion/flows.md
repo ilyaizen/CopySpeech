@@ -22,7 +22,7 @@ status: current
 1. Windows installed build: the app writes the host manifest and the registry key at startup. Debug builds skip this step – `src-tauri/src/browser_registration.rs`.
 2. Linux: `browser-native-host/install-linux.sh` writes manifests for Chrome and Firefox, and creates symlinks where the browser config directories exist.
 3. On Windows, Firefox uses a separate manifest. Detected Edge installations use the Chromium manifest.
-5. macOS: the registration step does nothing.
+4. macOS: the registration step does nothing.
 
 ## First run
 
@@ -141,7 +141,7 @@ Code: `browser_bridge.rs` control handler (`pause`, `resume`, `skip-*`, `stop`).
 
 There is no reconnect loop. A copy on a warm worker can restore the port without scanning tabs.
 After an extension update, reload previously open pages to remove listeners from the old version.
- The worker reconnects on the next capture, on a copy event, when settings change, and at startup or install.
+The worker reconnects on the next capture, on a copy event, when settings change, and at startup or install.
 
 > Inferred: when the desktop app disconnects, sessions stay in the session map until a new start replaces them, the store finishes them, or a failure removes them.
 

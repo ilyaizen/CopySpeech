@@ -1,4 +1,5 @@
 import { test, expect } from "bun:test";
+import { parsePageRelayMessage, parseRelayReply, parseRelayRequest } from "../src/relay";
 
 // One worker import per bun-test process: the module registry is shared
 // across a run, so the top-level initialize and every listener below run
@@ -9,7 +10,7 @@ const delivered: any[] = [];
 const badgeTexts: string[] = [];
 let connectCount = 0;
 let optionsOpened = 0;
-type TestHook = (...args: any[]) => void;
+type TestHook = (...args: any[]) => any;
 const hooks: Record<string, TestHook> = {};
 const event = (name: string) => ({ addListener: (f: any) => (hooks[name] = f) });
 type TestSettings = { automatic: boolean; selectionBubble?: boolean };
@@ -98,6 +99,8 @@ let captureReply: (message: any) => object = (message) =>
 };
 // Macrotask tick: drains every pending microtask before an assertion.
 const settle = () => new Promise((r) => setTimeout(r, 0));
+// Direct imports skip the Chrome bundle’s build-time define.
+Object.assign(globalThis, { FIREFOX_BUILD: false });
 await import("../src/worker");
 await settle();
 
@@ -506,4 +509,149 @@ test("read-pdf from a sub-frame, without a document, or with a bad flag is ignor
   expect(delivered.length).toBe(before);
   expect(injections.length).toBe(injectionsBefore);
   expect(sent.filter((x) => x.type === "start")).toHaveLength(startsBefore);
+});
+
+test("worker relays a webapp page's control calls to CopySpeech and rejects bad relay requests", async () => {
+  const realFetch = globalThis.fetch;
+  const calls: { url: string; init: RequestInit | undefined }[] = [];
+  // SAFETY: the stub accepts the same inputs and returns real Response values like fetch.
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith("/status")) return new Response('{"active":false}', { status: 200 });
+    return new Response(null, { status: 200 });
+  }) as typeof fetch;
+  const replies: any[] = [];
+  const respond = (value: any) => replies.push(value);
+  const sender = {
+    tab: { id: 7 },
+    frameId: 0,
+    documentId: "relay-doc",
+    url: "https://example.com/"
+  };
+  try {
+    expect(
+      hooks.message({ type: "relay", method: "GET", path: "/status", body: "" }, sender, respond)
+    ).toBe(true);
+    await settle();
+    expect(calls.at(-1)?.url).toBe("http://127.0.0.1:43117/status");
+    expect(calls.at(-1)?.init).toMatchObject({ mode: "cors", cache: "no-store" });
+    expect(replies.at(-1)).toEqual({ ok: true, status: 200, body: '{"active":false}' });
+
+    hooks.message(
+      { type: "relay", method: "POST", path: "/speak", body: '{"text":"hi"}' },
+      sender,
+      respond
+    );
+    await settle();
+    expect(calls.at(-1)?.url).toBe("http://127.0.0.1:43117/speak");
+    expect(calls.at(-1)?.init).toMatchObject({
+      method: "POST",
+      mode: "no-cors",
+      cache: "no-store",
+      headers: { "content-type": "text/plain" },
+      body: '{"text":"hi"}'
+    });
+    expect(replies.at(-1)).toEqual({ ok: true, status: 0, body: "" });
+
+    const allowedOrigins = origins;
+    origins = [];
+    const beforeUnauthorized = calls.length;
+    hooks.message(
+      { type: "relay", method: "POST", path: "/speak", body: '{"text":"no grant"}' },
+      sender,
+      respond
+    );
+    await settle();
+    expect(calls.length).toBe(beforeUnauthorized);
+    expect(replies.at(-1)).toEqual({
+      ok: false,
+      status: 0,
+      body: "",
+      error: "site access required"
+    });
+    origins = allowedOrigins;
+
+    const before = calls.length;
+    hooks.message({ type: "relay", method: "GET", path: "/evil", body: "" }, sender, respond);
+    hooks.message(
+      { type: "relay", method: "POST", path: "/speak", body: "x".repeat(200001) },
+      sender,
+      respond
+    );
+    hooks.message(
+      { type: "relay", method: "POST", path: "/speak", body: "\u00e9".repeat(100000) },
+      sender,
+      respond
+    );
+    hooks.message(
+      { type: "relay", method: "POST", path: "/speak", body: "\u00e9".repeat(100001) },
+      sender,
+      respond
+    );
+    await settle();
+    expect(calls.length).toBe(before + 1);
+    expect(calls.at(-1)?.init?.body).toBe("\u00e9".repeat(100000));
+    expect(replies.slice(-4)).toContainEqual({
+      ok: false,
+      status: 0,
+      body: "",
+      error: "invalid relay request"
+    });
+    expect(replies.slice(-4)).toContainEqual({ ok: true, status: 0, body: "" });
+    expect(
+      replies.slice(-4).filter((reply) => reply.error === "invalid relay request")
+    ).toHaveLength(3);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("relay parsers restrict page messages, control routes and worker replies", () => {
+  expect(
+    parsePageRelayMessage({
+      __copyspeechRelay: 1,
+      type: "request",
+      id: "status-1",
+      method: "GET",
+      path: "/status",
+      body: ""
+    })
+  ).toEqual({
+    type: "request",
+    id: { kind: "string", value: "status-1" },
+    request: { method: "GET", path: "/status", body: "" }
+  });
+  for (const message of [
+    null,
+    [],
+    { __copyspeechRelay: 2, type: "ping", id: "x" },
+    { __copyspeechRelay: 1, type: "ping", id: {} },
+    { __copyspeechRelay: 1, type: "request", id: "x", method: "GET", path: "/speak", body: "" },
+    { __copyspeechRelay: 1, type: "request", id: "x", method: "POST", path: "/status", body: "" },
+    {
+      __copyspeechRelay: 1,
+      type: "request",
+      id: "x",
+      method: "POST",
+      path: "/speak",
+      body: "x".repeat(200001)
+    }
+  ])
+    expect(parsePageRelayMessage(message)).toBeNull();
+
+  expect(parseRelayRequest({ type: "relay", method: "POST", path: "/speak", body: "{}" })).toEqual({
+    method: "POST",
+    path: "/speak",
+    body: "{}"
+  });
+  expect(
+    parseRelayRequest({ type: "relay", method: "POST", path: "/render", body: "{}" })
+  ).toBeNull();
+  expect(parseRelayReply({ ok: true, status: 200, body: "ok" })).toEqual({
+    ok: true,
+    status: 200,
+    body: "ok"
+  });
+  expect(parseRelayReply({ ok: true, status: 600, body: "bad" })).toBeNull();
+  expect(parseRelayReply({ ok: true, status: 200, body: "ok", error: 7 })).toBeNull();
 });

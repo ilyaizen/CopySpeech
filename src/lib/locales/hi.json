@@ -317,7 +317,9 @@
       "themeTooltip": "अपनी पसंदीदा रंग थीम चुनें",
       "animations": "एनिमेशन",
       "animationsTooltip": "इंटरफ़ेस फ़ेड ट्रांज़िशन चालू या बंद करें",
-      "animationsReducedTooltip": "सिस्टम की रिड्यूस्ड मोशन सेटिंग फ़ेड ट्रांज़िशन को बंद रखती है।"
+      "animationsReducedTooltip": "सिस्टम की रिड्यूस्ड मोशन सेटिंग फ़ेड ट्रांज़िशन को बंद रखती है।",
+      "monoFont": "मोनो फ़ॉन्ट",
+      "monoFontTooltip": "इंटरफ़ेस के लिए IBM Plex Mono का उपयोग करें"
     },
     "hotkey": {
       "enable": "हॉटकी",

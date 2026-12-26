@@ -70,6 +70,15 @@ fn gate() -> &'static QueuedGate {
     GATE.get_or_init(QueuedGate::new)
 }
 
+/// Offline work must not flush or wait behind an interactive reading.
+pub(crate) fn try_render_turn() -> Option<QueuedTurn<'static>> {
+    gate()
+        .turn
+        .try_lock()
+        .ok()
+        .map(|turn| QueuedTurn { _turn: turn })
+}
+
 /// Take the turn for one `speak_queued` reading.
 pub(crate) async fn acquire() -> QueuedTurn<'static> {
     gate().acquire().await

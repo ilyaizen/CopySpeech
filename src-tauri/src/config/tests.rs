@@ -359,6 +359,7 @@ mod tests {
         assert!(config.general.experimental_enabled);
         assert!(config.general.effects_enabled);
         assert!(!config.general.animations_enabled);
+        assert!(!config.general.mono_font_enabled);
         assert_eq!(config.playback.on_retrigger, RetriggerMode::Interrupt);
         assert!(config.general.show_tray_icon);
         for profile in &config.tts.profiles {
@@ -392,6 +393,7 @@ mod tests {
         assert!(!legacy_general.experimental_enabled);
         assert!(!legacy_general.effects_enabled);
         assert!(legacy_general.animations_enabled);
+        assert!(!legacy_general.mono_font_enabled);
 
         let playback: PlaybackConfig =
             serde_json::from_str(r#"{"on_retrigger": "interrupt"}"#).unwrap();

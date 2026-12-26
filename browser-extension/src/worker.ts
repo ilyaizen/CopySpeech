@@ -8,6 +8,7 @@ import {
   type NativeEvent,
   type TriggerStarted
 } from "./protocol";
+import { parseRelayRequest, relayToControl, type RelayReply } from "./relay";
 
 declare const FIREFOX_BUILD: boolean;
 
@@ -272,7 +273,7 @@ async function capture(
         if (main) {
           // pdf: true means the page's PDF reader hook is not loaded: inject pdf.js before the reader
           // capture asks for it. A failed injection leaves no hook, and the capture reports that.
-          if (main.pdf && !(typeof FIREFOX_BUILD !== "undefined" && FIREFOX_BUILD))
+          if (main.pdf && !FIREFOX_BUILD)
             await chrome.scripting
               .executeScript({
                 target: { tabId, documentIds: [main.documentId] },
@@ -322,7 +323,49 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "read-selection") await capture(tab);
   if (info.menuItemId === "companion-settings") await chrome.runtime.openOptionsPage();
 });
+let pendingRelays = 0;
+let relayKeepAlive: ReturnType<typeof setInterval> | null = null;
+/** Keep the service worker alive while a long `/speak wait` request is pending. */
+async function relayRequest(message: CopyCommand): Promise<RelayReply> {
+  const request = parseRelayRequest(message);
+  if (request === null) return { ok: false, status: 0, body: "", error: "invalid relay request" };
+  pendingRelays += 1;
+  if (pendingRelays === 1) {
+    relayKeepAlive = setInterval(() => {
+      void chrome.runtime.getPlatformInfo().catch(() => {});
+    }, 20000);
+    // SAFETY: in Node tests setInterval returns a Timer with unref(); in browsers it is a number.
+    (relayKeepAlive as { unref?: () => void }).unref?.();
+  }
+  try {
+    return await relayToControl(request.method, request.path, request.body);
+  } finally {
+    pendingRelays -= 1;
+    if (pendingRelays === 0 && relayKeepAlive !== null) {
+      clearInterval(relayKeepAlive);
+      relayKeepAlive = null;
+    }
+  }
+}
 chrome.runtime.onMessage.addListener((message: CopyCommand, sender, respond) => {
+  if (message.type === "relay") {
+    const url = sender.url;
+    if (sender.tab?.id === undefined || url === undefined) {
+      respond({ ok: false, status: 0, body: "", error: "site access required" });
+      return;
+    }
+    void hasSiteAccess(url).then(
+      (allowed) => {
+        if (!allowed) {
+          respond({ ok: false, status: 0, body: "", error: "site access required" });
+          return;
+        }
+        void relayRequest(message).then(respond);
+      },
+      () => respond({ ok: false, status: 0, body: "", error: "site access required" })
+    );
+    return true;
+  }
   // A page copy pings us (content.ts): a clipboard copy fires no extension
   // event, so without this the worker — and its native-host port — stay
   // asleep exactly when a double-copy trigger needs them. A cold worker runs

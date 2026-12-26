@@ -312,6 +312,8 @@ export interface GeneralConfig {
   appearance: AppearanceMode;
   /** Gates UI fade animations (route transitions, engines panel swaps). */
   animations_enabled: boolean;
+  /** Uses IBM Plex Mono for the app interface. */
+  mono_font_enabled: boolean;
   update_checks_enabled?: boolean;
   auto_save_profiles?: boolean;
   locale: SupportedLocale | "";

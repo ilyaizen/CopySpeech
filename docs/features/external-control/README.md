@@ -18,6 +18,16 @@ status: current
 
 External control lets other programs speak text, stop playback, and read the current caption. A local HTTP server in the desktop app does this. Scripts and the bundled command-line client use it.
 
+## Offline narration
+
+`POST /render` returns audio without playback, history entries, or settings changes. Only trusted local processes can use it. Like `/speak`, it has no local authentication. A cloud profile can send text to a provider and incur charges.
+
+Send JSON `{"text":"Read this.","profile_id":"profile-kokoro-default","post_process":false}` with `X-CopySpeech-Render: 1`. Use a numeric loopback Host with port and no Origin. Omit `profile_id` to use the active profile. The optional `post_process` request flag follows the same profile and template rules as `/speak`.
+
+The response contains `wav_base64` (PCM16 WAV), processed `text`, `captions` (native alignment or null), `engine`, `voice`, `profile_id`, `speed`, and `pitch`. Audio and timings use the native clock. Apply speed and pitch once in the client. Divide word times by speed only. Never infer timings from text length.
+
+Split text above 4000 UTF-16 units or 32 MiB of audio. HTTP 409 means busy or cancelled. Wait for the current reading to finish. The server accepts no output paths.
+
 ## What it does
 
 - Speaks text sent by a client – `POST /speak`, handled by `handle_speak` in `src-tauri/src/control_server.rs`.

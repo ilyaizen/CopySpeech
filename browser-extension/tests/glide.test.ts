@@ -95,15 +95,15 @@ describe("caption glide", () => {
     expect(mark().style.width).toBe("38px");
     expect(mark().style.height).toBe("16px");
     expect(mark().style.transform).toBe("");
-    expect(mark().style.mixBlendMode).toBe("difference");
-    // The white fill under difference inverts the word and its backdrop.
-    expect(mark().style.backgroundColor).toBe("rgb(255, 255, 255)");
+    expect(mark().style.mixBlendMode).toBe("");
+    // A translucent accent fill keeps the word readable without a blend mode.
+    expect(mark().style.backgroundColor).toBe("rgba(255, 208, 0, 0.35)");
     expect(mark().style.zIndex).toBe("2147483646");
     expect(mark().getAttribute("aria-hidden")).toBe("true");
     expect(mark().parentElement).toBe(d.documentElement);
   });
 
-  test("a second word glides swiftly, then settles over it", async () => {
+  test("a second word glides gently, then settles over it", async () => {
     const { d, view, setRects, rect, mark } = fixture("<main><p>one two</p></main>");
     const pump = manualRaf(view);
     const glide = new CaptionGlide(d, true);
@@ -114,13 +114,16 @@ describe("caption glide", () => {
     setRects(second, [rect(80, 20, 20, 12)]);
     glide.paint(second, "4:7");
     // The tween starts synchronously from the previous pill position.
-    expect(mark().style.transform).toBe("translate(-40px)");
-    expect(mark().style.width).toBe("38px");
+    expect(mark().style.transform).toContain("translate(-40px)");
+    expect(mark().style.transform).toContain("scale(");
+    expect(mark().style.width).toBe("28px");
     await pump(0);
-    // One rendered frame later the swift curve has taken most of the way.
+    // Ease-in-out starts gently: at 40 ms the pill is still well short of the word.
+    await pump(40);
+    expect(remaining(mark())).toBeGreaterThan(15);
+    expect(remaining(mark())).toBeLessThan(30);
     await pump(40);
     expect(remaining(mark())).toBeLessThan(8);
-    await pump(40);
     await pump(40);
     expect(mark().style.transform).toBe("");
     expect(mark().style.left).toBe("76px");
@@ -183,7 +186,7 @@ describe("caption glide", () => {
     const second = wordRange(d, "p", 4, 7);
     setRects(second, [rect(80, 20, 20, 12)]);
     glide.paint(second, "4:7");
-    expect(mark().style.transform).toBe("translate(-40px)");
+    expect(mark().style.transform).toContain("translate(-40px)");
   });
 
   test("a wordless frame mid-glide leaves the tween to settle", async () => {
@@ -241,7 +244,7 @@ describe("caption glide", () => {
     // A busy page delivers the first rendered frame late; the glide must
     // still start from its beginning, not land at the end position.
     await pump(130);
-    expect(mark().style.transform).toBe("translate(-40px)");
+    expect(mark().style.transform).toContain("translate(-40px)");
   });
 
   test("late frames stretch the glide instead of collapsing it", async () => {

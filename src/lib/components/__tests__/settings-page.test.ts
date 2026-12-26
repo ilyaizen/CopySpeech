@@ -121,6 +121,17 @@ it("uses the shared app scroller for sidebar navigation and keeps cloned provide
   expect(openExternal).toHaveBeenCalledWith(clone.href);
 });
 
+it("updates the interface font class immediately and removes it when reverted", async () => {
+  const view = await mountSettings();
+  const monoFont = view.getByRole("switch", { name: "Mono font" });
+
+  await fireEvent.click(monoFont);
+  expect(document.documentElement.classList.contains("interface-mono")).toBe(true);
+
+  await fireEvent.click(monoFont);
+  expect(document.documentElement.classList.contains("interface-mono")).toBe(false);
+});
+
 it("scrolls instantly from the sidebar when reduced motion is enabled", async () => {
   const motion = new EventTarget();
   Object.defineProperty(motion, "matches", { value: true });
@@ -225,6 +236,15 @@ it("shows Animate Captions in Appearance only while Animations is on", async () 
   expect(view.queryByRole("switch", { name: "Animate Captions" })).toBeNull();
   await fireEvent.click(animations);
   expect(view.getByRole("switch", { name: "Animate Captions" })).toBeTruthy();
+});
+
+it("saves the Mono font toggle from Appearance", async () => {
+  const view = await mountSettings();
+  const mono = view.getByRole("switch", { name: "Mono font" });
+  expect(mono.getAttribute("aria-checked")).toBe("false");
+  await fireEvent.click(mono);
+  await saveBar.onSave?.();
+  expect(saved.at(-1)?.general.mono_font_enabled).toBe(true);
 });
 
 it("serializes only valid retrigger values through Save and restores changes on Cancel", async () => {

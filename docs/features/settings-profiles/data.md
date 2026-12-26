@@ -30,20 +30,20 @@ The app stores all settings in one JSON file. There is no database. The in-memor
 
 `AppConfig` holds one object for each feature area.
 
-| Field          | Scope  | Holds                                                                 |
-| -------------- | ------ | --------------------------------------------------------------------- |
-| `version`      | Global | App version stamp                                                     |
-| `general`      | Global | Locale, theme, launch at login, experimental switch, auto-save option |
-| `trigger`      | Global | Double-copy window, listening, hotkey trigger                         |
-| `tts`          | Mixed  | Profiles, active profile id, per-engine credentials and endpoints     |
-| `playback`     | Global | Volume, retrigger rule, ducking, streaming                            |
-| `hud`          | Global | Caption window options                                                |
-| `output`       | Global | Output file settings                                                  |
-| `sanitization` | Global | Text cleanup rules                                                    |
-| `pagination`   | Global | Long-text splitting                                                   |
-| `history`      | Global | Storage mode and retention                                            |
-| `hotkey`       | Global | Global shortcut                                                       |
-| `post_process` | Global | Language model provider templates and keys                            |
+| Field          | Scope  | Holds                                                                                 |
+| -------------- | ------ | ------------------------------------------------------------------------------------- |
+| `version`      | Global | App version stamp                                                                     |
+| `general`      | Global | Locale, theme, interface font, launch at login, experimental switch, auto-save option |
+| `trigger`      | Global | Double-copy window, listening, hotkey trigger                                         |
+| `tts`          | Mixed  | Profiles, active profile id, per-engine credentials and endpoints                     |
+| `playback`     | Global | Volume, retrigger rule, ducking, streaming                                            |
+| `hud`          | Global | Caption window options                                                                |
+| `output`       | Global | Output file settings                                                                  |
+| `sanitization` | Global | Text cleanup rules                                                                    |
+| `pagination`   | Global | Long-text splitting                                                                   |
+| `history`      | Global | Storage mode and retention                                                            |
+| `hotkey`       | Global | Global shortcut                                                                       |
+| `post_process` | Global | Language model provider templates and keys                                            |
 
 Code: `src-tauri/src/config/mod.rs`, struct `AppConfig`.
 

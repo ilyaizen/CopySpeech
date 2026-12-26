@@ -318,7 +318,9 @@
       "themeTooltip": "Choose your preferred color theme",
       "animations": "Animations",
       "animationsTooltip": "Turn interface fade transitions on or off",
-      "animationsReducedTooltip": "Your system reduced motion setting keeps the fade transitions off."
+      "animationsReducedTooltip": "Your system reduced motion setting keeps the fade transitions off.",
+      "monoFont": "Mono font",
+      "monoFontTooltip": "Use IBM Plex Mono for the interface"
     },
     "hotkey": {
       "enable": "Hotkey",

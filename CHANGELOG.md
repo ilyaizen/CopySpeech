@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Mono interface font** – Appearance now has a Mono font switch that sets the interface in IBM Plex Mono.
+
 ### Fixed
 
+- **Tray status colors** – Listening uses white on dark themes and black on light themes; playback uses green, while paused and error states use red.
 - **Startup config error** – Some launches showed "Failed to load config: state not managed". The app now creates its windows after it registers the IPC state, so the first page load cannot call commands too early.
 
 ## [0.4.2] - 2026-12-21
@@ -303,7 +308,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Gemini readings stick to the script** — requests now anchor the model to read the text verbatim instead of treating clipboard content that reads like a question or command as a prompt, older preview models get the same direction inline where they ignore it, and a reply that already carries its own WAV header is no longer wrapped a second time.
 - **Long readings start speaking sooner** — Play-page, hotkey and control-server readings using non-streaming engines begin as each section is synthesized, while the complete reading remains available for replay and history.
 - **Startup and tray preferences work together** — Start in tray now applies on launch without flashing the main window; first-run setup and a missing tray still open normally. Hiding the tray disables hidden startup and close-to-tray behavior without discarding your preferences. Closing with Exit selected quits the whole app, including its background HUD. Launch-on-login registration errors now surface when saving settings instead of silently succeeding.
-- **Predictable tray controls** — left-click opens and restores CopySpeak on Windows without interrupting speech; right-click offers Open, Stop reading, Settings and Quit. Settings opens the Settings page. The branded tray icon changes hue for idle, synthesis, playback and pause.
+- **Predictable tray controls** – left-click opens and restores CopySpeak on Windows without interrupting speech; right-click offers Open, Stop reading, Settings and Quit. Settings opens the Settings page. The tray icon switches between the branded idle artwork and a solid high-contrast active icon.
 - **Transient synthesis failures retry** — standalone 429/500/502/503/504 statuses and transport dropouts (timeout, connection reset/refused/closed, reqwest causes hidden in the error chain) retry twice with 500 ms/1 s backoff, cancellation-aware, on the non-streaming path only, so one flaky provider request no longer kills a reading.
 - **Incomplete readings say so** — when a section's synthesis fails permanently, the reading stops there and a global "Reading stopped: section N of M failed…" notice names it (toast plus error state), instead of a stalled HUD and a console-only log. Browser companion sessions stay up while buffered audio drains, then report the failure instead of "completed".
 - **The Play page's configured fragment size is now used** — the non-streaming paginated `speak_now` path gated pagination on your saved fragment size but then split with the default anyway, so a configured fragment size was silently ignored there (a fix contributed by the X-CopySpeak fork).

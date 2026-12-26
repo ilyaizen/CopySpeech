@@ -67,7 +67,7 @@ flowchart LR
 | Options page     | Stores the extension settings                              | `browser-extension/src/options.ts`                                    |
 | Native host      | Relays stdio frames to the desktop bridge                  | `browser-native-host/src/main.rs`, `browser-native-host/src/lib.rs`   |
 | Browser bridge   | Server, sessions, frame handling, progress ticker          | `src-tauri/src/browser_bridge.rs`                                     |
-| Registration     | Writes separate Chromium and Firefox host registrations       | `src-tauri/src/browser_registration.rs`                               |
+| Registration     | Writes separate Chromium and Firefox host registrations    | `src-tauri/src/browser_registration.rs`                               |
 | Playback store   | Reports progress and finish, handles pause and seek events | `src/lib/stores/playback-store.svelte.ts`                             |
 
 ## Depends on / used by

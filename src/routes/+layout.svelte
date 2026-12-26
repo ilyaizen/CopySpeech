@@ -145,7 +145,8 @@
         setMode("dark");
       }
 
-      // Sync route fades with the saved preference during shell startup.
+      // Apply the saved interface font and route fades during shell startup.
+      document.documentElement.classList.toggle("interface-mono", config.general.mono_font_enabled);
       animationsStore.syncFromConfig(config);
 
       const { volume } = config.playback;

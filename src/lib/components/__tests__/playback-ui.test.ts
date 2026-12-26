@@ -165,35 +165,47 @@ describe("GlobalPlayer", () => {
     expect(setAudio).toHaveBeenLastCalledWith(null);
   });
 
-  it("reports real webview playback, pause and stop to the tray", async () => {
+  it("reports playback, pause and error status to the tray", async () => {
     vi.spyOn(playbackStore, "setupListeners").mockResolvedValue();
     vi.spyOn(playbackStore, "teardownListeners").mockImplementation(() => {});
     playbackStore.isPlaying = false;
     playbackStore.isPaused = false;
+    playbackStore.error = null;
     render(GlobalPlayer);
     await tick();
     expect(invoke).toHaveBeenLastCalledWith("set_tray_playback_state", {
       playing: false,
-      paused: false
+      paused: false,
+      error: false
     });
     playbackStore.isPlaying = true;
     await tick();
     expect(invoke).toHaveBeenLastCalledWith("set_tray_playback_state", {
       playing: true,
-      paused: false
+      paused: false,
+      error: false
     });
     playbackStore.isPaused = true;
     await tick();
     expect(invoke).toHaveBeenLastCalledWith("set_tray_playback_state", {
       playing: true,
-      paused: true
+      paused: true,
+      error: false
     });
     playbackStore.isPlaying = false;
     playbackStore.isPaused = false;
     await tick();
     expect(invoke).toHaveBeenLastCalledWith("set_tray_playback_state", {
       playing: false,
-      paused: false
+      paused: false,
+      error: false
+    });
+    playbackStore.error = "Audio playback failed";
+    await tick();
+    expect(invoke).toHaveBeenLastCalledWith("set_tray_playback_state", {
+      playing: false,
+      paused: false,
+      error: true
     });
   });
 });

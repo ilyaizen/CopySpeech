@@ -46,6 +46,9 @@ pub struct GeneralConfig {
     /// UI fade animations (route transitions, engines panel swaps).
     #[serde(default = "default_animations_enabled")]
     pub animations_enabled: bool,
+    /// Use IBM Plex Mono for the app interface.
+    #[serde(default)]
+    pub mono_font_enabled: bool,
     #[serde(default = "default_update_checks_enabled")]
     pub update_checks_enabled: bool,
     #[serde(default)]

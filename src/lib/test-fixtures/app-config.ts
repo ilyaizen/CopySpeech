@@ -45,6 +45,7 @@ export function testConfig(): AppConfig {
       close_behavior: "minimize-to-tray",
       appearance: "system",
       animations_enabled: true,
+      mono_font_enabled: false,
       locale: "en",
       experimental_enabled: false,
       effects_enabled: false,

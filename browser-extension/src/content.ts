@@ -11,6 +11,7 @@ import {
 } from "./protocol";
 import { selectionBubble } from "./selection-bubble";
 import { CaptionGlide } from "./glide";
+import { parsePageRelayMessage, parseRelayReply } from "./relay";
 
 // Set by pdf.ts on its reader overlay. This file cannot import pdf.ts: that bundle holds pdf.js.
 const PDF_OVERLAY = "[data-copyspeech-pdf]";
@@ -148,7 +149,8 @@ if (!scope[marker]) {
   // click outside the read text is a no-op. Capture phase, so the page's own
   // handlers cannot swallow it before the default action is prevented.
   const onSeekClick = (event: MouseEvent) => {
-    if (!contextAlive() || !readerCapture || !readerSeek || owner === null || !anchor?.valid()) return;
+    if (!contextAlive() || !readerCapture || !readerSeek || owner === null || !anchor?.valid())
+      return;
     if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
       return;
     if (panel !== null && event.composedPath().includes(panel)) return;
@@ -667,6 +669,65 @@ if (!scope[marker]) {
       }
       show(e.status, e.word_available, e.word && [e.word.start, e.word.end]);
     }
+  });
+  // The Hermes webapp plugin speaks through the CopySpeech control server.
+  // Its page fetch to loopback can be refused by content blockers or local
+  // network policy while this extension's worker can still reach the app. The
+  // page pings first; only a site the user allowed for this extension relays.
+  addEventListener("message", (event) => {
+    if (event.source !== window || event.origin !== location.origin) return;
+    const message = parsePageRelayMessage(event.data);
+    if (message === null) return;
+    if (message.type === "ping") {
+      if (siteAllowed)
+        window.postMessage(
+          {
+            __copyspeechRelay: 1,
+            type: "response",
+            id: message.id.value,
+            ok: true,
+            status: 0,
+            body: ""
+          },
+          event.origin
+        );
+      return;
+    }
+    if (!siteAllowed || !contextAlive()) return;
+    const id = message.id.value;
+    void Promise.resolve()
+      .then(() => chrome.runtime.sendMessage({ type: "relay", ...message.request }))
+      .then(
+        (reply) => {
+          const value = parseRelayReply(reply);
+          window.postMessage(
+            {
+              __copyspeechRelay: 1,
+              type: "response",
+              id,
+              ok: value?.ok ?? false,
+              status: value?.status ?? 0,
+              body: value?.body ?? "",
+              error: value?.error
+            },
+            event.origin
+          );
+        },
+        () => {
+          window.postMessage(
+            {
+              __copyspeechRelay: 1,
+              type: "response",
+              id,
+              ok: false,
+              status: 0,
+              body: "",
+              error: "relay failed"
+            },
+            event.origin
+          );
+        }
+      );
   });
   addEventListener("pagehide", () => {
     stopReading();

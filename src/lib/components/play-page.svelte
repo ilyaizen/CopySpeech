@@ -144,6 +144,7 @@
       close_behavior: "minimize-to-tray",
       appearance: "system",
       animations_enabled: false,
+      mono_font_enabled: false,
       locale: "",
       experimental_enabled: true,
       effects_enabled: true

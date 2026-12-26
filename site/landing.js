@@ -195,10 +195,11 @@
       return axis(y1, y2, t);
     };
   }
-  const ease = cubicBezier(0, 0.5, 0, 1);
+  const ease = cubicBezier(0.4, 0, 0.2, 1);
 
   let pill = null;
   let painted = null; // the word element the pill rests on
+  let drawn = null; // the pill's visible rect, including a glide in progress
   let tween = null;
 
   function removePill() {
@@ -213,12 +214,19 @@
     if (pill?.isConnected) pill.style.transform = "";
   }
 
-  // Sizes and positions the pill over el's first inked line box.
+  function positionPill(rect) {
+    pill.style.left = `${rect.left}px`;
+    pill.style.top = `${rect.top}px`;
+    pill.style.width = `${rect.width}px`;
+    pill.style.height = `${rect.height}px`;
+  }
+
+  // Positions the pill over el's first inked line box and returns that target rect.
   function place(el) {
     const rect = Array.from(el.getClientRects()).find((r) => r.width > 0 && r.height > 0);
     if (!rect) {
       removePill();
-      return;
+      return null;
     }
     if (!pill) {
       pill = document.createElement("div");
@@ -229,36 +237,43 @@
     const host = PROMISE.getBoundingClientRect();
     const baseX = -host.left - PROMISE.clientLeft + PROMISE.scrollLeft;
     const baseY = -host.top - PROMISE.clientTop + PROMISE.scrollTop;
-    pill.style.left = `${Math.round(rect.left + baseX - PAD_X)}px`;
-    pill.style.top = `${Math.round(rect.top + baseY - PAD_Y)}px`;
-    pill.style.width = `${Math.round(rect.width + PAD_X * 2)}px`;
-    pill.style.height = `${Math.round(rect.height + PAD_Y * 2)}px`;
+    const target = {
+      left: Math.round(rect.left + baseX - PAD_X),
+      top: Math.round(rect.top + baseY - PAD_Y),
+      width: Math.round(rect.width + PAD_X * 2),
+      height: Math.round(rect.height + PAD_Y * 2)
+    };
+    positionPill(target);
+    return target;
   }
 
-  function settle(el) {
+  function settle(el, rect) {
     cancelTween();
     painted = el;
+    drawn = rect;
+  }
+
+  // Transform only: the base rect is the target word, so translate and scale
+  // stay off the layout path.
+  function glideTransform(x, y, sx) {
+    return `translate(${x}px,${y}px) scale(${sx},1)`;
   }
 
   // A word on another line is not slid to: a diagonal sweep would cross the text.
   // The pill only morphs its width there.
-  function startTween(target, from) {
+  function startTween(target, from, to) {
     cancelTween();
     painted = target;
-    const toLeft = parseFloat(pill.style.left);
-    const toTop = parseFloat(pill.style.top);
-    const toWidth = parseFloat(pill.style.width);
-    const dx = from.left - toLeft;
-    const dy = from.top - toTop;
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
     const crossesLines = Math.abs(dy) >= 1;
     const travelX = crossesLines ? 0 : dx;
     const travelY = crossesLines ? 0 : dy;
-    const w0 = from.width;
+    const sx0 = from.width / to.width;
     const mark = pill;
     const state = { raf: 0, elapsed: 0, last: null };
     tween = state;
-    mark.style.transform = `translate(${travelX}px,${travelY}px)`;
-    mark.style.width = `${w0}px`;
+    mark.style.transform = glideTransform(travelX, travelY, sx0);
     const frame = () => {
       if (tween !== state) return;
       if (!target.isConnected) {
@@ -270,10 +285,16 @@
       state.last = now;
       state.elapsed = Math.min(state.elapsed + step, GLIDE_MS);
       const p = ease(state.elapsed / GLIDE_MS);
-      mark.style.transform = `translate(${travelX * (1 - p)}px,${travelY * (1 - p)}px)`;
-      mark.style.width = `${w0 + (toWidth - w0) * p}px`;
+      const sx = sx0 + (1 - sx0) * p;
+      mark.style.transform = glideTransform(travelX * (1 - p), travelY * (1 - p), sx);
+      drawn = {
+        left: to.left + travelX * (1 - p),
+        top: to.top + travelY * (1 - p),
+        width: to.width * sx,
+        height: to.height
+      };
       if (state.elapsed < GLIDE_MS) state.raf = requestAnimationFrame(frame);
-      else settle(target);
+      else settle(target, to);
     };
     state.raf = requestAnimationFrame(frame);
   }
@@ -281,26 +302,22 @@
   // Moves the pill to el (a word element), or holds it where it is when el is null.
   function paintGlide(el) {
     if (el === null || el === painted) {
-      if (!tween && painted) place(painted);
+      if (!tween && painted) drawn = place(painted);
       return;
     }
     const previous = painted;
-    const from = pill
-      ? {
-          left: parseFloat(pill.style.left),
-          top: parseFloat(pill.style.top),
-          width: parseFloat(pill.style.width)
-        }
-      : null;
-    place(el);
-    if (previous === null || from === null || pill === null || reduceMotion.matches) settle(el);
-    else startTween(el, from);
+    const from = drawn;
+    const to = place(el);
+    if (previous === null || from === null || pill === null || to === null || reduceMotion.matches)
+      settle(el, to);
+    else startTween(el, from, to);
   }
 
   function clearGlide() {
     cancelTween();
     removePill();
     painted = null;
+    drawn = null;
   }
 
   // ---- Hero demo: copy the poem twice, then the recording plays with captions ----

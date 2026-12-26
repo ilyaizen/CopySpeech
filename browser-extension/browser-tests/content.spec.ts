@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
+
+type RelayResponse = { ok: boolean; status: number; body: string };
+type RelayPageMessage = { method: string; path: string; body: string };
+
 test("real DOM acceptance, native interval, controls, mutation and cleanup (transport fixture)", async ({
   page,
   browser
@@ -117,13 +121,13 @@ test("real DOM acceptance, native interval, controls, mutation and cleanup (tran
     return {
       left: mark.style.left,
       transform: mark.style.transform,
-      blend: mark.style.mixBlendMode,
+      blend: getComputedStyle(mark).mixBlendMode,
       fill: getComputedStyle(mark).backgroundColor
     };
   });
-  expect(firstPill.blend).toBe("difference");
-  // The white fill under difference is the bubble: it inverts the word.
-  expect(firstPill.fill).toBe("rgb(255, 255, 255)");
+  expect(firstPill.blend).toBe("normal");
+  // A translucent accent fill highlights the word without a blend mode.
+  expect(firstPill.fill).toBe("rgba(255, 208, 0, 0.35)");
   // The first word settles instantly: there is no previous position to glide from.
   expect(firstPill.transform).toBe("");
   // The animated caption: a second word glides the pill, then settles on it.
@@ -350,4 +354,112 @@ test("follows the spoken word into view", async ({ page }) => {
     });
   await expect.poll(pillTop).toBeLessThan(500);
   expect(await pillTop()).toBeGreaterThan(0);
+});
+
+test("content script relays a permitted page's control calls to the extension worker", async ({
+  page
+}) => {
+  await page.route("http://localhost/relay", (r) =>
+    r.fulfill({ contentType: "text/html; charset=utf-8", body: "<main><p>relay page</p></main>" })
+  );
+  await page.goto("http://localhost/relay");
+  await page.evaluate(() => {
+    // SAFETY: test fixture pokes an untyped chrome stub onto the browser page.
+    const w = window as any;
+    w.sent = [];
+    w.chrome = {
+      storage: {
+        local: { get: async () => ({}), set: async () => {} },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: {
+        id: "companion",
+        getURL: (asset: string) => `chrome-extension://copyspeech/${asset}`,
+        sendMessage: async (m: any) => {
+          w.sent.push(m);
+          if (m.type === "site-access") return true;
+          if (m.type === "relay")
+            return {
+              ok: true,
+              status: 200,
+              body: m.path === "/status" ? '{"active":false}' : ""
+            };
+        },
+        onMessage: { addListener: () => {} }
+      }
+    };
+  });
+  await page.addScriptTag({ path: path.resolve(import.meta.dirname, "../dist/content.js") });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        // SAFETY: this fixture adds sent to window before loading the content script.
+        const w = window as any;
+        return w.sent.some((m: any) => m.type === "site-access");
+      })
+    )
+    .toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const id = "ping-probe";
+            window.addEventListener("message", (event) => {
+              const data = event.data;
+              if (
+                event.source === window &&
+                data &&
+                data.__copyspeechRelay === 1 &&
+                data.type === "response" &&
+                data.id === id
+              )
+                resolve(data.ok === true);
+            });
+            window.postMessage({ __copyspeechRelay: 1, type: "ping", id }, location.origin);
+          })
+      )
+    )
+    .toBe(true);
+  const replies = await page.evaluate(
+    () =>
+      new Promise<Record<string, RelayResponse>>((resolve) => {
+        const results: Record<string, RelayResponse> = {};
+        const request = (id: string, message: RelayPageMessage) =>
+          new Promise((done) => {
+            window.addEventListener("message", (event) => {
+              const data = event.data;
+              if (
+                event.source === window &&
+                data &&
+                data.__copyspeechRelay === 1 &&
+                data.type === "response" &&
+                data.id === id
+              ) {
+                results[message.path] = data;
+                done(undefined);
+              }
+            });
+            window.postMessage(
+              { __copyspeechRelay: 1, type: "request", id, ...message },
+              location.origin
+            );
+          });
+        void Promise.all([
+          request("s1", { method: "GET", path: "/status", body: "" }),
+          request("s2", { method: "POST", path: "/speak", body: '{"text":"hi"}' })
+        ]).then(() => resolve(results));
+      })
+  );
+  expect(replies["/status"]).toMatchObject({ ok: true, status: 200, body: '{"active":false}' });
+  expect(replies["/speak"]).toMatchObject({ ok: true, status: 200, body: "" });
+  const relays = await page.evaluate(() => {
+    // SAFETY: this fixture adds sent to window before loading the content script.
+    const w = window as any;
+    return w.sent.filter((m: any) => m.type === "relay").map((m: any) => [m.method, m.path]);
+  });
+  expect(relays).toEqual([
+    ["GET", "/status"],
+    ["POST", "/speak"]
+  ]);
 });

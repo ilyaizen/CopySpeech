@@ -317,7 +317,9 @@
       "themeTooltip": "Choisissez votre thème de couleurs préféré",
       "animations": "Animations",
       "animationsTooltip": "Active ou désactive les transitions de fondu de l'interface",
-      "animationsReducedTooltip": "Le réglage système de réduction des animations maintient les transitions désactivées."
+      "animationsReducedTooltip": "Le réglage système de réduction des animations maintient les transitions désactivées.",
+      "monoFont": "Police monospace",
+      "monoFontTooltip": "Utiliser IBM Plex Mono pour l'interface"
     },
     "hotkey": {
       "enable": "Raccourci",

@@ -317,7 +317,9 @@
       "themeTooltip": "Wählen Sie Ihr bevorzugtes Farbschema",
       "animations": "Animationen",
       "animationsTooltip": "Blendet Oberflächenanimationen ein oder aus",
-      "animationsReducedTooltip": "Die Systemeinstellung für reduzierte Bewegung deaktiviert die Übergänge."
+      "animationsReducedTooltip": "Die Systemeinstellung für reduzierte Bewegung deaktiviert die Übergänge.",
+      "monoFont": "Monospace-Schrift",
+      "monoFontTooltip": "IBM Plex Mono für die Oberfläche verwenden"
     },
     "hotkey": {
       "enable": "Tastenkürzel",

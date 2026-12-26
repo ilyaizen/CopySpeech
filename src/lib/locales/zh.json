@@ -317,7 +317,9 @@
       "themeTooltip": "选择你喜欢的配色主题",
       "animations": "动画",
       "animationsTooltip": "开启或关闭界面淡入过渡效果",
-      "animationsReducedTooltip": "系统的减弱动态效果设置会保持淡入过渡关闭。"
+      "animationsReducedTooltip": "系统的减弱动态效果设置会保持淡入过渡关闭。",
+      "monoFont": "等宽字体",
+      "monoFontTooltip": "界面使用 IBM Plex Mono"
     },
     "hotkey": {
       "enable": "快捷键",

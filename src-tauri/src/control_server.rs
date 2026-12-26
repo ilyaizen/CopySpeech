@@ -72,6 +72,7 @@ enum ControlRequest {
     Status,
     Stop(StopRequest),
     Speak(SpeakRequest),
+    Render(crate::commands::RenderRequest),
     Pause(String),
     Resume(String),
     Seek(SeekControl),
@@ -79,6 +80,7 @@ enum ControlRequest {
 
 /// Which POST route the request line targets.
 enum PostRoute {
+    Render,
     Stop,
     Speak,
     Pause,
@@ -234,6 +236,24 @@ fn handle_connection(
                 crate::commands::emit_playback_seek(&app, delta_ms);
             });
             http_response(200, "OK", &control_body("seeked", &request_id, applied))
+        }
+        Ok(ControlRequest::Render(request)) => {
+            if !stream.peer_addr().is_ok_and(|addr| addr.ip().is_loopback()) {
+                http_response(403, "Forbidden", &json_error("local clients only"))
+            } else {
+                let lock = app.state::<tokio::sync::Mutex<()>>();
+                let result = tauri::async_runtime::block_on(async {
+                    let _guard = lock
+                        .try_lock()
+                        .map_err(|_| (409, "synthesis busy".to_string()))?;
+                    let cfg = app.state::<Mutex<AppConfig>>().lock().unwrap().clone();
+                    crate::commands::render_segment(&cfg, request).await
+                });
+                match result {
+                    Ok(body) => http_response(200, "OK", &body),
+                    Err((status, message)) => http_response(status, "Error", &json_error(&message)),
+                }
+            }
         }
         Ok(ControlRequest::Speak(request)) => {
             match tauri::async_runtime::block_on(handle_speak(app, request, wait_lock)) {
@@ -695,6 +715,33 @@ fn parse_request(buffer: &[u8]) -> Result<ControlRequest, (u16, String)> {
     }
     let route = if request_line.starts_with("POST /stop ") {
         PostRoute::Stop
+    } else if request_line.starts_with("POST /render ") {
+        // Local tools only. Never allow browser form posts or DNS rebinding.
+        let mut local = false;
+        let mut marked = false;
+        for line in lines {
+            let (name, value) = line.split_once(':').ok_or((400, "bad header".into()))?;
+            match name.trim().to_ascii_lowercase().as_str() {
+                "origin" => return Err((403, "browser requests forbidden".into())),
+                "host" => {
+                    if local
+                        || !value
+                            .trim()
+                            .parse::<std::net::SocketAddr>()
+                            .is_ok_and(|a| a.ip().is_loopback())
+                    {
+                        return Err((403, "numeric loopback host required".into()));
+                    }
+                    local = true;
+                }
+                "x-copyspeech-render" => marked = value.trim() == "1",
+                _ => {}
+            }
+        }
+        if !local || !marked {
+            return Err((403, "local render headers required".into()));
+        }
+        PostRoute::Render
     } else if request_line.starts_with("POST /speak ") {
         PostRoute::Speak
     } else if request_line.starts_with("POST /pause ") {
@@ -706,7 +753,7 @@ fn parse_request(buffer: &[u8]) -> Result<ControlRequest, (u16, String)> {
     } else {
         return Err((
             404,
-            "expected GET /health, GET /status, POST /stop, POST /speak, POST /pause, POST /resume or POST /seek"
+            "expected GET /health, GET /status, POST /stop, POST /speak, POST /render, POST /pause, POST /resume or POST /seek"
                 .to_string(),
         ));
     };
@@ -720,6 +767,12 @@ fn parse_request(buffer: &[u8]) -> Result<ControlRequest, (u16, String)> {
     let body = &buffer[body_start..body_end];
 
     match route {
+        PostRoute::Render => {
+            let request: crate::commands::RenderRequest = serde_json::from_slice(body)
+                .map_err(|_| (400, "invalid render request".to_string()))?;
+            request.validate().map_err(|e| (400, e))?;
+            Ok(ControlRequest::Render(request))
+        }
         PostRoute::Stop => parse_stop(body),
         PostRoute::Speak => parse_speak(body),
         PostRoute::Pause => parse_scoped_request_id(body).map(ControlRequest::Pause),

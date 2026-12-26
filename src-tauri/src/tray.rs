@@ -9,7 +9,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 #[cfg(target_os = "windows")]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, Theme};
 
 /// The Windows AppUserModelID. Must match the `identifier` in tauri.conf.json
 /// so the taskbar can tie a pinned button to this process.
@@ -51,29 +51,85 @@ pub struct JobStatus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum IconState {
     Idle,
-    Synthesizing,
-    Speaking,
-    Paused,
+    Listening,
+    Playing,
+    PausedOrError,
 }
 
-fn icon_index(state: IconState) -> usize {
-    match state {
-        IconState::Idle => 0,
-        IconState::Synthesizing => 1,
-        IconState::Speaking => 2,
-        IconState::Paused => 3,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IconTheme {
+    Light,
+    Dark,
+}
+
+fn icon_theme(theme: Option<Theme>) -> IconTheme {
+    match theme {
+        Some(Theme::Light) => IconTheme::Light,
+        Some(Theme::Dark) => IconTheme::Dark,
+        _ => IconTheme::Dark,
     }
 }
 
-fn icon_state(synthesizing: bool, playing: bool, paused: bool, listening: bool) -> IconState {
-    if paused {
-        IconState::Paused
+fn windows_tray_theme_from_setting(system_uses_light_theme: Option<u32>) -> IconTheme {
+    match system_uses_light_theme {
+        Some(0) => IconTheme::Dark,
+        Some(_) => IconTheme::Light,
+        None => IconTheme::Dark,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn windows_tray_theme(system_theme: Option<Theme>) -> IconTheme {
+    use winreg::enums::HKEY_CURRENT_USER;
+
+    let key = match winreg::RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+    {
+        Ok(key) => key,
+        Err(error) => {
+            log::debug!("[Tray] Could not read Windows theme: {error}");
+            return icon_theme(system_theme);
+        }
+    };
+    let value = match key.get_value::<u32, _>("SystemUsesLightTheme") {
+        Ok(value) => value,
+        Err(error) => {
+            log::debug!("[Tray] Could not read Windows taskbar theme: {error}");
+            return icon_theme(system_theme);
+        }
+    };
+    windows_tray_theme_from_setting(Some(value))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn tray_theme(system_theme: Option<Theme>) -> IconTheme {
+    icon_theme(system_theme)
+}
+
+#[cfg(target_os = "windows")]
+fn tray_theme(system_theme: Option<Theme>) -> IconTheme {
+    windows_tray_theme(system_theme)
+}
+
+fn icon_index(state: IconState, theme: IconTheme) -> usize {
+    match state {
+        IconState::Idle => 0,
+        IconState::Listening => match theme {
+            IconTheme::Dark => 1,
+            IconTheme::Light => 2,
+        },
+        IconState::Playing => 3,
+        IconState::PausedOrError => 4,
+    }
+}
+
+fn icon_state(playing: bool, paused: bool, error: bool, listening: bool) -> IconState {
+    if error || paused {
+        IconState::PausedOrError
     } else if playing {
-        IconState::Speaking
-    } else if synthesizing {
-        IconState::Synthesizing
-    } else if !listening {
-        IconState::Paused
+        IconState::Playing
+    } else if listening {
+        IconState::Listening
     } else {
         IconState::Idle
     }
@@ -90,7 +146,8 @@ fn should_close_to_tray(close_to_tray: bool, tray_available: bool) -> bool {
 struct TrayInner {
     playing: bool,
     paused: bool,
-    applied: Option<IconState>,
+    error: bool,
+    applied: Option<(IconState, IconTheme)>,
 }
 
 /// Decoded assets are immutable; only the tiny status snapshot is locked.
@@ -102,9 +159,10 @@ pub struct TrayState {
 
 impl TrayState {
     pub fn new() -> tauri::Result<Self> {
-        let bytes: [&[u8]; 4] = [
+        let bytes: [&[u8]; 5] = [
             include_bytes!("../icons/icon.png"),
-            include_bytes!("../icons/app-icon-inverted.png"),
+            include_bytes!("../icons/tray/listening-dark.png"),
+            include_bytes!("../icons/tray/listening-light.png"),
             include_bytes!("../icons/tray/speaking.png"),
             include_bytes!("../icons/tray/paused.png"),
         ];
@@ -125,14 +183,15 @@ impl TrayState {
             inner: Mutex::new(TrayInner {
                 playing: false,
                 paused: false,
+                error: false,
                 applied: None,
             }),
             available: AtomicBool::new(false),
         })
     }
 
-    fn icon(&self, state: IconState) -> Image<'static> {
-        self.icons[icon_index(state)].clone()
+    fn icon(&self, state: IconState, theme: IconTheme) -> Image<'static> {
+        self.icons[icon_index(state, theme)].clone()
     }
 }
 
@@ -184,11 +243,12 @@ fn resize_tray_icon(icon: Image<'static>, (width, height): (u32, u32)) -> Image<
 }
 
 pub fn initial_icon(app: &AppHandle) -> Image<'static> {
-    app.state::<TrayState>().icon(IconState::Idle)
+    app.state::<TrayState>()
+        .icon(IconState::Idle, tray_theme(None))
 }
 
 /// Read the latest snapshot ON the main thread so queued updates cannot apply stale state.
-/// Never lock AudioPlayer here: its own callbacks also refresh the tray.
+/// Never lock AudioPlayer here: its callbacks also refresh the tray.
 pub fn refresh(app: &AppHandle) {
     let handle = app.clone();
     if let Err(error) = app.run_on_main_thread(move || {
@@ -197,21 +257,25 @@ pub fn refresh(app: &AppHandle) {
         };
         let state = handle.state::<TrayState>();
         let mut inner = state.inner.lock().unwrap();
-        let listening = handle.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
         let synthesizing = handle
             .state::<JobStatus>()
             .is_synthesizing
             .load(Ordering::Relaxed);
-        let icon = icon_state(synthesizing, inner.playing, inner.paused, listening);
-        if inner.applied != Some(icon) {
-            let result = tray.set_icon_with_as_template(Some(state.icon(icon)), false);
+        let listening = handle.state::<Arc<AtomicBool>>().load(Ordering::Relaxed);
+        let icon = icon_state(inner.playing, inner.paused, inner.error, listening);
+        let system_theme = handle
+            .get_webview_window("main")
+            .and_then(|window| window.theme().ok());
+        let theme = tray_theme(system_theme);
+        if inner.applied != Some((icon, theme)) {
+            let result = tray.set_icon_with_as_template(Some(state.icon(icon, theme)), false);
             if let Err(error) = result {
                 log::warn!("[Tray] Icon update failed: {error}");
             } else {
-                inner.applied = Some(icon);
+                inner.applied = Some((icon, theme));
             }
         }
-        let busy = synthesizing || inner.playing || inner.paused;
+        let busy = synthesizing || inner.playing || inner.paused || inner.error;
         drop(inner);
         if let Some(items) = handle.try_state::<crate::tray_labels::TrayItems>() {
             let _ = items.stop.set_enabled(busy);
@@ -228,11 +292,13 @@ pub fn set_tray_playback_state(
     state: State<'_, TrayState>,
     playing: bool,
     paused: bool,
+    error: bool,
 ) {
     {
         let mut inner = state.inner.lock().unwrap();
         inner.playing = playing;
         inner.paused = paused;
+        inner.error = error;
     }
     refresh(&app);
 }
@@ -447,30 +513,52 @@ mod tests {
     }
 
     #[test]
-    fn audible_playback_takes_priority_over_background_synthesis() {
-        assert_eq!(icon_state(true, true, false, true), IconState::Speaking);
-        assert_eq!(icon_state(true, true, true, true), IconState::Paused);
-        assert_eq!(
-            icon_state(true, false, false, true),
-            IconState::Synthesizing
-        );
-        assert_eq!(icon_state(false, false, false, false), IconState::Paused);
-        assert_eq!(icon_state(false, false, false, true), IconState::Idle);
-    }
-
-    #[test]
-    fn branded_states_have_distinct_decodable_icons() {
+    fn tray_icons_match_listening_and_playback_status() {
         let tray = TrayState::new().expect("tray images must decode");
-        let states = [
-            IconState::Idle,
-            IconState::Synthesizing,
-            IconState::Speaking,
-            IconState::Paused,
-        ];
-        for (index, state) in states.into_iter().enumerate() {
-            assert_eq!(icon_index(state), index);
-            assert!(!tray.icon(state).rgba().is_empty());
+        assert_eq!(windows_tray_theme_from_setting(Some(0)), IconTheme::Dark);
+        assert_eq!(windows_tray_theme_from_setting(Some(1)), IconTheme::Light);
+        assert_eq!(windows_tray_theme_from_setting(None), IconTheme::Dark);
+        assert_eq!(icon_state(false, false, false, true), IconState::Listening);
+        assert_eq!(icon_state(true, false, false, true), IconState::Playing);
+        assert_eq!(
+            icon_state(false, true, false, true),
+            IconState::PausedOrError
+        );
+        assert_eq!(
+            icon_state(false, false, true, true),
+            IconState::PausedOrError
+        );
+        assert_eq!(icon_state(false, false, false, false), IconState::Idle);
+        assert_eq!(
+            icon_state(true, false, true, true),
+            IconState::PausedOrError
+        );
+        assert_eq!(icon_index(IconState::Idle, IconTheme::Light), 0);
+        for (theme, expected, index) in [
+            (IconTheme::Dark, [255, 255, 255], 1),
+            (IconTheme::Light, [0, 0, 0], 2),
+        ] {
+            assert_eq!(icon_index(IconState::Listening, theme), index);
+            for pixel in tray
+                .icon(IconState::Listening, theme)
+                .rgba()
+                .chunks_exact(4)
+                .filter(|pixel| pixel[3] > 0)
+            {
+                assert_eq!(&pixel[..3], &expected);
+            }
         }
+        let playing = tray.icon(IconState::Playing, IconTheme::Dark);
+        assert_eq!(icon_index(IconState::Playing, IconTheme::Light), 3);
+        assert!(playing
+            .rgba()
+            .chunks_exact(4)
+            .any(|pixel| pixel[1] > pixel[0] && pixel[1] > pixel[2]));
+        let paused = tray.icon(IconState::PausedOrError, IconTheme::Dark);
+        assert!(paused
+            .rgba()
+            .chunks_exact(4)
+            .any(|pixel| pixel[0] > pixel[1] && pixel[0] > pixel[2]));
     }
 
     #[cfg(target_os = "windows")]
@@ -481,21 +569,23 @@ mod tests {
         let tray = TrayState::new().expect("tray images must decode");
         let size = unsafe { (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON)) };
         assert!(size.0 > 0 && size.1 > 0);
-        for state in [
-            IconState::Idle,
-            IconState::Synthesizing,
-            IconState::Speaking,
-            IconState::Paused,
-        ] {
-            let icon = tray.icon(state);
-            assert_eq!(
-                (icon.width(), icon.height()),
-                (size.0 as u32, size.1 as u32)
-            );
-            assert!(icon
-                .rgba()
-                .chunks_exact(4)
-                .any(|pixel| (1..255).contains(&pixel[3])));
+        for theme in [IconTheme::Light, IconTheme::Dark] {
+            for state in [
+                IconState::Idle,
+                IconState::Listening,
+                IconState::Playing,
+                IconState::PausedOrError,
+            ] {
+                let icon = tray.icon(state, theme);
+                assert_eq!(
+                    (icon.width(), icon.height()),
+                    (size.0 as u32, size.1 as u32)
+                );
+                assert!(icon
+                    .rgba()
+                    .chunks_exact(4)
+                    .any(|pixel| (1..255).contains(&pixel[3])));
+            }
         }
     }
 

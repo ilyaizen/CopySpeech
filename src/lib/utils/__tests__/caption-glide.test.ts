@@ -85,6 +85,9 @@ describe("caption glide", () => {
     expect(mark().style.top).toBe("18px");
     expect(mark().style.width).toBe("38px");
     expect(mark().style.height).toBe("16px");
+    expect(mark().style.backgroundColor).toBe("rgba(255, 208, 0, 0.35)");
+    expect(mark().style.mixBlendMode).toBe("");
+    expect(mark().style.transformOrigin).toBe("left top");
   });
 
   it("a second word glides, then settles with the pill over it", () => {
@@ -95,8 +98,9 @@ describe("caption glide", () => {
     const glide = new CaptionGlider(host, true);
     glide.paint(a);
     glide.paint(b);
-    expect(mark().style.transform).not.toBe("");
-    expect(mark().style.width).toBe("38px");
+    expect(mark().style.transform).toContain("translate(-40px)");
+    expect(mark().style.transform).toContain("scale(");
+    expect(mark().style.width).toBe("28px");
     for (let i = 0; i < 10; i += 1) pump(30);
     expect(mark().style.left).toBe("76px");
     expect(mark().style.width).toBe("28px");
@@ -189,15 +193,40 @@ describe("caption glide", () => {
     const glide = new CaptionGlider(host, true);
     glide.paint(a);
     glide.paint(b);
+    const start = mark().style.transform;
     pump(0);
     pump(60);
     const midFlight = mark().style.transform;
-    expect(midFlight).not.toBe("translate(-40px,0px)");
+    expect(midFlight).not.toBe(start);
     glide.paint(b);
     expect(mark().style.transform).toBe(midFlight);
     for (let i = 0; i < 10; i += 1) pump(30);
     expect(mark().style.transform).toBe("");
     expect(mark().style.left).toBe("76px");
+  });
+
+  it("a new word mid-glide continues from the drawn place", () => {
+    const { host, a, b, mark } = fixture();
+    const c = document.createElement("span");
+    c.setAttribute("data-word-offset", "10");
+    host.appendChild(c);
+    setRects(a, [rect(40, 20, 30, 12)]);
+    setRects(b, [rect(80, 20, 20, 12)]);
+    setRects(c, [rect(120, 20, 20, 12)]);
+    const pump = manualRaf();
+    const glide = new CaptionGlider(host, true);
+    glide.paint(a);
+    glide.paint(b);
+    pump(0);
+    pump(60);
+    glide.paint(c);
+    const move = parseFloat(mark().style.transform.match(/translate\((-?[\d.]+)px/)![1]!);
+    // The old target was 76px; the drawn place is behind it, so the move to
+    // 116px is longer than the 40px leap from the target.
+    expect(move).toBeLessThan(-45);
+    for (let i = 0; i < 10; i += 1) pump(30);
+    expect(mark().style.left).toBe("116px");
+    expect(mark().style.transform).toBe("");
   });
 
   it("a repeated word only re-places a moved pill", () => {

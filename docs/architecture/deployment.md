@@ -57,11 +57,11 @@ flowchart TB
 
 Each platform builds in its own workflow. All three workflows start by hand.
 
-| Platform    | Runner           | Installers                                                     | Native host                                                    | Workflow                                  |
-| ----------- | ---------------- | -------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| Windows x64 | `windows-latest` | Setup `.exe` and `.msi` (`README.md`, Install)                 | Built, bundled, and registered for Chrome and Firefox at launch            | `.github/workflows/build-windows.yml:19`  |
-| macOS Intel | `macos-15-intel` | `.dmg`. Apple Silicon runs it through Rosetta 2 (`README.md`). | Not built                                                      | `.github/workflows/build-macos.yml:19`    |
-| Linux       | `ubuntu-22.04`   | `.AppImage`, `.deb`, `.rpm` (`README.md`)                      | Manual install script (`browser-native-host/install-linux.sh`) | `.github/workflows/build-linux.yml:19-22` |
+| Platform    | Runner           | Installers                                                     | Native host                                                     | Workflow                                  |
+| ----------- | ---------------- | -------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------- |
+| Windows x64 | `windows-latest` | Setup `.exe` and `.msi` (`README.md`, Install)                 | Built, bundled, and registered for Chrome and Firefox at launch | `.github/workflows/build-windows.yml:19`  |
+| macOS Intel | `macos-15-intel` | `.dmg`. Apple Silicon runs it through Rosetta 2 (`README.md`). | Not built                                                       | `.github/workflows/build-macos.yml:19`    |
+| Linux       | `ubuntu-22.04`   | `.AppImage`, `.deb`, `.rpm` (`README.md`)                      | Manual install script (`browser-native-host/install-linux.sh`)  | `.github/workflows/build-linux.yml:19-22` |
 
 ### Steps
 
