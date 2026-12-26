@@ -39,13 +39,6 @@
   }
 
   const reducedMotion = $derived(animationsStore.reducedMotion);
-
-  $effect(() => {
-    document.documentElement.classList.toggle(
-      "interface-mono",
-      localConfig.general.mono_font_enabled
-    );
-  });
 </script>
 
 <div class="space-y-3">
@@ -92,17 +85,6 @@
     />
   </SettingRow>
 
-  <SettingRow
-    label={$_("settings.appearance.monoFont")}
-    tooltip={$_("settings.appearance.monoFontTooltip")}
-  >
-    <Switch
-      id="mono-font"
-      aria-label={$_("settings.appearance.monoFont")}
-      bind:checked={localConfig.general.mono_font_enabled}
-    />
-  </SettingRow>
-
   {#if localConfig.general.animations_enabled && !reducedMotion}
     <SettingRow
       label={$_("settings.playback.captionAnimation")}
@@ -115,4 +97,15 @@
       />
     </SettingRow>
   {/if}
+
+  <SettingRow
+    label={$_("settings.appearance.monoFont")}
+    tooltip={$_("settings.appearance.monoFontTooltip")}
+  >
+    <Switch
+      id="mono-font"
+      aria-label={$_("settings.appearance.monoFont")}
+      bind:checked={localConfig.general.mono_font_enabled}
+    />
+  </SettingRow>
 </div>

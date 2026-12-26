@@ -27,6 +27,7 @@
 
   import type { AppConfig, RetriggerMode } from "#lib/types";
   import { isHistoryEffective, isPostProcessEffective } from "#lib/experimental-gates";
+  import { applyInterfaceFont } from "#lib/utils/interface-font";
 
   const statusLine = new InlineStatus();
 
@@ -193,7 +194,7 @@
     try {
       await invoke("set_config", { newConfig: localConfig });
       originalConfig = JSON.parse(JSON.stringify(localConfig));
-
+      applyInterfaceFont(localConfig.general.mono_font_enabled);
       window.location.reload();
     } catch (e) {
       console.error("Failed to save config:", e);

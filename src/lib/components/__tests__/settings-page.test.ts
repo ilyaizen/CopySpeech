@@ -72,6 +72,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   scrollIntoView.mockClear();
+  document.documentElement.classList.remove("interface-mono");
 });
 
 async function mountSettings() {
@@ -121,15 +122,14 @@ it("uses the shared app scroller for sidebar navigation and keeps cloned provide
   expect(openExternal).toHaveBeenCalledWith(clone.href);
 });
 
-it("updates the interface font class immediately and removes it when reverted", async () => {
+it("keeps the interface font unchanged until Save, then applies it", async () => {
   const view = await mountSettings();
-  const monoFont = view.getByRole("switch", { name: "Mono font" });
-
-  await fireEvent.click(monoFont);
-  expect(document.documentElement.classList.contains("interface-mono")).toBe(true);
-
-  await fireEvent.click(monoFont);
+  const mono = view.getByRole("switch", { name: "Mono font" });
+  await fireEvent.click(mono);
   expect(document.documentElement.classList.contains("interface-mono")).toBe(false);
+  await saveBar.onSave?.();
+  expect(saved.at(-1)?.general.mono_font_enabled).toBe(true);
+  expect(document.documentElement.classList.contains("interface-mono")).toBe(true);
 });
 
 it("scrolls instantly from the sidebar when reduced motion is enabled", async () => {
@@ -238,13 +238,14 @@ it("shows Animate Captions in Appearance only while Animations is on", async () 
   expect(view.getByRole("switch", { name: "Animate Captions" })).toBeTruthy();
 });
 
-it("saves the Mono font toggle from Appearance", async () => {
+it("places the Mono font toggle below the animation toggles", async () => {
+  config.general.animations_enabled = true;
+  config.playback.caption_animation = true;
   const view = await mountSettings();
+  const captions = view.getByRole("switch", { name: "Animate Captions" });
   const mono = view.getByRole("switch", { name: "Mono font" });
+  expect(captions.compareDocumentPosition(mono) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(mono.getAttribute("aria-checked")).toBe("false");
-  await fireEvent.click(mono);
-  await saveBar.onSave?.();
-  expect(saved.at(-1)?.general.mono_font_enabled).toBe(true);
 });
 
 it("serializes only valid retrigger values through Save and restores changes on Cancel", async () => {

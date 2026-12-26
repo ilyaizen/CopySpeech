@@ -27,6 +27,7 @@
   import { _ } from "svelte-i18n";
   import { groundParallax } from "#lib/utils/ground-parallax";
   import { syncLenisToLayout } from "#lib/utils/lenis-layout-sync";
+  import { applyInterfaceFont } from "#lib/utils/interface-font";
   import { COPYSPEECH_RYBBIT_SITE_ID, rybbitScriptSrc } from "#lib/utils/web-analytics";
 
   let { children } = $props();
@@ -146,7 +147,7 @@
       }
 
       // Apply the saved interface font and route fades during shell startup.
-      document.documentElement.classList.toggle("interface-mono", config.general.mono_font_enabled);
+      applyInterfaceFont(config.general.mono_font_enabled);
       animationsStore.syncFromConfig(config);
 
       const { volume } = config.playback;
