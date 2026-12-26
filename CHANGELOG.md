@@ -7,13 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-26
+
 ### Added
 
-- **Mono interface font** – Appearance now has a Mono font switch that sets the interface in IBM Plex Mono.
+- **IBM Plex Mono interface font** – Appearance includes a toggle to use IBM Plex Mono across the interface. It takes effect after you save settings.
+- **Offline narration endpoint** – `POST /render` returns WAV audio and captions without starting playback, adding history, or changing settings.
+- **Firefox browser companion** – Firefox 153 and later supports reading web pages. Windows registers the native host automatically; Linux uses the included installer.
+
+### Changed
+
+- **Concurrent browser companion connections** – Chrome, Edge, and Firefox can stay connected together. One page reading plays at a time, and its progress and controls stay with the browser that started it.
+- **Browser control relay** – The companion can relay `/speak`, `/stop`, `/pause`, `/resume`, and `/seek` calls from authorized pages to the local app.
+- **Caption highlight** – The spoken-word highlight glides between words with a translucent accent, without a blend mode.
+- **Tray status colors** – Listening uses white on dark themes and black on light themes. Playback uses green; paused and error states use red.
 
 ### Fixed
 
-- **Tray status colors** – Listening uses white on dark themes and black on light themes; playback uses green, while paused and error states use red.
 - **Startup config error** – Some launches showed "Failed to load config: state not managed". The app now creates its windows after it registers the IPC state, so the first page load cannot call commands too early.
 
 ## [0.4.2] - 2026-12-21
