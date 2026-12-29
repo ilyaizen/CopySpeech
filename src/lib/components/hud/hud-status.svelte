@@ -25,7 +25,7 @@
     {#if isSynthesizing}
       <div class="spinner"></div>
     {:else}
-      <div class="status-dot" class:pulsing={dotPulsing}></div>
+      <div class={["status-dot", { pulsing: dotPulsing }]}></div>
     {/if}
     <span class="status-label">{statusLabel}</span>
     {#if providerVoiceLabel}

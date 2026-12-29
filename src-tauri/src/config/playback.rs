@@ -15,6 +15,7 @@ pub enum RetriggerMode {
 /// The old `mode: lower|mute` dropdown is gone (mute was volume 0 — the
 /// level slider covers it) and the fade is fixed; configs saved with those
 /// fields still deserialize, serde drops the unknown keys.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub const DUCK_FADE_MS: u32 = 150;
 
 /// Per-app ducking of other apps' audio during playback (Windows only).

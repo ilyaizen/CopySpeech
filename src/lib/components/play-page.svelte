@@ -19,7 +19,7 @@
   import type { AppConfig } from "#lib/types";
   import { groupHistoryReadings, historyProfile } from "#lib/models/history";
   import { activeCaptionWord, buildCaptions } from "#lib/models/captions";
-  import { captionGlide } from "#lib/utils/caption-glide";
+  import { captionGlideAttachment } from "#lib/utils/caption-glide-attachment.svelte";
   import { _ } from "svelte-i18n";
 
   const statusLine = new InlineStatus();
@@ -233,7 +233,7 @@
     const footer = document.querySelector("[data-play-messages]");
     if (!footer) return;
     footer.appendChild(node);
-    return { destroy: () => node.remove() };
+    return () => node.remove();
   }
 
   let unlistenConfig: (() => void) | null = null;
@@ -665,12 +665,12 @@
           role="region"
           aria-label={$_("play.nowReadingAria")}
           dir="auto"
-          use:captionGlide={{
+          {@attach captionGlideAttachment(() => ({
             words: captionWords,
             activeIndex: currentWord,
             animated: captionAnimated,
             resetKey: captionText
-          }}
+          }))}
           class="border-input bg-card dark:bg-input/30 relative isolate min-h-48 flex-1 overflow-y-auto rounded-md border p-4 text-base leading-relaxed whitespace-pre-wrap shadow-xs"
         >
           {#each captionWords as word, i (word.offset)}<span
@@ -722,11 +722,11 @@
     {/if}
   </div>
 
-  <div use:mountMessages class="text-xs wrap-anywhere">
+  <div {@attach mountMessages} class="text-xs wrap-anywhere">
     <StatusLine status={statusLine} class="mt-1" />
 
     {#if error}
-      {@const view = classifyError(error)}
+      {let view = $derived(classifyError(error))}
       <div class="mt-1" role="alert">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="text-destructive text-xs wrap-anywhere">

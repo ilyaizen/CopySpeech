@@ -137,7 +137,10 @@
         role="group"
         aria-label={label}
         dir="ltr"
-        use:marquee={index === 0 ? 1 : -1}
+        {@attach (node) => {
+          const row = marquee(node, index === 0 ? 1 : -1);
+          return () => row.destroy();
+        }}
       >
         <div class="track">
           <ul class="provider-list">

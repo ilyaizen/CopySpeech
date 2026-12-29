@@ -168,7 +168,7 @@
 
             <DropdownMenuContent align="start" class="min-w-56">
               {#each profiles as profile}
-                {@const isSelected = profile.id === currentConfig?.tts.active_profile_id}
+                {let isSelected = $derived(profile.id === currentConfig?.tts.active_profile_id)}
                 <DropdownMenuItem
                   class="flex items-center justify-between gap-2"
                   onclick={() => switchProfile(profile)}

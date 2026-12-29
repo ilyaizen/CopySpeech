@@ -70,6 +70,7 @@ fn icon_theme(theme: Option<Theme>) -> IconTheme {
     }
 }
 
+#[cfg(any(target_os = "windows", test))]
 fn windows_tray_theme_from_setting(system_uses_light_theme: Option<u32>) -> IconTheme {
     match system_uses_light_theme {
         Some(0) => IconTheme::Dark,

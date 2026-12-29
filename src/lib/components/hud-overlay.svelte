@@ -103,9 +103,13 @@
 </script>
 
 <div
-  class="hud-overlay"
-  class:visible={hudStore.isVisible || hudStore.isClipboardCopied}
-  class:has-content={hudStore.isVisible || hudStore.isClipboardCopied}
+  class={[
+    "hud-overlay",
+    {
+      visible: hudStore.isVisible || hudStore.isClipboardCopied,
+      "has-content": hudStore.isVisible || hudStore.isClipboardCopied
+    }
+  ]}
   style="border-radius: 12px;"
 >
   {#if hudStore.isClipboardCopied && !hudStore.isVisible}

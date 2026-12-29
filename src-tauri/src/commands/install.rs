@@ -6,9 +6,12 @@
 // and settles the run on its `[EXIT]` line, since the console stays open until a
 // key press. Uninstallers (and Unix installers) use piped stdio via `spawn_streamed`.
 
-use std::io::{BufRead, Read, Seek, SeekFrom};
+use std::io::BufRead;
+#[cfg(any(target_os = "windows", test))]
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+#[cfg(target_os = "windows")]
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::OnceLock;
@@ -373,6 +376,7 @@ fn spawn_streamed(
 /// Read newly appended complete lines from `log_path` into `on_line`.
 /// When `flush_partial` is true, any trailing non-empty text without `\n` is
 /// also emitted.
+#[cfg(any(target_os = "windows", test))]
 fn tail_log_file(
     log_path: &Path,
     offset: &mut u64,
@@ -990,6 +994,7 @@ fn uv_candidates() -> Vec<PathBuf> {
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from);
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
     let mut out = uv_candidates_in(home.as_deref(), local.as_deref());
     #[cfg(target_os = "windows")]
     if let Some(scoop) = std::env::var_os("SCOOP") {

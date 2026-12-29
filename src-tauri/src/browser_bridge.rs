@@ -58,6 +58,7 @@ pub struct BrowserCompanionStatus {
     pub automatic: bool,
 }
 
+#[cfg(target_os = "windows")]
 const PIPE_NAME: &str = r"\\.\pipe\copyspeech-browser";
 const MAX_FRAME: usize = 256 * 1024;
 /// Largest text (UTF-16 units) a page selection can carry, the same bound the

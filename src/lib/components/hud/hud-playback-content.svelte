@@ -4,7 +4,7 @@
   import Progress from "#lib/components/ui/progress/progress.svelte";
   import { animationsStore } from "#lib/stores/animations-store.svelte.js";
   import { hudStore } from "#lib/stores/hud-store.svelte.js";
-  import { captionGlide } from "#lib/utils/caption-glide.js";
+  import { captionGlideAttachment } from "#lib/utils/caption-glide-attachment.svelte";
   import { activeCaptionWord, buildCaptions, captionPhrase } from "#lib/models/captions.js";
 
   let { barValues, spokenText }: { barValues: number[]; spokenText: string | null } = $props();
@@ -39,15 +39,15 @@
       <p
         class="caption"
         dir="auto"
-        use:captionGlide={{
+        {@attach captionGlideAttachment(() => ({
           words,
           activeIndex,
           animated: animationsStore.captionAnimation,
           resetKey: spokenText
-        }}
+        }))}
       >
         {#each phrase as word (word.offset)}
-          <span data-word-offset={word.offset} class:current={word === words[activeIndex]}
+          <span data-word-offset={word.offset} class={{ current: word === words[activeIndex] }}
             >{word.text}</span
           >
         {:else}

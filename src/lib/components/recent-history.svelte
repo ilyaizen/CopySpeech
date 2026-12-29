@@ -277,14 +277,12 @@
   {:else}
     <ul class="border-border divide-border min-w-0 divide-y border-y">
       {#each readings as reading (reading.id)}
-        {@const item = reading.items[0]}
-        {@const isCurrent = playbackStore.historyReadingId === reading.id}
-        {@const isActive = isCurrent && playbackBusy}
-        {@const actionLabel = isActive
-          ? $_("play.stop")
-          : isCurrent
-            ? $_("play.replay")
-            : $_("play.play")}
+        {let item = $derived(reading.items[0])}
+        {let isCurrent = $derived(playbackStore.historyReadingId === reading.id)}
+        {let isActive = $derived(isCurrent && playbackBusy)}
+        {let actionLabel = $derived(
+          isActive ? $_("play.stop") : isCurrent ? $_("play.replay") : $_("play.play")
+        )}
         <li
           class="hover:bg-muted/40 flex min-w-0 items-center gap-2 py-3 transition-colors sm:gap-3 sm:px-2"
         >

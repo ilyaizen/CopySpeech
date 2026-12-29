@@ -6,7 +6,7 @@
   import { HERO_AUDIO, HERO_LINES, HERO_STATIC_WORD } from "./hero-captions";
   import type { IntroWord } from "./intro-captions";
   import { groundParallax } from "#lib/utils/ground-parallax";
-  import { captionGlide } from "#lib/utils/caption-glide";
+  import { captionGlideAttachment } from "#lib/utils/caption-glide-attachment.svelte";
   import type { CaptionWord } from "#lib/models/captions.js";
 
   const DOWNLOAD_URL = "https://github.com/ilyaizen/CopySpeech/releases";
@@ -184,18 +184,17 @@
      art, not UI copy, so they stay English in every locale. -->
 <div class="wrap">
   <section class="hero">
-    <div class="stage" class:paused={!playing} data-phase={phase ?? undefined} bind:this={stage}>
+    <div class={["stage", { paused: !playing }]} data-phase={phase ?? undefined} bind:this={stage}>
       <div class="win">
         <h1
-          class="promise"
-          class:sel={selected}
+          class={["promise", { sel: selected }]}
           bind:this={promise}
-          use:captionGlide={{
+          {@attach captionGlideAttachment(() => ({
             words: GLIDE_WORDS,
             activeIndex: glideIndex,
             animated: true,
             resetKey: phase
-          }}
+          }))}
         >
           {#each LINES as line, li (li)}
             <span class="line"

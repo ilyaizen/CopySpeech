@@ -24,7 +24,7 @@
 </script>
 
 {#key key}
-  <div class={resolvedClassName} class:motion-disabled={disableMotion} {...rest}>
+  <div class={[resolvedClassName, { "motion-disabled": disableMotion }]} {...rest}>
     {@render children()}
   </div>
 {/key}

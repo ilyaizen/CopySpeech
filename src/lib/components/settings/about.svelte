@@ -210,7 +210,10 @@
       aria-labelledby="acknowledgments-title"
       dir="ltr"
       data-marquee-direction={direction}
-      use:marquee={direction}
+      {@attach (node) => {
+        const row = marquee(node, direction);
+        return () => row.destroy();
+      }}
     >
       <div class="track">
         <ul class="provider-list">

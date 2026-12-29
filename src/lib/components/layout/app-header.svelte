@@ -96,9 +96,10 @@
     <div class="max-w-full min-w-0">
       <nav aria-label={$_("header.navAria")} class="flex flex-wrap items-center gap-1">
         {#each navItems as item}
-          {@const isActive =
+          {let isActive = $derived(
             page.url.pathname === item.href ||
-            (item.href !== "/" && page.url.pathname.startsWith(`${item.href}/`))}
+              (item.href !== "/" && page.url.pathname.startsWith(`${item.href}/`))
+          )}
           <a
             href={isActive ? undefined : item.href}
             data-testid="nav-{item.id}"

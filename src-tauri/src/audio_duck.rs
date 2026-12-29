@@ -14,7 +14,9 @@
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use crate::config::{AppConfig, DuckConfig, DUCK_FADE_MS};
+#[cfg(windows)]
+use crate::config::DUCK_FADE_MS;
+use crate::config::{AppConfig, DuckConfig};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use tauri::{AppHandle, Listener, Manager};

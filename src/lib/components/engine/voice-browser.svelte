@@ -470,7 +470,7 @@
         </p>
       {:else}
         {#each visible as v, i (v.id)}
-          {@const chips = rowChips(v)}
+          {let chips = $derived(rowChips(v))}
           <!-- The preview button sits beside the option, not inside it: a
                listbox option must not contain interactive children. -->
           <div role="presentation" class="relative rounded-sm">
