@@ -96,10 +96,10 @@ mod tests {
     }
 
     #[test]
-    fn test_default_tts_config_uses_tiny_voca() {
+    fn test_default_tts_config_uses_kale() {
         let tts = TtsConfig::default();
-        // tiny-voca is the fresh-install default on every OS.
-        let engine = TtsEngine::TinyVoca;
+        // Kale TTS is the fresh-install default on every OS.
+        let engine = TtsEngine::Kale;
         assert_eq!(TtsEngine::default(), engine);
         assert_eq!(tts.schema_version, 8);
         assert_eq!(tts.active_backend, engine);
@@ -117,7 +117,7 @@ mod tests {
                 "default"
             ]
         );
-        assert_eq!(tts.active_profile_id, "profile-tiny-voca-default");
+        assert_eq!(tts.active_profile_id, "profile-kale-default");
         assert_eq!(
             tts.profiles
                 .iter()

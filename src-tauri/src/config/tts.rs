@@ -40,10 +40,10 @@ pub enum TtsEngine {
 
 impl Default for TtsEngine {
     fn default() -> Self {
-        // Fresh-install default on every OS: tiny-voca (CPU only, about 27 MB).
+        // Fresh-install default on every OS: Kale TTS (CPU only, about 29 MB).
         // Existing configs keep their active engine: only a fresh config seeds
         // the default engine's profile.
-        TtsEngine::TinyVoca
+        TtsEngine::Kale
     }
 }
 
@@ -1351,11 +1351,10 @@ pub(crate) fn default_kokoro_profile() -> VoiceProfile {
     }
 }
 
-/// Stable id for the bundled tiny-voca profile (Windows fresh installs).
+/// Stable id for the bundled tiny-voca profile (seeded for fresh installs).
 pub(crate) const TINY_VOCA_DEFAULT_PROFILE_ID: &str = "profile-tiny-voca-default";
 
-/// The voice Windows fresh installs start on. The installer's first default
-/// (M2) and the catalog voice id.
+/// The voice fresh installs once used by default; the catalog voice id.
 pub(crate) const TINY_VOCA_DEFAULT_VOICE: &str = "M2";
 
 pub(crate) fn default_tiny_voca_profile() -> VoiceProfile {
@@ -1379,11 +1378,11 @@ pub(crate) fn default_tiny_voca_profile() -> VoiceProfile {
     }
 }
 
-/// Stable id for the bundled kale profile (Windows fresh installs).
+/// Stable id for the bundled kale profile (the fresh-install default).
 pub(crate) const KALE_DEFAULT_PROFILE_ID: &str = "profile-kale-default";
 
-/// The voice Windows fresh installs start on. Onboarding lists it first in
-/// its install list, so the installer picks it as the default.
+/// The voice fresh installs start on. Onboarding lists it first in its install
+/// list, so the installer picks it as the default.
 pub(crate) const KALE_DEFAULT_VOICE: &str = "Kenzie";
 
 pub(crate) fn default_kale_profile() -> VoiceProfile {
@@ -1539,13 +1538,13 @@ pub(crate) fn migrate_post_process_to_profiles_v8(cfg: &mut crate::config::AppCo
 
 impl Default for TtsConfig {
     fn default() -> Self {
-        // Fresh installs start on `TtsEngine::default()`, which is tiny-voca on
+        // Fresh installs start on `TtsEngine::default()`, which is Kale TTS on
         // every OS. Kale, tiny-voca and Edge-TTS are seeded: the default always
         // has its profile, and onboarding can complete with Edge (it finds a
         // profile by engine). Existing configs on disk are unaffected; defaults
         // only apply when no config file exists.
         let active_backend = TtsEngine::default();
-        let active_profile_id = TINY_VOCA_DEFAULT_PROFILE_ID;
+        let active_profile_id = KALE_DEFAULT_PROFILE_ID;
         let profiles = vec![
             default_kale_profile(),
             default_tiny_voca_profile(),

@@ -5,7 +5,7 @@ export function testConfig(): AppConfig {
   return {
     trigger: { listen_enabled: true, double_copy_window_ms: 800, max_text_length: 50000 },
     tts: {
-      // Mirrors TtsEngine::default (tiny-voca, voice M2).
+      // Test fixture values (the fresh-install default is Kale TTS).
       active_backend: "tiny-voca",
       active_profile_id: "default",
       profiles: [],

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-29
+
+### Changed
+
+- **Kale TTS is the fresh-install default** – Fresh installs start on Kale TTS (voice Kenzie) on every OS. Onboarding recommends Kale TTS first, and its one-click installer now appears on macOS and Linux as well as Windows. tiny-voca and Edge-TTS remain in onboarding.
+- **Linux audio setup** – The README lists the GStreamer packages required for playback on Arch and Debian/Ubuntu.
+
 ## [0.4.3] - 2026-12-26
 
 ### Added

@@ -31,7 +31,7 @@
   // (its invoke() promise hangs on fresh installs). Everything here runs
   // through tiny dedicated commands: get_onboarding_status / complete_onboarding.
   //
-  // The fresh-install default is tiny-voca on every OS (see RECOMMENDED_ENGINE_ID).
+  // The fresh-install default is Kale TTS on every OS (see RECOMMENDED_ENGINE_ID).
   // Local engines install right here through the same installStore pipeline
   // the Engines page uses (installStore is the single owner of the
   // `install-progress` listener), so "install from onboarding" and "install
@@ -92,13 +92,13 @@
       selectedEngine = status.has_config ? status.engine : RECOMMENDED_ENGINE_ID;
     } catch (e) {
       // Without status the page still works: platform stays unknown, so only
-      // the cross-platform cards show and tiny-voca is recommended.
+      // the cross-platform cards show and Kale TTS is recommended.
       console.error("Failed to load onboarding status:", e);
       status = {
         has_config: false,
-        engine: "tiny-voca",
-        engine_name: "tiny-voca",
-        voice: "M2",
+        engine: "kale",
+        engine_name: "Kale TTS",
+        voice: "Kenzie",
         keyless: true,
         platform: ""
       };

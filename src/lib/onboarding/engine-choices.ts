@@ -17,15 +17,6 @@ export type EngineChoice = {
 
 export const ENGINE_CHOICES: EngineChoice[] = [
   {
-    id: "tiny-voca",
-    name: "tiny-voca",
-    keyless: true,
-    installer: "tiny-voca",
-    installVoices: ["M2", "F2"],
-    platforms: null,
-    detailKey: "onboarding.engines.tinyvoca.detail"
-  },
-  {
     id: "kale",
     name: "Kale TTS",
     keyless: true,
@@ -42,9 +33,17 @@ export const ENGINE_CHOICES: EngineChoice[] = [
       "Jack",
       "Earl"
     ],
-    // Windows until the .sh twin gets a clean-install pass on macOS/Linux.
-    platforms: ["windows"],
+    platforms: null,
     detailKey: "onboarding.engines.kale.detail"
+  },
+  {
+    id: "tiny-voca",
+    name: "tiny-voca",
+    keyless: true,
+    installer: "tiny-voca",
+    installVoices: ["M2", "F2"],
+    platforms: null,
+    detailKey: "onboarding.engines.tinyvoca.detail"
   },
   {
     id: "edge",
@@ -59,7 +58,7 @@ export const ENGINE_CHOICES: EngineChoice[] = [
 
 // Fresh-install default on every OS. Mirrors TtsEngine::default in
 // src-tauri/src/config/tts.rs.
-export const RECOMMENDED_ENGINE_ID = "tiny-voca";
+export const RECOMMENDED_ENGINE_ID = "kale";
 
 export function visibleEngineChoices(platform: string): EngineChoice[] {
   return ENGINE_CHOICES.filter(
