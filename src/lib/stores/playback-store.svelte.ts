@@ -1050,6 +1050,11 @@ class PlaybackStore {
 
   /** Suspend the context. `_contextParked`, not `ctx.state`, records the park. */
   private _parkContext(ctx: AudioContext): void {
+    // WebKitGTK on Linux can block the web process main thread for seconds
+    // inside AudioContext.resume() after a suspend (seen with WebKitGTK 2.50:
+    // 1-12 s, which also stalls IPC events so readings arrive late or never
+    // play). Keep the context running there instead of parking it.
+    if (navigator.userAgent.includes("Linux")) return;
     this._contextParked = true;
     void ctx.suspend();
   }

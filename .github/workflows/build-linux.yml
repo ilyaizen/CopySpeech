@@ -207,6 +207,22 @@ jobs:
           # The bundled gstreamer plugin dir is empty anyway; drop it.
           rm -rf "$LIBDIR/gstreamer-1.0"
 
+          # WebKitGTK: the bundle ships Ubuntu 22.04's WebKit 2.50, which
+          # stalls its web-process main thread in AudioContext.resume() after
+          # a suspend (seconds of blocked IPC, so readings arrive late or
+          # never play) and can trip WebKit's watchdog against modern
+          # PipeWire/GStreamer. The .deb/.rpm already use the host's
+          # webkit2gtk-4.1, so quarantine the bundled WebKit as well.
+          mkdir -p "$LIBDIR/webkit-quarantine"
+          for f in "$LIBDIR"/libwebkit2gtk-4.1.so.0 "$LIBDIR"/libjavascriptcoregtk-4.1.so.0 \
+                   "$LIBDIR"/libmanette-0.2.so.0; do
+            [ -e "$f" ] || continue
+            mv "$f" "$LIBDIR/webkit-quarantine/"
+          done
+          if [ -d squashfs-root/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1 ]; then
+            mv squashfs-root/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1 "$LIBDIR/webkit-quarantine/"
+          fi
+
           # Repack. appimagetool on ubuntu-22.04 has working FUSE-less run
           # via APPIMAGE_EXTRACT_AND_RUN; NO_STRIP mirrors the build args.
           # --appimage-extract leaves 0700 dirs; current appimagetool refuses

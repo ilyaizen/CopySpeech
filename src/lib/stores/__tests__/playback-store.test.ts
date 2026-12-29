@@ -2061,6 +2061,30 @@ it("creates one AudioContext in idle time and parks it before any reading", asyn
   expect(contexts[0].state).toBe("running");
 });
 
+it("keeps the context running on Linux instead of parking it", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+  );
+  try {
+    playbackStore.teardownListeners();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const contexts = stubParkingContext();
+    await playbackStore.setupListeners();
+    await vi.advanceTimersByTimeAsync(AUDIO_CONTEXT_WARM_TIMEOUT_MS);
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0].suspend).not.toHaveBeenCalled();
+    expect(contexts[0].state).toBe("running");
+    await sendAudio(0, undefined, 1);
+    audio.dispatchEvent(new Event("ended"));
+    await vi.advanceTimersByTimeAsync(IDLE_SUSPEND_MS * 2);
+    expect(contexts[0].suspend).not.toHaveBeenCalled();
+    expect(contexts[0].state).toBe("running");
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
 it("creates the one context itself when a reading starts before the warm-up", async () => {
   vi.useFakeTimers();
   playbackStore.teardownListeners();
