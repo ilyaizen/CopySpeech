@@ -52,7 +52,7 @@ Download a build from [Releases](https://github.com/ilyaizen/CopySpeech/releases
 
 On first launch, onboarding asks you to pick a voice engine. Kale TTS is the default on every OS; tiny-voca and Edge-TTS are also offered.
 
-**Linux:** Wayland blocks global hotkeys. Use double-copy or the Play page. Playback needs the GStreamer audio plugins; if the app shows `Failed to start the audio device`, install them (`gst-plugins-base gst-plugins-good gst-plugins-ugly gst-libav` on Arch, `gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-libav` on Debian/Ubuntu).
+**Linux:** Wayland blocks global hotkeys. Use double-copy or the Play page. Double-copy detection needs `wl-clipboard` (`wl-paste`). Playback needs the GStreamer audio plugins; if the app shows `Failed to start the audio device`, install them (`gst-plugins-base gst-plugins-good gst-plugins-ugly gst-libav` on Arch, `gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-libav` on Debian/Ubuntu).
 
 ### Browser companion (Chrome)
 

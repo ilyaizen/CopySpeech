@@ -60,22 +60,13 @@ fn main() {
     // Identify the process to the Windows taskbar before any window is created.
     tray::set_windows_app_user_model_id();
 
-    // Linux: Wayland toplevels cannot self-position (tao set_position is
-    // silently ignored), so the HUD needs XWayland. WEBKIT_DISABLE_COMPOSITING_MODE
-    // avoids WebKitGTK repaint artifacts on Hyprland. Baked in so the packaged
-    // app works from any launcher, not just the dev wrapper. The desktop
-    // session exports GDK_BACKEND=wayland globally, so a mere is-none() check
-    // is a no-op — override that specific value; any other explicit backend
-    // the user sets is respected.
-    #[cfg(target_os = "linux")]
-    {
-        if std::env::var_os("GDK_BACKEND").is_none_or(|v| v == "wayland") {
-            std::env::set_var("GDK_BACKEND", "x11");
-        }
-        if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
-        }
-    }
+    // Linux: stay on the native Wayland backend so the HUD can use
+    // wlr-layer-shell for positioning (see hud_layershell.rs) and the window
+    // renders at the output's real scale instead of through XWayland. Do NOT
+    // set WEBKIT_DISABLE_COMPOSITING_MODE: it forces WebKitGTK software
+    // compositing, which makes the whole UI repaint on the CPU and tanks
+    // frame rate. If a hybrid NVIDIA setup shows a blank/black webview,
+    // WEBKIT_DISABLE_DMABUF_RENDERER=1 is the targeted workaround.
 
     // Load the adjacent .env or the old Windows installation's fallback.
     secrets::load_dotenv();

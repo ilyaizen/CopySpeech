@@ -255,7 +255,7 @@ Notes:
 
 - The `clipboard-change` event has no listener in `src/` or in the tests. It sends the full clipboard text to the webview on every copy, before the listening check (`clipboard/mod.rs:119`, `125`). The event looks dead.
 - The hotkey and tray path skips `speak_queued`. Double-copy and hotkey therefore differ on three points: retrigger mode, `max_text_length` (applied only in `clipboard/mod.rs:170-187`), and the webview fragment path. > Inferred: intent unknown. See README open questions.
-- The Wayland hotkey hint in `hotkey.rs:79` names port 8078. The control server listens on `127.0.0.1:43117` (`control_server.rs:14`). The hint also pipes raw text. `POST /speak` reads JSON with a `text` field (`control_server.rs:744-753`). The local setup page points users to this example (`docs/operations/local-setup.md:100`). The example does not work as written. > Inferred: the example fails at the port or at the JSON parse. Not tested.
+- The Wayland hotkey hint in `hotkey.rs` prints a Hyprland bind that pipes `wl-paste -n` through `jq -Rs '{text: .}'` into `POST http://127.0.0.1:43117/speak` as JSON. Verified against the running control server on Hyprland.
 - `wayland.rs:24` says the default window is 800 ms. The default is 1500 ms (`config/mod.rs:218`). Stale comment.
 - The mock config on the Play page uses 800 ms for the window (`src/lib/components/play-page.svelte:29-31`). `loadConfig` uses it outside Tauri and when `get_config` fails (`play-page.svelte:loadConfig`). It is not a default.
 

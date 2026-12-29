@@ -82,7 +82,7 @@ The server does not push status. Clients poll.
 
 ## Hotkey on Wayland
 
-On Linux with Wayland, the app does not register the global hotkey. It logs a hint to call `POST /speak` from the desktop's own shortcut. The hint text does not match the server's default address. See [Trigger](../trigger/README.md).
+On Linux with Wayland, the app does not register the global hotkey. It logs a Hyprland bind example that pipes `wl-paste -n` through `jq -Rs '{text: .}'` into `POST http://127.0.0.1:43117/speak`. See [Trigger](../trigger/README.md).
 
 ## Command-line client
 

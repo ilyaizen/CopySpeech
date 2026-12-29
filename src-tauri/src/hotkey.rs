@@ -76,8 +76,9 @@ fn try_register(app: &AppHandle, hotkey_config: &config::HotkeyConfig) -> Result
     if std::env::var("WAYLAND_DISPLAY").is_ok() {
         log::info!(
             "[Hotkey] Wayland session: compositor binds the key instead. \
-             Hyprland example: bind = {}, exec, curl -s -X POST http://127.0.0.1:8078/speak \
-             --data-binary @- <<< $(wl-paste)",
+             Hyprland example: bind = {}, exec, wl-paste -n | jq -Rs '{{text: .}}' | \
+             curl -s -X POST -H 'Content-Type: application/json' --data-binary @- \
+             http://127.0.0.1:43117/speak",
             hotkey_config.shortcut
         );
         return Ok(());

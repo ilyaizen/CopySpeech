@@ -12,7 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Kale TTS is the fresh-install default** – Fresh installs start on Kale TTS (voice Kenzie) on every OS. Onboarding recommends Kale TTS first, and its one-click installer now appears on macOS and Linux as well as Windows. tiny-voca and Edge-TTS remain in onboarding.
-- **Linux audio setup** – The README lists the GStreamer packages required for playback on Arch and Debian/Ubuntu.
+- **Linux audio setup** – The README lists the GStreamer packages required for playback and `wl-clipboard` for double-copy detection on Arch and Debian/Ubuntu.
+
+### Fixed
+
+- **Linux Wayland rendering and HUD** – The app no longer forces `GDK_BACKEND=x11` or sets `WEBKIT_DISABLE_COMPOSITING_MODE=1` on Linux. Native Wayland keeps accelerated WebKitGTK compositing (the software-mode fallback caused low frame rates and constant CPU repaints) and lets the HUD use wlr-layer-shell anchors instead of the XWayland `set_position` fallback.
+- **Wayland hotkey hint** – The log line now prints a working Hyprland bind (`wl-paste -n | jq -Rs '{text: .}' | curl ... 127.0.0.1:43117/speak`) instead of the stale port 8078 with a raw-text body.
+- **Linux launch on login** – The autostart entry now launches the actual executable (the AppImage file when running from an AppImage) with desktop-entry quoting, instead of a bare `copyspeech` that only exists in some installs.
+- **New-profile selection** – Selecting a profile that was just created, duplicated, or imported no longer logs a backend "unknown profile" error before Save persists it.
 
 ## [0.4.3] - 2026-12-26
 

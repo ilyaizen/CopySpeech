@@ -224,14 +224,71 @@ mod linux_imp {
     /// Entry name written by CopySpeech 0.2.x. Removed when CopySpeech takes over.
     const LEGACY_APP_NAME: &str = "CopySpeak";
 
-    const DESKTOP_ENTRY: &str = "\
-[Desktop Entry]
-Type=Application
-Name=CopySpeech
-Exec=copyspeech
-Terminal=false
-X-GNOME-Autostart-enabled=true
-";
+    /// Characters the Desktop Entry spec reserves in an `Exec` argument. An
+    /// argument containing any of them must be quoted.
+    fn needs_exec_quoting(raw: &str) -> bool {
+        raw.chars().any(|c| {
+            c.is_whitespace()
+                || matches!(
+                    c,
+                    '"' | '\''
+                        | '\\'
+                        | '$'
+                        | '`'
+                        | ';'
+                        | '&'
+                        | '|'
+                        | '<'
+                        | '>'
+                        | '*'
+                        | '?'
+                        | '#'
+                        | '('
+                        | ')'
+                        | '~'
+                )
+        })
+    }
+
+    /// Format one path as an `Exec=` argument. `%%` is always applied first so
+    /// a literal `%` in a path cannot be read as a field code.
+    fn exec_argument(path: &Path) -> String {
+        let raw = path.to_string_lossy().replace('%', "%%");
+        if !needs_exec_quoting(&raw) {
+            return raw;
+        }
+        let escaped = raw
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('`', "\\`")
+            .replace('$', "\\$");
+        format!("\"{escaped}\"")
+    }
+
+    /// The path login should launch: the AppImage file itself when running
+    /// from an AppImage (the mounted squashfs path in `current_exe` is gone
+    /// after exit), otherwise the executable on disk.
+    fn resolve_exec_path(appimage: Option<std::ffi::OsString>, current_exe: PathBuf) -> PathBuf {
+        match appimage {
+            Some(path) if !path.is_empty() => PathBuf::from(path),
+            _ => current_exe,
+        }
+    }
+
+    fn exec_target() -> Result<PathBuf, String> {
+        Ok(resolve_exec_path(
+            std::env::var_os("APPIMAGE"),
+            get_current_exe_path()?,
+        ))
+    }
+
+    /// The autostart entry written for a launch target.
+    fn desktop_entry_for(target: &Path) -> String {
+        format!(
+            "[Desktop Entry]\nType=Application\nName=CopySpeech\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            exec_argument(target)
+        )
+    }
 
     /// Lines of the 0.2.x entry, verbatim. A file must match all of them to be
     /// treated as this app's legacy entry.
@@ -275,18 +332,22 @@ X-GNOME-Autostart-enabled=true
     }
 
     /// Write the CopySpeech entry into `dir`, then drop the 0.2.x entry there.
-    fn enable_in(dir: &Path) -> Result<(), String> {
+    fn enable_in(dir: &Path, target: &Path) -> Result<(), String> {
         std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create autostart dir: {e}"))?;
         let path = dir.join(format!("{APP_NAME}.desktop"));
-        std::fs::write(&path, DESKTOP_ENTRY)
+        std::fs::write(&path, desktop_entry_for(target))
             .map_err(|e| format!("Failed to write autostart entry: {e}"))?;
         remove_entry(&dir.join(format!("{LEGACY_APP_NAME}.desktop")))?;
-        log::info!("Enabled auto-start: {}", path.display());
+        log::info!(
+            "Enabled auto-start: {} -> {}",
+            path.display(),
+            target.display()
+        );
         Ok(())
     }
 
     pub fn enable_autostart() -> Result<(), String> {
-        enable_in(&autostart_dir()?)
+        enable_in(&autostart_dir()?, &exec_target()?)
     }
 
     /// True when `content` is the 0.2.x entry, ignoring blank lines and
@@ -318,7 +379,7 @@ X-GNOME-Autostart-enabled=true
         if !is_legacy_entry(&content) {
             return Ok(false);
         }
-        enable_in(dir)?;
+        enable_in(dir, current_exe)?;
         Ok(true)
     }
 
@@ -392,11 +453,42 @@ X-GNOME-Autostart-enabled=true
             assert!(!dir.join("CopySpeak.desktop").exists());
             assert_eq!(
                 std::fs::read_to_string(dir.join("CopySpeech.desktop")).unwrap(),
-                DESKTOP_ENTRY
+                desktop_entry_for(Path::new("/usr/bin/copyspeech"))
             );
             assert_eq!(
                 std::fs::read_to_string(dir.join("Other.desktop")).unwrap(),
                 "unrelated"
+            );
+        }
+
+        #[test]
+        fn autostart_exec_quotes_reserved_chars_and_prefers_appimage() {
+            assert_eq!(
+                exec_argument(Path::new("/usr/bin/copyspeech")),
+                "/usr/bin/copyspeech"
+            );
+            assert_eq!(
+                exec_argument(Path::new("/home/my apps/CopySpeech.AppImage")),
+                "\"/home/my apps/CopySpeech.AppImage\""
+            );
+            assert_eq!(
+                exec_argument(Path::new("/tmp/a\"b$c\\d/e%f")),
+                "\"/tmp/a\\\"b\\$c\\\\d/e%%f\""
+            );
+            assert_eq!(
+                resolve_exec_path(
+                    Some("/home/u/Downloads/CopySpeech 0.4.4.AppImage".into()),
+                    PathBuf::from("/tmp/.mount_Copy/usr/bin/copyspeech"),
+                ),
+                PathBuf::from("/home/u/Downloads/CopySpeech 0.4.4.AppImage")
+            );
+            assert_eq!(
+                resolve_exec_path(None, PathBuf::from("/usr/bin/copyspeech")),
+                PathBuf::from("/usr/bin/copyspeech")
+            );
+            assert_eq!(
+                resolve_exec_path(Some("".into()), PathBuf::from("/usr/bin/copyspeech")),
+                PathBuf::from("/usr/bin/copyspeech")
             );
         }
 

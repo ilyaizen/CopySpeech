@@ -616,11 +616,16 @@
     if (p && p.id !== "default") {
       localConfig.tts.active_backend = p.engine;
     }
-    // Persist immediately — stateful like the footer profile selector
+    // Persist immediately — stateful like the footer profile selector. A
+    // profile created, duplicated, or imported here only exists in localConfig
+    // until Save writes it, so the backend rejects it as unknown; the Save
+    // (set_config) persists active_profile_id along with the profile.
     try {
       await invoke("set_active_profile", { id });
     } catch (e) {
-      console.error("Failed to set active profile:", e);
+      if (!String(e).includes("unknown profile")) {
+        console.error("Failed to set active profile:", e);
+      }
     }
   }
 
