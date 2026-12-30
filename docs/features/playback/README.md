@@ -29,7 +29,7 @@ status: current
 
 # Playback
 
-Playback turns a speak request into sound. It covers synthesis orchestration, streamed and batch audio, the fragment queue, transport controls, speed, pitch, volume, effects, abort, Windows ducking, and the signals that other parts read.
+Playback turns a speak request into sound. It covers synthesis orchestration, streamed and batch audio, the fragment queue, transport controls, speed, pitch, volume, effects, abort, ducking (Windows and Linux), default-sink routing on Linux, and the signals that other parts read.
 
 Captions and the HUD, history and the speech cache, and the TTS engines have their own features. See [Depends on and used by](#depends-on-and-used-by).
 
@@ -41,7 +41,8 @@ Captions and the HUD, history and the speech cache, and the TTS engines have the
 - Plays queued readings in call order. A new reading either interrupts or waits (`playback.on_retrigger`).
 - Pauses, resumes, stops, skips, and seeks. Scoped control requests act only on the audible reading.
 - Applies speed, pitch, volume, and one effect. A speed other than 1.0, or a non-live effect, uses the batch path.
-- Ducks other apps' audio on Windows while a reading plays.
+- Ducks other apps' audio on Windows and Linux while a reading plays.
+- Keeps CopySpeech's webview audio on the desktop's current default output sink on Linux (`audio_route.rs`), even after Bluetooth speakers connect or the app restarts.
 - Reports playback start and finish to Rust waiters, ducking, the browser companion, and the HUD.
 
 ## Components (C4 level 3)
@@ -55,7 +56,7 @@ flowchart TB
         gate["Reading gate and JIT<br/>queued_gate.rs, jit.rs"]
         scope["Abort scope and control requests<br/>abort.rs, speak_requests.rs"]
         signal["Playback signals<br/>playback_signal.rs"]
-        duck["Ducking on Windows<br/>audio_duck.rs"]
+        duck["Ducking (Windows/Linux)<br/>audio_duck.rs"]
         rqueue["Rust queue mirror<br/>fragment_queue.rs"]
         pcmd["Playback commands<br/>commands/playback.rs"]
         rodio["Rust rodio player<br/>audio/player.rs"]
@@ -104,7 +105,8 @@ flowchart TB
 | Abort scope                        | Abort generation and reading identity for each reading            | `abort.rs:AbortScope`, `do_abort_synthesis`                             |
 | Control requests and speaker owner | Request phases, scoped stop, which reading is audible             | `speak_requests.rs:Registry`, `PlaybackOwner`                           |
 | Playback signals                   | Finish waiters, caption snapshot, playback progress               | `playback_signal.rs:listen`, `current_progress`                         |
-| Ducking                            | Lowers other apps on Windows and restores them                    | `audio_duck.rs:listen`, `restore_all`                                   |
+| Ducking                            | Lowers other apps' audio on Windows and Linux and restores it     | `audio_duck.rs:listen`, `restore_all`                                   |
+| Default-sink routing (Linux)       | Moves CopySpeech's own stream back onto the default sink          | `audio_route.rs:start`, `reconcile`                                     |
 | Rust queue mirror                  | Fragment list for queue commands. Status does not track playback  | `fragment_queue.rs:FragmentQueue`                                       |
 | Playback commands                  | Emit stop, pause, resume, and seek events                         | `commands/playback.rs`                                                  |
 | Rust rodio player                  | Player thread. No production path sends it audio                  | `audio/player.rs:AudioPlayer`                                           |
@@ -129,12 +131,13 @@ flowchart TB
 
 ## External dependencies
 
-| Dependency             | Used for                                                           | Code                                                                                                |
-| ---------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Audio output           | The webview plays through `AudioContext` and an `<audio>` element  | `playback-store.svelte.ts:setAudioElement`, `pcm-stream.ts:PcmStreamScheduler`                      |
-| Windows audio sessions | Lowers and restores other apps' session volume through WASAPI      | `audio_duck.rs` (Windows module, `windows` crate)                                                   |
-| ffmpeg on PATH         | Converts saved WAV to MP3, OGG, or FLAC. Only file output calls it | `audio/format.rs:convert_audio_format`, `check_ffmpeg_available`, `synthesis.rs:handle_file_output` |
-| rodio                  | Rust output crate for the player thread                            | `audio/player.rs:AudioPlayer`, `src-tauri/Cargo.toml`                                               |
+| Dependency               | Used for                                                                                                      | Code                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Audio output             | The webview plays through `AudioContext` and an `<audio>` element                                             | `playback-store.svelte.ts:setAudioElement`, `pcm-stream.ts:PcmStreamScheduler`                      |
+| Windows audio sessions   | Lowers and restores other apps' session volume through WASAPI                                                 | `audio_duck.rs` (Windows module, `windows` crate)                                                   |
+| PipeWire/Pulse (`pactl`) | Lowers and restores other apps' sink-input volume on Linux; moves CopySpeech's own stream to the default sink | `pulse.rs`, `audio_duck.rs` (Linux module), `audio_route.rs`                                        |
+| ffmpeg on PATH           | Converts saved WAV to MP3, OGG, or FLAC. Only file output calls it                                            | `audio/format.rs:convert_audio_format`, `check_ffmpeg_available`, `synthesis.rs:handle_file_output` |
+| rodio                    | Rust output crate for the player thread                                                                       | `audio/player.rs:AudioPlayer`, `src-tauri/Cargo.toml`                                               |
 
 ## Lifecycle
 

@@ -139,7 +139,7 @@
       "streaming": "Diffuser l'audio en continu",
       "streamingDescription": "Lance la lecture dès que l'audio arrive sur les moteurs cloud compatibles et les moteurs locaux prêts. Désactivé, la lecture attend la fin de la synthèse.",
       "duck": "Baisser les autres apps pendant la lecture",
-      "duckDescription": "Baisse le son des autres applications pendant que CopySpeech parle, puis le rétablit. Windows uniquement pour l'instant.",
+      "duckDescription": "Baisse le son des autres applications pendant que CopySpeech parle, puis le rétablit.",
       "duckLevel": "Volume des autres apps pendant la lecture",
       "duckLevelDescription": "Volume auquel descendent les autres applications, en pourcentage de leur propre niveau",
       "captionAnimation": "Animer les sous-titres",

@@ -1,20 +1,21 @@
 //! Per-app ducking of other programs' audio while CopySpeech speaks.
 //!
 //! Handy mutes the system master output while recording; here that would
-//! silence CopySpeech itself, so only OTHER apps' WASAPI sessions are lowered.
-//! Playback lives in the webview, whose audio session belongs to a
-//! `msedgewebview2` child process, so the skip set is our whole process tree,
-//! not just our PID.
+//! silence CopySpeech itself, so only OTHER apps' audio is lowered. Windows
+//! lowers WASAPI sessions; Linux lowers PipeWire/Pulse sink-inputs through the
+//! `pactl` CLI ([`pulse`]). Playback lives in the webview, whose audio session
+//! belongs to a child process (`msedgewebview2` on Windows, `WebKitWebProcess`
+//! on Linux), so the skip set is our whole process tree, not just our PID.
 //!
 //! The frontend's `playback-started` / `playback-finished` events drive
-//! [`duck`] / [`restore`]. All COM work happens on one worker thread. The
-//! originals are also written to `duck-state.json`: per-app volumes persist in
-//! the Windows mixer, so a crash mid-read would otherwise leave apps quiet
-//! until the next launch restores them ([`restore_leftover`]).
+//! [`duck`] / [`restore`]. All audio-server work happens on one worker thread.
+//! The originals are also written to `duck-state.json`: per-app volumes persist
+//! in the mixer, so a crash mid-read would otherwise leave apps quiet until the
+//! next launch restores them ([`restore_leftover`]).
 
-#![cfg_attr(not(windows), allow(dead_code))]
+#![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use crate::config::DUCK_FADE_MS;
 use crate::config::{AppConfig, DuckConfig};
 use serde::{Deserialize, Serialize};
@@ -85,12 +86,14 @@ fn read_state() -> Vec<Saved> {
         .unwrap_or_default()
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub use linux::{duck, restore, restore_blocking, restore_leftover};
+#[cfg(not(any(windows, target_os = "linux")))]
 pub use stub::{duck, restore, restore_blocking, restore_leftover};
 #[cfg(windows)]
 pub use win::{duck, restore, restore_blocking, restore_leftover};
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 mod stub {
     use crate::config::DuckConfig;
 
@@ -372,6 +375,204 @@ pub fn listen(app: &AppHandle) {
         duck(&duck_config);
     });
     app.listen("playback-finished", |_| restore());
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    use super::*;
+    use crate::pulse;
+    use std::sync::mpsc::{self, Receiver, Sender};
+    use std::sync::{Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+
+    /// Rescan cadence while ducked, to catch apps that start audio mid-read.
+    const POLL: Duration = Duration::from_secs(1);
+    /// Restore even without a `playback-finished` after this long.
+    const MAX_DUCK: Duration = Duration::from_secs(10 * 60);
+    /// Fade step cadence, matching the Windows backend.
+    const STEP_MS: u32 = 15;
+
+    enum Cmd {
+        Duck(DuckConfig),
+        Restore(Option<Sender<()>>),
+    }
+
+    static TX: OnceLock<Mutex<Sender<Cmd>>> = OnceLock::new();
+
+    fn send(cmd: Cmd) {
+        let tx = TX.get_or_init(|| {
+            let (tx, rx) = mpsc::channel();
+            std::thread::Builder::new()
+                .name("audio-duck".into())
+                .spawn(move || worker(rx))
+                .expect("spawn audio-duck thread");
+            Mutex::new(tx)
+        });
+        let _ = tx.lock().unwrap().send(cmd);
+    }
+
+    /// Duck other apps' streams per `cfg`. No-op when disabled or already ducked.
+    pub fn duck(cfg: &DuckConfig) {
+        if cfg.enabled {
+            send(Cmd::Duck(cfg.clone()));
+        }
+    }
+
+    /// Restore ducked streams. Safe to call when nothing is ducked.
+    pub fn restore() {
+        send(Cmd::Restore(None));
+    }
+
+    /// Restore and wait (bounded) for it to finish; for app exit.
+    pub fn restore_blocking() {
+        let (ack_tx, ack_rx) = mpsc::channel();
+        send(Cmd::Restore(Some(ack_tx)));
+        let _ = ack_rx.recv_timeout(Duration::from_secs(2));
+    }
+
+    /// Undo a duck left behind by a crashed run.
+    pub fn restore_leftover() {
+        if !state_path().exists() {
+            return;
+        }
+        restore();
+    }
+
+    /// Ramp every target stream together from `from` to `to` over the fixed
+    /// fade, then set the end value so rounding never leaves a stream off.
+    fn fade_all(targets: &[(u32, f32, f32)]) {
+        let steps = (DUCK_FADE_MS / STEP_MS).max(1);
+        for n in 1..=steps {
+            for &(index, from, to) in targets {
+                let value = from + (to - from) * n as f32 / steps as f32;
+                pulse::set_sink_input_volume(index, value);
+            }
+            std::thread::sleep(Duration::from_millis(u64::from(STEP_MS)));
+        }
+        for &(index, _, to) in targets {
+            pulse::set_sink_input_volume(index, to);
+        }
+    }
+
+    fn duck_new(cfg: &DuckConfig, saved: &mut Vec<Saved>, warned: &mut bool) {
+        let Some(found) = pulse::sink_inputs() else {
+            if !*warned {
+                log::warn!("[duck] could not list PipeWire/Pulse sink inputs (pactl)");
+                *warned = true;
+            }
+            return;
+        };
+        *warned = false;
+        let own = pulse::own_tree();
+        let mut targets = Vec::new();
+        for input in &found {
+            if pulse::is_own(input, &own) || pulse::is_system_sound(input) {
+                continue;
+            }
+            let id = input.index.to_string();
+            if saved.iter().any(|x| x.id == id) {
+                continue;
+            }
+            let Some(original) = pulse::volume_ratio(input) else {
+                continue;
+            };
+            let applied = target_volume(original, cfg);
+            targets.push((input.index, original, applied));
+            saved.push(Saved {
+                id,
+                original,
+                applied,
+            });
+        }
+        if !targets.is_empty() {
+            fade_all(&targets);
+            write_state(saved);
+        }
+    }
+
+    fn restore_all(saved: &mut Vec<Saved>) {
+        if saved.is_empty() {
+            return;
+        }
+        let live = pulse::sink_inputs().unwrap_or_default();
+        let mut targets = Vec::new();
+        for entry in saved.drain(..) {
+            let Ok(index) = entry.id.parse::<u32>() else {
+                continue;
+            };
+            let Some(input) = live.iter().find(|i| i.index == index) else {
+                continue;
+            };
+            let Some(current) = pulse::volume_ratio(input) else {
+                continue;
+            };
+            // The user (or the app) changed it since we ducked: not ours to undo.
+            if user_touched(current, entry.applied) {
+                continue;
+            }
+            targets.push((index, current, entry.original));
+        }
+        if !targets.is_empty() {
+            fade_all(&targets);
+        }
+        write_state(&[]);
+    }
+
+    fn worker(rx: Receiver<Cmd>) {
+        // A previous run may have died mid-duck.
+        let mut saved = read_state();
+        let mut cfg = DuckConfig::default();
+        let mut since = Instant::now();
+        let mut ducked = false;
+        let mut warned = false;
+        if !saved.is_empty() {
+            log::info!(
+                "[duck] restoring {} stream(s) left by a previous run",
+                saved.len()
+            );
+            restore_all(&mut saved);
+        }
+        loop {
+            let msg = if ducked {
+                match rx.recv_timeout(POLL) {
+                    Ok(m) => Some(m),
+                    Err(mpsc::RecvTimeoutError::Timeout) => None,
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                }
+            } else {
+                match rx.recv() {
+                    Ok(m) => Some(m),
+                    Err(_) => return,
+                }
+            };
+            match msg {
+                Some(Cmd::Duck(c)) => {
+                    if !ducked {
+                        since = Instant::now();
+                    }
+                    cfg = c;
+                    ducked = true;
+                    duck_new(&cfg, &mut saved, &mut warned);
+                }
+                Some(Cmd::Restore(ack)) => {
+                    restore_all(&mut saved);
+                    ducked = false;
+                    if let Some(ack) = ack {
+                        let _ = ack.send(());
+                    }
+                }
+                None => {
+                    if since.elapsed() > MAX_DUCK {
+                        log::warn!("[duck] no playback-finished after {MAX_DUCK:?}; restoring");
+                        restore_all(&mut saved);
+                        ducked = false;
+                    } else {
+                        duck_new(&cfg, &mut saved, &mut warned);
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

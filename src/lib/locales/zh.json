@@ -139,7 +139,7 @@
       "streaming": "流式音频",
       "streamingDescription": "音频到达支持的云端引擎和已就绪的本地引擎时即刻开始播放。关闭时，播放将在合成完成后开始。",
       "duck": "朗读时压低其他应用",
-      "duckDescription": "CopySpeech 朗读时降低其他应用的音量，结束后恢复。目前仅支持 Windows。",
+      "duckDescription": "CopySpeech 朗读时降低其他应用的音量，结束后恢复。",
       "duckLevel": "朗读时其他应用的音量",
       "duckLevelDescription": "其他应用降至的音量，按其自身音量的百分比计算",
       "captionAnimation": "动画显示字幕",

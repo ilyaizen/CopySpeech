@@ -67,7 +67,7 @@ erDiagram
 | PlaybackConfig.volume                | u8   | Output level. The webview sets `el.volume` to `volume / 100`                    | Any u8 (0 to 255). Save does not check the range (`config/mod.rs` `save_to`)      | percent                 | 100 (`default_volume`)                                                                              | `set_config`. `set_volume` has no frontend caller                                | `playback-store.svelte.ts:syncPlaybackConfig`, `PcmStreamScheduler.setVolume`                                                                       |
 | PlaybackConfig.on_retrigger          | enum | What a new speak does while playback runs                                       | interrupt, queue (`config/playback.rs:RetriggerMode`)                             | none                    | interrupt (`config/mod.rs` default)                                                                 | `set_config`                                                                     | `speak_queued_internal`                                                                                                                             |
 | PlaybackConfig.streaming_enabled     | bool | Allows streamed PCM playback                                                    | true, false                                                                       | none                    | true (`default_streaming_enabled`)                                                                  | `set_config`                                                                     | `speak_now_internal`, `speak_queued_internal`                                                                                                       |
-| DuckConfig.enabled                   | bool | Ducks other apps while a reading plays (Windows)                                | true, false                                                                       | none                    | true (`DuckConfig::default`)                                                                        | `set_config`                                                                     | `is_duck_effective` (`config/mod.rs`), `audio_duck::listen`                                                                                         |
+| DuckConfig.enabled                   | bool | Ducks other apps while a reading plays (Windows and Linux)                      | true, false                                                                       | none                    | true (`DuckConfig::default`)                                                                        | `set_config`                                                                     | `is_duck_effective` (`config/mod.rs`), `audio_duck::listen`                                                                                         |
 | DuckConfig.level_percent             | u8   | Target level for other apps, as a percent of their own level                    | 0 to 100. `target_volume` applies `min(100)`                                      | percent                 | 10 (`DuckConfig::default`)                                                                          | `set_config`                                                                     | `audio_duck.rs:target_volume`                                                                                                                       |
 | PlaybackConfig.playback_speed, pitch | f32  | Old fields from before profile speed and pitch                                  | Not written (`skip_serializing`)                                                  | none                    | 1.0                                                                                                 | None. Kept for deserializing old files (`config/playback.rs` comment)            | None in playback code                                                                                                                               |
 
@@ -79,18 +79,22 @@ Load clamps speed and pitch through `clamp_profile_rates` (`config/mod.rs:350`, 
 
 `audio_duck.rs:state_path` writes `duck-state.json` under the app config directory (`paths.rs:APP_DIR`, `CopySpeech`). It holds a JSON array of entries.
 
-| Field    | Type   | Meaning                                   | Written by                       | Read by                                        |
-| -------- | ------ | ----------------------------------------- | -------------------------------- | ---------------------------------------------- |
-| id       | string | Windows audio session instance identifier | `audio_duck.rs:duck_new`         | `restore_all`                                  |
-| original | f32    | Session volume before ducking             | `duck_new`                       | `restore_all`                                  |
-| applied  | f32    | Volume that CopySpeech set                | `duck_new`, from `target_volume` | `restore_all`, `user_touched` (tolerance 0.02) |
+| Field    | Type   | Meaning                                                         | Written by                       | Read by                                        |
+| -------- | ------ | --------------------------------------------------------------- | -------------------------------- | ---------------------------------------------- |
+| id       | string | Windows audio session id; Linux PipeWire/Pulse sink-input index | `audio_duck.rs:duck_new`         | `restore_all`                                  |
+| original | f32    | Session volume before ducking                                   | `duck_new`                       | `restore_all`                                  |
+| applied  | f32    | Volume that CopySpeech set                                      | `duck_new`, from `target_volume` | `restore_all`, `user_touched` (tolerance 0.02) |
 
 Lifecycle:
 
 - The worker writes the file when a duck pass changes a session (`write_state`).
 - A restore writes an empty list, which removes the file (`write_state(&[])`).
-- At worker start, the worker reads the file and restores any leftover entries. `restore_leftover` runs the same check on Windows.
+- At worker start, the worker reads the file and restores any leftover entries. `restore_leftover` runs the same check on Windows and Linux.
 - The file is plain JSON with no encryption.
+
+## Default-sink routing (Linux)
+
+`audio_route.rs:start` listens to `pactl subscribe` and to `playback-started`. When the desktop's default sink changes (for example Bluetooth speakers connect) or a CopySpeech stream appears, `reconcile` moves CopySpeech's own sink-inputs onto the default sink. Moving them there clears the WirePlumber `stream-properties` `target` entry that would otherwise keep the app on an old output across restarts. Volume `change on sink-input` events from ducking are ignored so they never trigger a move.
 
 ## Speech cache (related)
 

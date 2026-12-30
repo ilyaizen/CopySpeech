@@ -6,7 +6,10 @@
 mod abort;
 mod audio;
 mod audio_duck;
+mod audio_route;
 mod autostart;
+#[cfg(target_os = "linux")]
+mod bluetooth;
 mod browser_bridge;
 mod browser_registration;
 mod clipboard;
@@ -26,6 +29,8 @@ mod pagination;
 mod paths;
 mod playback_signal;
 mod post_process;
+#[cfg(target_os = "linux")]
+mod pulse;
 mod sanitize;
 mod secrets;
 mod speak_requests;
@@ -219,6 +224,7 @@ fn main() {
             hud::listen_for_stop(app.handle());
             playback_signal::listen(app.handle());
             audio_duck::listen(app.handle());
+            audio_route::start(app.handle());
             // A previous run may have crashed while ducked.
             crate::audio_duck::restore_leftover();
             // --- Start history cleanup service ---
@@ -245,6 +251,12 @@ fn main() {
             tray::show_main_window(app);
         }))
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "linux")]
+            bluetooth::reserve_bluetooth,
+            #[cfg(target_os = "linux")]
+            bluetooth::play_bluetooth,
+            #[cfg(target_os = "linux")]
+            bluetooth::stop_bluetooth,
             tray::set_tray_playback_state,
             commands::get_config,
             commands::get_saved_locale,

@@ -205,7 +205,7 @@ it("gates experimental features and detail sections while preserving legacy pref
   expect(view.container.querySelector("#postProcess")).not.toBeNull();
 });
 
-it("shows Duck in Playback on Windows and hides it on macOS without clearing its preference", async () => {
+it("shows Duck in Playback on Windows and Linux and hides it on macOS without clearing its preference", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
   config.general.experimental_enabled = false;
   config.playback.duck.enabled = true;
@@ -214,6 +214,12 @@ it("shows Duck in Playback on Windows and hides it on macOS without clearing its
   expect(winView.container.querySelector("#playback #duck-level")).not.toBeNull();
   expect(winView.container.querySelector("#advanced #playback-duck")).toBeNull();
   winView.unmount();
+
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+  const linuxView = await mountSettings();
+  expect(linuxView.container.querySelector("#playback #playback-duck")).not.toBeNull();
+  expect(linuxView.container.querySelector("#playback #duck-level")).not.toBeNull();
+  linuxView.unmount();
 
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh)");
   const macView = await mountSettings();

@@ -13,7 +13,9 @@
     localConfig: AppConfig;
     retriggerModeOptions: { value: RetriggerMode; label: string }[];
   } = $props();
-  const supportsDuck = navigator.userAgent.includes("Windows");
+  // Ducking lowers per-app volumes: WASAPI sessions on Windows, PipeWire/Pulse
+  // sink-inputs through pactl on Linux. macOS has no equivalent.
+  const supportsDuck = /Windows|Linux/.test(navigator.userAgent);
 </script>
 
 <div class="space-y-3">
@@ -53,7 +55,7 @@
     </div>
   </SettingRow>
 
-  <!-- Ducking uses Windows' per-app session volume; other platforms hide it. -->
+  <!-- Ducking uses per-app volume; other platforms hide it. -->
   {#if supportsDuck}
     <SettingRow
       label={$_("settings.playback.duck")}

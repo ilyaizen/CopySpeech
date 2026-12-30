@@ -568,6 +568,7 @@ class PlaybackStore {
     positionMs: number | null = null
   ): Promise<void> {
     this._cancelIdleSuspend();
+    this._stopNative();
     this._fragmentLoad = { positionMs };
     this.isLoadingAudio = true;
     console.log("[PlaybackStore] activating fragment:", fragment.index, "of", fragment.total);
@@ -689,6 +690,7 @@ class PlaybackStore {
 
   /** Cut the audio, move the position, and resume after the silence gap. */
   private _seekWithGap(el: HTMLAudioElement, apply: () => void): void {
+    this._stopNative();
     el.pause();
     apply();
     this._playAfterSeekGap();
@@ -814,7 +816,7 @@ class PlaybackStore {
       // The element plays through the AudioContext (analyser), and its media clock
       // leads the speakers by the context's output latency, in wall seconds.
       const latency = Math.max(0, this._audioCtx?.outputLatency || 0) * el.playbackRate;
-      const positionMs = Math.max(0, el.currentTime - latency) * 1000;
+      const positionMs = Math.max(0, this._nativePosition() ?? el.currentTime - latency) * 1000;
       caption = {
         text: this._fragmentCaptions?.text ?? (this._fragmentText || this._readingText),
         captions: this._fragmentCaptions,
@@ -1490,6 +1492,83 @@ class PlaybackStore {
     this._drainHeldAudio();
   }
 
+  private _native: { id: string; start: number; offset: number; rate: number } | null = null;
+
+  private _nativePosition() {
+    const n = this._native;
+    return n ? n.offset + (n.start ? ((performance.now() - n.start) * n.rate) / 1000 : 0) : null;
+  }
+
+  private _stopNative() {
+    const n = this._native;
+    if (!n) return;
+    const position = this._nativePosition();
+    this._native = null;
+    void invoke("stop_bluetooth", { id: n.id }).catch(() => {});
+    if (this._audioEl && position !== null) this._audioEl.currentTime = position;
+  }
+
+  private async _tryBluetooth(el: HTMLAudioElement, ctx: AudioContext) {
+    this._stopNative();
+    const id = crypto.randomUUID();
+    const n = { id, start: 0, offset: el.currentTime, rate: this.speed };
+    this._native = n;
+    try {
+      const available = await invoke<boolean>("reserve_bluetooth", { id });
+      if (this._native !== n) {
+        if (available) void invoke("stop_bluetooth", { id }).catch(() => {});
+        return true;
+      }
+      if (!available) {
+        this._native = null;
+        return false;
+      }
+      // Decode the actual rendered URL, including any pitch and effect processing.
+      const bytes = await (await fetch(el.src)).arrayBuffer();
+      let audio = await ctx.decodeAudioData(bytes);
+      if (this._native !== n) return true;
+      const first = Math.floor(n.offset * audio.sampleRate);
+      if (first > 0 && first < audio.length) {
+        const tail = ctx.createBuffer(
+          audio.numberOfChannels,
+          audio.length - first,
+          audio.sampleRate
+        );
+        for (let c = 0; c < audio.numberOfChannels; c++)
+          tail.copyToChannel(audio.getChannelData(c).subarray(first), c);
+        audio = tail;
+      }
+      if (n.rate !== 1) audio = stretchBuffer(audio, n.rate, 1);
+      const wav = await audioBufferToWavBlob(audio).arrayBuffer();
+      if (this._native !== n) return true;
+      const done = invoke<void>("play_bluetooth", wav, {
+        headers: { "x-play-id": id, "x-volume": String(Math.round(el.volume * 65536)) }
+      });
+      n.start = performance.now();
+      el.dispatchEvent(new Event("play"));
+      void done.then(
+        () => {
+          if (this._native !== n) return;
+          this._native = null;
+          this._fragmentQueue.handleFragmentEnded();
+        },
+        () => {
+          if (this._native !== n) return;
+          this._native = null;
+          void el.play().catch((cause) => {
+            this.handleStop();
+            this.reportAudioError(cause);
+          });
+        }
+      );
+      return true;
+    } catch {
+      if (this._native !== n) return true;
+      this._stopNative();
+      return false;
+    }
+  }
+
   async playAudio() {
     const el = this._audioEl;
     if (!el) {
@@ -1510,6 +1589,14 @@ class PlaybackStore {
     // Every play path (replay included) resumes a parked context before the element plays.
     const resuming = this._startContextIfNeeded();
     if (resuming) await resuming;
+    if (
+      isTauri &&
+      navigator.userAgent.includes("Linux") &&
+      this._audioCtx &&
+      el.src.startsWith("blob:") &&
+      (await this._tryBluetooth(el, this._audioCtx))
+    )
+      return;
     await el.play();
   }
 
@@ -1538,6 +1625,7 @@ class PlaybackStore {
     // its late chunks stay dropped, a different reading's chunk heals the gate.
     // A batch reading names itself on `_batchReadingId`, so its late fragments
     // stay dropped too.
+    this._stopNative();
     this._stoppedReadingId = this._owner.readingId ?? this._batchReadingId;
     this._streamStopped = true;
     this.stopCaptionClock();
@@ -1614,6 +1702,7 @@ class PlaybackStore {
     }
     const el = this._audioEl;
     if (!el || !this.isPlaying) return;
+    this._stopNative();
     const delta = seconds * (el.playbackRate || 1);
     if (el.currentTime - delta >= 0 || !Number.isFinite(el.duration)) {
       const target = Math.max(0, el.currentTime - delta);
@@ -1644,6 +1733,7 @@ class PlaybackStore {
     }
     const el = this._audioEl;
     if (!el || !this.isPlaying) return;
+    this._stopNative();
     const delta = seconds * (el.playbackRate || 1);
     const target = el.currentTime + delta;
     const end = el.duration;
@@ -1703,6 +1793,7 @@ class PlaybackStore {
     }
     this._playbackGeneration += 1;
     // Cut the old audio now, not when the new fragment finishes decoding.
+    this._stopNative();
     this._audioEl?.pause();
     void this._activateFragment(target, position);
   }
@@ -1735,6 +1826,7 @@ class PlaybackStore {
       return;
     }
     if (!this._audioEl) return;
+    this._stopNative();
     this._audioEl.pause();
     this.isPaused = true;
     // A long pause parks the context too. Resume cancels this park.
@@ -1770,6 +1862,8 @@ class PlaybackStore {
 
   // Keep volume/speed in sync with config (called by synthesize-page via $effect)
   syncPlaybackConfig(volume: number, speed: number, pitch: number, effect: EffectId = "none") {
+    const restart = this._native && (this.volume !== volume || this.speed !== speed);
+    if (restart) this._stopNative();
     this.volume = volume;
     this.speed = speed;
     this.pitch = pitch;
@@ -1786,6 +1880,7 @@ class PlaybackStore {
       this._audioEl.volume = volume / 100;
       this._audioEl.preservesPitch = true;
       this._audioEl.playbackRate = speed;
+      if (restart) void this.playAudio().catch((cause) => this.reportAudioError(cause));
     }
     // Keep the streaming scheduler in sync while it owns playback
     const scheduler = this._owner.scheduler;

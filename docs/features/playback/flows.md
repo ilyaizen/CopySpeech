@@ -11,6 +11,8 @@ sources:
   - src-tauri/src/speak_requests.rs
   - src-tauri/src/playback_signal.rs
   - src-tauri/src/audio_duck.rs
+  - src-tauri/src/audio_route.rs
+  - src-tauri/src/pulse.rs
   - src-tauri/src/control_server.rs
   - src-tauri/src/tts/cli.rs
   - src/lib/stores/playback-store.svelte.ts
@@ -83,7 +85,7 @@ sequenceDiagram
 | Stream emit             | `synthesis.rs:synthesize_streaming_and_emit`, `drain_chunk_stream`, `emit_audio_stream_chunk`                                                                                    |
 | Stream feed             | `playback-store.svelte.ts:handleStreamChunk`, `_playStreamChunk`, `StreamOwner.accept`, `pcm-stream.ts:handleChunk`                                                              |
 | Batch emit              | `synthesis.rs:emit_audio_fragment` (claims the owner), `playback-store.svelte.ts:handleFragmentReady`, `handleAudioReady`                                                        |
-| Ducking                 | `playback_signal.rs:listen` (claims audible), `audio_duck.rs:listen` (duck and restore)                                                                                          |
+| Ducking                 | `playback_signal.rs:listen` (claims audible), `audio_duck.rs:listen` (duck and restore), `audio_route.rs:start` (keep the stream on the default sink on Linux)                   |
 
 ## Pause, resume, and seek
 

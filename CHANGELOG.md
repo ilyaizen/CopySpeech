@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Linux ducking** – **Lower Other Apps** now works on Linux as well as Windows, through PipeWire/Pulse (`pactl`). It lowers other apps' sink-input volumes while CopySpeech speaks and restores them afterwards, skips CopySpeech's own streams and system sounds, leaves alone any volume changed mid-read, and recovers original volumes after a crash. The setting is now visible in Settings → Playback on Linux.
+
+### Fixed
+
+- **Linux Bluetooth** – Batch speech uses `paplay` when available, bypassing silent WebKit output on Bluetooth speakers.
+- **Linux output switching** – CopySpeech now stays on the desktop's default output sink while running and after a restart. A WirePlumber per-app `target` pin (for example after moving the stream manually) previously kept speech on the old device when switching to Bluetooth speakers; the app now moves its own stream back to the default and clears the pin.
+
 ## [0.4.4] - 2026-12-29
 
 ### Changed

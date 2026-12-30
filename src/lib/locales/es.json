@@ -139,7 +139,7 @@
       "streaming": "Transmitir audio",
       "streamingDescription": "Comienza la reproducción a medida que llega el audio en motores en la nube compatibles y motores locales listos. Desactivado, la reproducción espera a que finalice la síntesis.",
       "duck": "Bajar otras apps al leer",
-      "duckDescription": "Baja el audio de otras aplicaciones mientras CopySpeech habla y luego lo restaura. Por ahora, solo en Windows.",
+      "duckDescription": "Baja el audio de otras aplicaciones mientras CopySpeech habla y luego lo restaura.",
       "duckLevel": "Volumen de otras apps al leer",
       "duckLevelDescription": "Volumen al que bajan las otras aplicaciones, como porcentaje de su nivel propio",
       "captionAnimation": "Animar los subtítulos",
