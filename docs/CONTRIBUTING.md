@@ -275,6 +275,8 @@ bun run tauri build
 
 Test the production build to ensure it works as expected.
 
+On Linux, a local `bun run tauri build` AppImage is not installable: the build leaves `GST_PLUGIN_SYSTEM_PATH` pointed at an empty bundled plugin directory and bundles the old WebKitGTK, which breaks audio playback (`Failed to start the audio device`). Use the AppImage produced by `.github/workflows/build-linux.yml`, whose "Patch and repack AppImage" step fixes the launcher and switches to host GStreamer and `webkit2gtk-4.1`.
+
 ## 📝 Documentation Contributions
 
 Documentation improvements are highly valued! You can contribute by:
