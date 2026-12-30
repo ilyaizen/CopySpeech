@@ -8,9 +8,6 @@ sources:
   - src-tauri/src/commands/install.rs
   - src-tauri/src/commands/config.rs
   - src-tauri/src/main.rs
-  - src-tauri/src/commands/tts/health.rs
-  - src/lib/components/engine/engine-setup.svelte
-  - src/lib/components/layout/app-footer.svelte
 verified: deb7653
 status: current
 ---
@@ -84,62 +81,6 @@ stateDiagram-v2
 | E4  | Wait exceeds 30 s budget      | Request fails with "Edge is cooling down"                                                                                                                               | `edge.rs` `wait_for_slot`, `MAX_WAIT`                |
 
 A 403 or 429 also sets the `refused` flag for that request. `failure_is_final` then tells the retry layer not to retry (`commands/tts/synthesis.rs` `synthesize_async`).
-
-## Implicit machines
-
-Static reading at c42b01a. The sections above were marked verified at deb7653 and are not re-verified here. Full catalog: [implicit state machines](../implicit-state-machines.md).
-
-### Output streaming, probe and daemon recovery
-
-#### SY-13 Local probe
-
-Status: undocumented.
-Initial state: Untested.
-Transitions:
-
-- Test [local spec] -> blocking Hello clip -> inspect output -> health result, not playback.
-- Missing spec, malformed clip or synthesis failure -> diagnostic.
-- Next test -> recomputes.
-
-Effects: One-shot reading flow is not probe result classification.
-Reset and error: Failures yield a diagnostic; next test recomputes.
-Code: `src-tauri/src/commands/tts/health.rs:206-344`; `src-tauri/src/commands/tts/health.rs:426-466`.
-Docs: `docs/features/engines/flows.md:81-123`.
-Note: Primary for probe result classification; CF-13 maps here.
-
-### Footer availability and setup test
-
-#### CF-12 Footer availability
-
-Status: undocumented.
-Initial state: Unknown.
-Transitions:
-
-- Probe [not checking and forced or TTL elapsed] -> checking, timestamp before IPC.
-- Result -> available/unavailable; rejection -> error; subsequent eligible probe -> retries.
-- Force -> cannot supersede in-flight check; listening -> affects display separately.
-
-Effects: Explicit TS `AvailabilityStatus` union; daemon states are not footer states.
-Reset and error: Rejection yields error; eligible probe retries; force cannot supersede in-flight check.
-Code: `src/lib/components/layout/app-footer.svelte:35-105`; `src-tauri/src/commands/tts/health.rs:99-122`; `src-tauri/src/commands/tts/health.rs:466-518`.
-Docs: `docs/features/engines/states.md § Daemon slot (per local engine); § Process lease; § Edge-TTS cooldown`.
-
-#### CF-13 Setup test arbitration
-
-Status: undocumented.
-Initial state: Idle.
-Transitions:
-
-- Test [no test/install/dialog] -> testing, capture revision.
-- Dirty cloud -> saves first; save rejection -> clears current test and reports.
-- Local -> runs one-shot clip and checks audio shape; others -> use config probe.
-- Current result -> success/fail with message; exception -> fail; stale/destroyed -> ignored; finally -> release active slot.
-
-Effects: No UI test ownership diagram; probe classification is SY-13's.
-Reset and error: Save rejection clears current test; stale/destroyed ignored; finally releases slot.
-Code: `src/lib/components/engine/engine-setup.svelte:116-156`; `src-tauri/src/commands/tts/health.rs:206-240`; `src-tauri/src/commands/tts/health.rs:262-324`.
-Docs: `docs/features/engines/states.md § Daemon slot (per local engine); § Process lease; § Edge-TTS cooldown`.
-Note: Secondary for probe classification; SY-13 is canonical.
 
 ## Findings
 
