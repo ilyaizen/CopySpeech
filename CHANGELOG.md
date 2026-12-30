@@ -7,16 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-30
+
 ### Added
 
 - **Linux ducking** – **Lower Other Apps** now works on Linux as well as Windows, through PipeWire/Pulse (`pactl`). It lowers other apps' sink-input volumes while CopySpeech speaks and restores them afterwards, skips CopySpeech's own streams and system sounds, leaves alone any volume changed mid-read, and recovers original volumes after a crash. The setting is now visible in Settings → Playback on Linux.
-
-### Fixed
-
-- **Linux Bluetooth** – Batch speech uses `paplay` when available, bypassing silent WebKit output on Bluetooth speakers.
-- **Linux output switching** – CopySpeech now stays on the desktop's default output sink while running and after a restart. A WirePlumber per-app `target` pin (for example after moving the stream manually) previously kept speech on the old device when switching to Bluetooth speakers; the app now moves its own stream back to the default and clears the pin.
-
-## [0.4.4] - 2026-12-29
 
 ### Changed
 
@@ -30,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linux launch on login** – The autostart entry now launches the actual executable (the AppImage file when running from an AppImage) with desktop-entry quoting, instead of a bare `copyspeech` that only exists in some installs.
 - **Linux playback reliability** – The frontend no longer suspends and parks its WebAudio context on Linux, avoiding a WebKitGTK main-thread stall in `AudioContext.resume()` that delayed or dropped readings. The AppImage now uses the system WebKitGTK 4.1 instead of bundling Ubuntu 22.04's older WebKit.
 - **New-profile selection** – Selecting a profile that was just created, duplicated, or imported no longer logs a backend "unknown profile" error before Save persists it.
+- **Linux Bluetooth** – Batch speech uses `paplay` when available, bypassing silent WebKit output on Bluetooth speakers.
+- **Linux output switching** – CopySpeech now stays on the desktop's default output sink while running and after a restart. A WirePlumber per-app `target` pin (for example after moving the stream manually) previously kept speech on the old device when switching to Bluetooth speakers; the app now moves its own stream back to the default and clears the pin.
 
 ## [0.4.3] - 2026-12-26
 
