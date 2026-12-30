@@ -364,6 +364,10 @@
       "title": "Kale TTS",
       "description": "نموذج بحجم 7.5 مليون معامل مع عشرة أصوات أمريكية وبريطانية."
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "نموذج إنجليزي بـ 37 مليون معامل مع صوتين مدمجين (Arthur وNora) وأوقات كلمات أصلية. يعمل على CPU فقط، بدون استنساخ صوت. يتطلب التثبيت حساب Hugging Face قبل شروط النموذج."
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "صوت واحد (Marcus) بدون استنساخ صوت. يعمل وقت تشغيل NVIDIA CUDA الاختياري على Windows x64 وLinux x64، ولا يدعم وقت تشغيل Windows وحدات RTX 50 (Blackwell). يتطلب Windows x64 أو Linux x64 أو arm64 أو جهاز Mac بمعالج Apple Silicon."

@@ -126,6 +126,7 @@ Source: `src-tauri/src/config/tts.rs` `ProfileEngineOptions` and the `*EngineOpt
 | Pocket              | `cuda`                                                                                     |                                                              |
 | tiny-voca           | none                                                                                       | CPU only.                                                    |
 | Kale                | none                                                                                       | CPU only.                                                    |
+| NeuTTS Mini         | none                                                                                       | CPU only. Two built-in voices (Arthur, Nora).                |
 | Tontaube Flash      | `cuda`                                                                                     |                                                              |
 | Legacy bag          | raw map                                                                                    | Kept at load for migration (`ProfileEngineOptions::Legacy`). |
 

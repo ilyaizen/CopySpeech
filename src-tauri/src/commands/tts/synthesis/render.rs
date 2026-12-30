@@ -38,6 +38,7 @@ fn native_timing(engine: &TtsEngine) -> bool {
             | TtsEngine::Piper
             | TtsEngine::Kokoro
             | TtsEngine::Xai
+            | TtsEngine::Neutts
     )
 }
 
@@ -138,6 +139,8 @@ mod tests {
             assert!(!native_timing(&engine));
         }
         assert!(native_timing(&TtsEngine::Kokoro));
+        // NeuTTS Mini 1 reports its own word times from the model.
+        assert!(native_timing(&TtsEngine::Neutts));
     }
 
     #[tokio::test]

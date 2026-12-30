@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Linux ducking** – **Lower Other Apps** now works on Linux as well as Windows, through PipeWire/Pulse (`pactl`). It lowers other apps' sink-input volumes while CopySpeech speaks and restores them afterwards, skips CopySpeech's own streams and system sounds, leaves alone any volume changed mid-read, and recovers original volumes after a crash. The setting is now visible in Settings → Playback on Linux.
+- **NeuTTS Mini engine** – a local English engine built on Neuphonic's NeuTTS Mini 1 (37M parameters). It installs from the Engines page (~79 MB weights, CPU only, no PyTorch or GPU) with two built-in voices, Arthur (British male) and Nora (American female), and no voice cloning. Word captions use the model's own timings, and speed changes apply through playback time-stretch. The Hugging Face model repo is gated: installing needs a Hugging Face account that has accepted the model's terms, logged in with `hf auth login` or `HF_TOKEN`. The weights are under the NeuTTS Open License 1.1 (free research and limited commercial use; large-revenue commercial deployments need a paid licence from Neuphonic).
 
 ### Changed
 

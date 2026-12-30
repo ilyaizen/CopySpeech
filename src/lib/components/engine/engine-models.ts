@@ -71,6 +71,7 @@ export const ENGINE_MODELS = {
   pocket: [{ id: "kyutai/pocket-tts", sourceUrl: hf("kyutai/pocket-tts") }],
   "tiny-voca": [{ id: "n4ze3m/tiny-voca", sourceUrl: hf("n4ze3m/tiny-voca") }],
   kale: [{ id: "KaleComputer/kale-tts-1-nano", sourceUrl: hf("KaleComputer/kale-tts-1-nano") }],
+  neutts: [{ id: "neuphonic/neutts-mini-1", sourceUrl: hf("neuphonic/neutts-mini-1") }],
   "tontaube-flash": [
     { id: "TontaubeAI/TontaubeV1.1-Flash", sourceUrl: hf("TontaubeAI/TontaubeV1.1-Flash") }
   ],

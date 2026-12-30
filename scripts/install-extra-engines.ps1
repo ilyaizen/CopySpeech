@@ -5,12 +5,12 @@
 
 .DESCRIPTION
     Holds the non-primary local engines (kitten, kokoro, piper, pocket, qwen,
-    tontaube-flash) in one file. Primary engines (kale, tiny-voca, uv) live in
-    install-engine.ps1.
+    tontaube-flash, neutts) in one file. Primary engines (kale, tiny-voca, uv)
+    live in install-engine.ps1.
 #>
 
 param(
-    [ValidateSet("", "kitten", "kokoro", "piper", "pocket", "qwen", "tontaube-flash")]
+    [ValidateSet("", "kitten", "kokoro", "piper", "pocket", "qwen", "tontaube-flash", "neutts")]
     [string]$Engine = "",
     [switch]$Force,
     [switch]$Cuda,
@@ -43,9 +43,10 @@ function Select-ExtraEngine {
     Write-Host "     4. pocket          - Kyutai Pocket TTS (CPU/GPU)" -ForegroundColor Gray
     Write-Host "     5. qwen            - Qwen3-TTS (~2.5-4.5 GB, multilingual)" -ForegroundColor Gray
     Write-Host "     6. tontaube-flash  - Tontaube Flash (~670 MB, CPU/GPU)" -ForegroundColor Gray
-    $map = @{ "1" = "kitten"; "2" = "kokoro"; "3" = "piper"; "4" = "pocket"; "5" = "qwen"; "6" = "tontaube-flash" }
+    Write-Host "     7. neutts          - NeuTTS Mini 1 (~79 MB, 2 voices, CPU, gated)" -ForegroundColor Gray
+    $map = @{ "1" = "kitten"; "2" = "kokoro"; "3" = "piper"; "4" = "pocket"; "5" = "qwen"; "6" = "tontaube-flash"; "7" = "neutts" }
     do {
-        $pick = Read-Host "  Pick an engine [1-6]"
+        $pick = Read-Host "  Pick an engine [1-7]"
         if ($map.ContainsKey($pick.Trim())) { return $map[$pick.Trim()] }
         Write-Host "  Invalid choice; try again." -ForegroundColor Red
     } while ($true)
@@ -661,6 +662,102 @@ function Install-TontaubeFlashEngine {
     }
 }
 
+function Install-NeuttsEngine {
+    param([switch]$ForceInstall, [switch]$RunSmoke, [switch]$SkipDownload, [string[]]$RequestedVoices)
+
+    Write-EngineBanner -Title "NeuTTS Mini 1 Installer"
+    Ensure-Uv
+    $effectiveForce = Get-EffectiveForce -Label "NeuTTS Mini 1" -ForceFlag:$ForceInstall -RequestedVoices $RequestedVoices
+
+    $engineDir = Join-Path (Get-CopySpeechEngineRoot) "neutts"
+    New-EngineProject -EngineDir $engineDir -Force:$effectiveForce -Python "3.12"
+    Set-EnginePythonPin -EngineDir $engineDir -PythonVersion "3.12" -RequiresPython ">=3.12,<3.14"
+
+    $scriptsDir = Join-Path $engineDir "scripts"
+    $outputDir = Join-Path $engineDir "output"
+    $weightsDir = Join-Path $engineDir "weights"
+    New-Item -ItemType Directory -Force $scriptsDir, $outputDir, $weightsDir | Out-Null
+
+    Write-InstallLine "" Gray
+    Write-InstallLine "  [STEP] engine" Yellow
+    Write-InstallLine "  Installing neutts 2.1.0 (CPU runtime, no PyTorch, Python 3.12)..." Gray
+    try {
+        Invoke-Uv add --project $engineDir --python 3.12 "neutts==2.1.0"
+    } catch {
+        throw "engine (uv add failed): $_"
+    }
+
+    $weightsOk = $true
+    if ($SkipDownload) {
+        Write-InstallLine "  Skipping weight download (-SkipModelDownload)." Yellow
+        if (-not (Test-Path (Join-Path $weightsDir "neutts-backbone-q8_0.gguf")) -or
+            -not (Test-Path (Join-Path $weightsDir "neutts-decoder-q8_0.gguf"))) {
+            $weightsOk = $false
+        }
+    } else {
+        Write-InstallLine "  [STEP] weights" Yellow
+        Write-InstallLine "  Downloading the pinned NeuTTS Mini 1 release (about 79 MB)." Gray
+        Write-InstallLine "  The repo is gated: your Hugging Face account must have accepted its terms," Gray
+        Write-InstallLine "  and you must be logged in (hf auth login) or have HF_TOKEN set." Gray
+        try {
+            Invoke-Uv run --project $engineDir python (Join-Path $PSScriptRoot "engines/fetch-neutts-weights.py") --dest $weightsDir
+        } catch {
+            Write-InstallLine "  [ERROR] weights (Hugging Face refused or the download failed)" Red
+            Write-InstallLine "  Accept the terms at https://huggingface.co/neuphonic/neutts-mini-1, then" Yellow
+            Write-InstallLine "  log in once with 'hf auth login' (or set HF_TOKEN) and re-run the installer." Yellow
+            throw "weights"
+        }
+        Write-InstallLine "  [DONE] weights (sha256 verified)" Green
+    }
+
+    Copy-WrapperCommon -ScriptsDir $scriptsDir
+    $dstWrapper = Join-Path $scriptsDir "copyspeech-neutts.py"
+    Copy-Item (Join-Path $PSScriptRoot "engines/copyspeech-neutts.py") $dstWrapper -Force
+    Write-InstallLine "  Wrapper installed: $dstWrapper" Gray
+    Write-InstallLine "  [DONE] engine" Green
+
+    $neuttsVoices = @(
+        @{ Id = "Arthur"; Label = "Arthur (British male)" }
+        @{ Id = "Nora"; Label = "Nora (American female)" }
+    )
+    $chosenVoice = if ($RequestedVoices -and $RequestedVoices.Count -gt 0) { $RequestedVoices[0] } else { Select-VoiceFromMenu -Title "Pick a default NeuTTS Mini 1 voice" -Voices $neuttsVoices -Default "Arthur" }
+
+    if ($RunSmoke -and $weightsOk) {
+        Write-InstallLine "" Gray
+        Write-InstallLine "  [STEP] smoke" Yellow
+        $testOut = Join-Path $outputDir "test.wav"
+        Remove-Item -Force -ErrorAction SilentlyContinue $testOut
+        Invoke-Uv run --project $engineDir python "$dstWrapper" --text "Hello from NeuTTS Mini." --voice $chosenVoice --output "$testOut"
+        if (-not (Test-AudioFile -Path $testOut)) { throw "NeuTTS Mini 1 smoke test failed" }
+        Write-InstallLine "  [DONE] smoke" Green
+    }
+
+    $profileJson = @"
+{
+  "schema_version": 1,
+  "id": "neutts-local",
+  "name": "NeuTTS Mini 1 (Local, English)",
+  "engine": "neutts",
+  "voice": "$chosenVoice",
+  "speed": 1.0,
+  "pitch": 1.0,
+  "effects": { "enabled": false, "active_effect": "none" },
+  "engine_options": { "engine": "neutts" }
+}
+"@
+    if ($weightsOk) {
+        Write-EngineManifest -EngineDir $engineDir -VoicesInstalled @("Arthur", "Nora")
+        Write-InstallLine "" Gray
+        Write-InstallLine "  NeuTTS Mini 1 installed at: $engineDir" Green
+        Write-InstallLine "  License: NeuTTS Open License 1.1 (weights/LICENSE). Free research use and" Gray
+        Write-InstallLine "  limited commercial use; large-revenue commercial deployments need a paid" Gray
+        Write-InstallLine "  license from Neuphonic. Two built-in English voices, no voice cloning." Gray
+        Write-ProfileSnippet -Json $profileJson
+    } else {
+        throw "engine (weights missing; re-run without -SkipModelDownload)"
+    }
+}
+
 $exitCode = 0
 try {
     $Voices = ConvertTo-VoiceIds $Voices
@@ -674,6 +771,7 @@ try {
         "pocket" { Install-PocketEngine -ForceInstall:$Force -UseCuda:$Cuda -RunSmoke:$SmokeTest -RequestedVoices $Voices }
         "qwen" { Install-QwenEngine -ForceInstall:$Force -UseCuda:$Cuda -RunSmoke:$SmokeTest -RequestedVoices $Voices }
         "tontaube-flash" { Install-TontaubeFlashEngine -ForceInstall:$Force -UseCuda:$Cuda -RunSmoke:$SmokeTest -RequestedVoices $Voices }
+        "neutts" { Install-NeuttsEngine -ForceInstall:$Force -RunSmoke:$SmokeTest -SkipDownload:$SkipModelDownload -RequestedVoices $Voices }
         default { throw "Unknown extra engine: $Engine" }
     }
 } catch {

@@ -90,6 +90,18 @@ it("keeps all nine locale catalogs free of orphan keys and resolves required UI 
   }
 });
 
+it("translates the neutts engine copy in all nine locales and names both voices", () => {
+  const catalogs = { en, es, he, ar, de, fr, hi, ru, zh } satisfies Record<string, Catalog>;
+  for (const [code, catalog] of Object.entries(catalogs)) {
+    expect(getKey(catalog, "engine.neutts.title"), `${code} title`).toBe("NeuTTS Mini");
+    const text = getKey(catalog, "engine.neutts.description");
+    expect(text.length, `${code} description`).toBeGreaterThan(0);
+    expect(text, `${code} voices`).toContain("Arthur");
+    expect(text, `${code} nora`).toContain("Nora");
+    expect(text, `${code} gated`).toContain("Hugging Face");
+  }
+});
+
 it("translates the tontaube-flash engine copy in all nine locales and names supported platforms", () => {
   const catalogs = { en, es, he, ar, de, fr, hi, ru, zh } satisfies Record<string, Catalog>;
   for (const [code, catalog] of Object.entries(catalogs)) {

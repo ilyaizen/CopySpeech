@@ -4,8 +4,8 @@
 #
 # Installs uv automatically when missing and installs CopySpeech's primary local
 # engines (kale, tiny-voca). Secondary engines (kitten, kokoro, piper, pocket,
-# qwen, tontaube-flash) live in install-extra-engines.sh and are delegated
-# automatically when passed to --engine.
+# qwen, tontaube-flash, neutts) live in install-extra-engines.sh and are
+# delegated automatically when passed to --engine.
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ SKIP_VOICE_DOWNLOAD=0
 VOICES=()
 
 usage() {
-    echo "Usage: ./scripts/install-engine.sh [--engine <uv|kale|tiny-voca|kitten|kokoro|piper|pocket|qwen|tontaube-flash>] [--force] [--cuda] [--smoke-test] [--voices <id> [<id>...]]"
+    echo "Usage: ./scripts/install-engine.sh [--engine <uv|kale|tiny-voca|kitten|kokoro|piper|pocket|qwen|tontaube-flash|neutts>] [--force] [--cuda] [--smoke-test] [--voices <id> [<id>...]]"
 }
 
 while (( $# > 0 )); do
@@ -56,7 +56,7 @@ select_primary_engine() {
     echo "     1. tiny-voca  - tiny-voca (~27 MB, 2 voices, CPU)" >&2
     echo "     2. kale       - Kale TTS (~29 MB, 10 voices, CPU)" >&2
     echo "     3. uv         - Install or verify uv only" >&2
-    echo "     4. extra      - Other local engines (kitten, kokoro, piper, pocket, qwen, tontaube-flash)" >&2
+    echo "     4. extra      - Other local engines (kitten, kokoro, piper, pocket, qwen, tontaube-flash, neutts)" >&2
     local pick=""
     while true; do
         read -r -p "  Pick an option [1-4, default 1] " pick
@@ -323,7 +323,7 @@ case "$ENGINE" in
     tiny-voca)
         install_tiny_voca
         ;;
-    extra|kitten|kokoro|piper|pocket|qwen|tontaube-flash)
+    extra|kitten|kokoro|piper|pocket|qwen|tontaube-flash|neutts)
         EXTRA_ARGS=()
         if [[ "$ENGINE" != "extra" ]]; then
             EXTRA_ARGS+=(--engine "$ENGINE")

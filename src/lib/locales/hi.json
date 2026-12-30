@@ -364,6 +364,10 @@
       "title": "Kale TTS",
       "description": "75 लाख पैरामीटर का मॉडल, दस US और ब्रिटिश आवाज़ों के साथ।"
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "37 मिलियन पैरामीटर का अंग्रेज़ी मॉडल, दो अंतर्निहित आवाज़ों (Arthur, Nora) और मूल शब्द समय के साथ। केवल CPU, voice cloning नहीं। इंस्टॉल के लिए Hugging Face खाता चाहिए जिसने मॉडल की शर्तें स्वीकार की हों।"
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "एक आवाज़ (Marcus), voice cloning के बिना। वैकल्पिक NVIDIA CUDA रनटाइम Windows x64 और Linux x64 पर चलता है; Windows रनटाइम RTX 50 (Blackwell) GPU को सपोर्ट नहीं करता। आवश्यकता: Windows x64, Linux x64 या arm64, या Apple Silicon Mac।"

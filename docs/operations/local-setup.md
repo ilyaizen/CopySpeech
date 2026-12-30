@@ -83,7 +83,7 @@ Live engine tests are marked `#[ignore]`. They need API keys in the environment:
 .\scripts\install-engine.ps1 -Engine tiny-voca
 ```
 
-Engine names: `uv`, `kale`, `tiny-voca`, `kitten`, `kokoro`, `piper`, `pocket`, `qwen`, `tontaube-flash`. The shell script usage line and the PowerShell `ValidateSet` list them. The shell script installs `uv` when it is missing. See [engines](../engines.md) for what each engine does.
+Engine names: `uv`, `kale`, `tiny-voca`, `kitten`, `kokoro`, `piper`, `pocket`, `qwen`, `tontaube-flash`, `neutts`. The shell script usage line and the PowerShell `ValidateSet` list them. The shell script installs `uv` when it is missing. See [engines](../engines.md) for what each engine does.
 
 ## Verify
 

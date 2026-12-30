@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Consolidated installer for secondary local CopySpeech TTS engines (Linux/macOS).
-# Holds kitten, kokoro, piper, pocket, qwen, and tontaube-flash in one file.
+# Holds kitten, kokoro, piper, pocket, qwen, tontaube-flash and neutts in one file.
 
 set -euo pipefail
 
@@ -18,7 +18,7 @@ SKIP_VOICE_DOWNLOAD=0
 VOICES=()
 
 usage() {
-    echo "Usage: ./scripts/install-extra-engines.sh [--engine <kitten|kokoro|piper|pocket|qwen|tontaube-flash>] [--force] [--cuda] [--smoke-test] [--skip-model-download] [--skip-voice-download] [--voices <id> [<id>...]]"
+    echo "Usage: ./scripts/install-extra-engines.sh [--engine <kitten|kokoro|piper|pocket|qwen|tontaube-flash|neutts>] [--force] [--cuda] [--smoke-test] [--skip-model-download] [--skip-voice-download] [--voices <id> [<id>...]]"
 }
 
 while (( $# > 0 )); do
@@ -55,9 +55,10 @@ select_extra_engine() {
     echo "     4. pocket          - Kyutai Pocket TTS (CPU/GPU)" >&2
     echo "     5. qwen            - Qwen3-TTS (~2.5-4.5 GB, multilingual)" >&2
     echo "     6. tontaube-flash  - Tontaube Flash (~670 MB, CPU/GPU)" >&2
+    echo "     7. neutts          - NeuTTS Mini 1 (~79 MB, 2 voices, CPU, gated)" >&2
     local pick=""
     while true; do
-        read -r -p "  Pick an engine [1-6] " pick
+        read -r -p "  Pick an engine [1-7] " pick
         case "${pick//[[:space:]]/}" in
             1) printf '%s\n' "kitten"; return 0 ;;
             2) printf '%s\n' "kokoro"; return 0 ;;
@@ -65,6 +66,7 @@ select_extra_engine() {
             4) printf '%s\n' "pocket"; return 0 ;;
             5) printf '%s\n' "qwen"; return 0 ;;
             6) printf '%s\n' "tontaube-flash"; return 0 ;;
+            7) printf '%s\n' "neutts"; return 0 ;;
             *) log C_RED "  Invalid choice; try again." >&2 ;;
         esac
     done
@@ -648,6 +650,95 @@ install_tontaube_flash() {
     fi
 }
 
+install_neutts() {
+    write_engine_banner "NeuTTS Mini 1 Installer"
+    ensure_uv 0
+    local ef=0; effective_force_for "NeuTTS Mini 1" && ef=1 || true
+    local engine_dir="$(copyspeech_engine_root)/neutts"
+    new_engine_project "$engine_dir" "$ef" "3.12"
+    set_engine_python_pin "$engine_dir" "3.12" ">=3.12,<3.14"
+
+    local scripts_dir="$engine_dir/scripts" output_dir="$engine_dir/output" weights_dir="$engine_dir/weights"
+    mkdir -p "$scripts_dir" "$output_dir" "$weights_dir"
+
+    echo ""
+    log C_YELLOW "  [STEP] engine"
+    log C_GRAY "  Installing neutts 2.1.0 (CPU runtime, no PyTorch, Python 3.12)..."
+    if ! invoke_uv add --project "$engine_dir" --python 3.12 "neutts==2.1.0"; then
+        log C_RED "  [ERROR] engine (uv add failed)"
+        exit 1
+    fi
+
+    local weights_ok=1
+    if (( SKIP_MODEL_DOWNLOAD )); then
+        log C_YELLOW "  Skipping weight download (--skip-model-download)."
+        if [[ ! -f "$weights_dir/neutts-backbone-q8_0.gguf" || ! -f "$weights_dir/neutts-decoder-q8_0.gguf" ]]; then
+            weights_ok=0
+        fi
+    else
+        log C_YELLOW "  [STEP] weights"
+        log C_GRAY "  Downloading the pinned NeuTTS Mini 1 release (about 79 MB)."
+        log C_GRAY "  The repo is gated: your Hugging Face account must have accepted its terms,"
+        log C_GRAY "  and you must be logged in (hf auth login) or have HF_TOKEN set."
+        if ! invoke_uv run --project "$engine_dir" python "$SCRIPT_DIR/engines/fetch-neutts-weights.py" --dest "$weights_dir"; then
+            log C_RED "  [ERROR] weights (Hugging Face refused or the download failed)"
+            log C_YELLOW "  Accept the terms at https://huggingface.co/neuphonic/neutts-mini-1, then"
+            log C_YELLOW "  log in once with 'hf auth login' (or set HF_TOKEN) and re-run the installer."
+            exit 1
+        fi
+        log C_GREEN "  [DONE] weights (sha256 verified)"
+    fi
+
+    copy_wrapper_common "$scripts_dir"
+    local dst_wrapper="$scripts_dir/copyspeech-neutts.py"
+    cp -f "$SCRIPT_DIR/engines/copyspeech-neutts.py" "$dst_wrapper"
+    log C_GRAY "  Wrapper installed: $dst_wrapper"
+    log C_GREEN "  [DONE] engine"
+
+    local neutts_ids=(Arthur Nora)
+    local chosen_voice=""
+    if (( ${#VOICES[@]} > 0 )); then
+        chosen_voice="${VOICES[0]}"
+    else
+        chosen_voice="$(select_voice_from_menu "Pick a default NeuTTS Mini 1 voice" "Arthur" \
+            "Arthur" "Arthur (British male)" "Nora" "Nora (American female)")"
+    fi
+
+    if (( SMOKE_TEST && weights_ok )); then
+        echo ""
+        log C_YELLOW "  [STEP] smoke"
+        local test_out="$output_dir/test.wav"
+        rm -f "$test_out"
+        invoke_uv run --project "$engine_dir" python "$dst_wrapper" --text "Hello from NeuTTS Mini." --voice "$chosen_voice" --output "$test_out"
+        test_audio_file "$test_out" || exit 1
+        log C_GREEN "  [DONE] smoke"
+    fi
+
+    local profile_json='{
+  "schema_version": 1,
+  "id": "neutts-local",
+  "name": "NeuTTS Mini 1 (Local, English)",
+  "engine": "neutts",
+  "voice": "'"$chosen_voice"'",
+  "speed": 1.0,
+  "pitch": 1.0,
+  "effects": { "enabled": false, "active_effect": "none" },
+  "engine_options": { "engine": "neutts" }
+}'
+    if (( weights_ok )); then
+        write_engine_manifest "$engine_dir" "${neutts_ids[@]}"
+        echo ""
+        log C_GREEN "  NeuTTS Mini 1 installed at: $engine_dir"
+        log C_GRAY "  License: NeuTTS Open License 1.1 (weights/LICENSE). Free research use and"
+        log C_GRAY "  limited commercial use; large-revenue commercial deployments need a paid"
+        log C_GRAY "  license from Neuphonic. Two built-in English voices, no voice cloning."
+        write_profile_snippet "$profile_json"
+    else
+        log C_RED "  [ERROR] engine (weights missing; re-run without --skip-model-download)"
+        exit 1
+    fi
+}
+
 if [[ -z "$ENGINE" ]]; then
     ENGINE="$(select_extra_engine)"
 fi
@@ -659,5 +750,6 @@ case "$ENGINE" in
     pocket) install_pocket ;;
     qwen) install_qwen ;;
     tontaube-flash) install_tontaube_flash ;;
+    neutts) install_neutts ;;
     *) echo "Unknown extra engine: $ENGINE" >&2; usage >&2; exit 2 ;;
 esac

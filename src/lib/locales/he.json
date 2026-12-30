@@ -364,6 +364,10 @@
       "title": "Kale TTS",
       "description": "מודל של 7.5 מיליון פרמטרים עם עשרה קולות אמריקאיים ובריטיים."
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "מודל אנגלי עם 37 מיליון פרמטרים, שני קולות מובנים (Arthur, Nora) וזמני מילים מקוריים. רק CPU, בלי שכפול קול. להתקנה נדרש חשבון Hugging Face שאישר את תנאי המודל."
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "קול אחד (Marcus), ללא שכפול קול. זמן הריצה האופציונלי של NVIDIA CUDA תומך ב-Windows x64 וב-Linux x64; זמן הריצה של Windows אינו תומך ב-GPU מסדרה RTX 50 (Blackwell). דורש Windows x64, Linux x64 או arm64, או Mac עם Apple Silicon."

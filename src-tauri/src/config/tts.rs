@@ -32,6 +32,9 @@ pub enum TtsEngine {
     TinyVoca,
     // Lowercase already gives "kale", so no rename is needed.
     Kale,
+    // Lowercase already gives "neutts". NeuTTS Mini 1: English, two built-in
+    // voices (Arthur, Nora), CPU only, no voice cloning.
+    Neutts,
     // Serialized as "tontaube-flash" to match the frontend engine union and
     // the installer id. Plain lowercase would give "tontaubeflash".
     #[serde(rename = "tontaube-flash")]
@@ -60,6 +63,7 @@ impl TtsEngine {
                 | TtsEngine::Pocket
                 | TtsEngine::TinyVoca
                 | TtsEngine::Kale
+                | TtsEngine::Neutts
                 | TtsEngine::TontaubeFlash
         )
     }
@@ -746,6 +750,13 @@ pub struct TinyVocaEngineOptions {}
 #[serde(default)]
 pub struct KaleEngineOptions {}
 
+/// NeuTTS Mini 1 has no tuning knobs of its own: the voice (Arthur or Nora)
+/// and speed come from the profile. It runs on CPU only on its own runtime
+/// (no PyTorch, no GPU), so there is no device choice either.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NeuttsEngineOptions {}
+
 /// Tontaube Flash has no tuning knobs of its own: the single Marcus voice and
 /// speed come from the profile. The only choice is the device: CPU by default,
 /// or an NVIDIA GPU (`--device cuda`, needs the `-Cuda` install; the Windows
@@ -779,6 +790,7 @@ pub enum ProfileEngineOptions {
     Pocket(PocketEngineOptions),
     TinyVoca(TinyVocaEngineOptions),
     Kale(KaleEngineOptions),
+    Neutts(NeuttsEngineOptions),
     TontaubeFlash(TontaubeFlashEngineOptions),
     /// Untagged legacy bag captured at load; resolved during migration.
     Legacy(serde_json::Map<String, serde_json::Value>),
@@ -817,6 +829,7 @@ impl ProfileEngineOptions {
                 | (Self::Pocket(_), TtsEngine::Pocket)
                 | (Self::TinyVoca(_), TtsEngine::TinyVoca)
                 | (Self::Kale(_), TtsEngine::Kale)
+                | (Self::Neutts(_), TtsEngine::Neutts)
                 | (Self::TontaubeFlash(_), TtsEngine::TontaubeFlash)
         )
     }
@@ -866,6 +879,7 @@ impl ProfileEngineOptions {
                 Self::TinyVoca(serde_json::from_value(value).unwrap_or_default())
             }
             TtsEngine::Kale => Self::Kale(serde_json::from_value(value).unwrap_or_default()),
+            TtsEngine::Neutts => Self::Neutts(serde_json::from_value(value).unwrap_or_default()),
             TtsEngine::TontaubeFlash => {
                 Self::TontaubeFlash(serde_json::from_value(value).unwrap_or_default())
             }
@@ -1004,6 +1018,7 @@ impl Serialize for ProfileEngineOptions {
             Self::Pocket(o) => ("pocket", serde_json::to_value(o)),
             Self::TinyVoca(o) => ("tiny-voca", serde_json::to_value(o)),
             Self::Kale(o) => ("kale", serde_json::to_value(o)),
+            Self::Neutts(o) => ("neutts", serde_json::to_value(o)),
             Self::TontaubeFlash(o) => ("tontaube-flash", serde_json::to_value(o)),
             // Legacy bags serialize back as their raw untagged object.
             Self::Legacy(map) => {
@@ -1058,6 +1073,7 @@ impl<'de> Deserialize<'de> for ProfileEngineOptions {
             Some("pocket") => Ok(Self::from_engine_map(&TtsEngine::Pocket, map)),
             Some("tiny-voca") => Ok(Self::from_engine_map(&TtsEngine::TinyVoca, map)),
             Some("kale") => Ok(Self::from_engine_map(&TtsEngine::Kale, map)),
+            Some("neutts") => Ok(Self::from_engine_map(&TtsEngine::Neutts, map)),
             Some("tontaube-flash") => Ok(Self::from_engine_map(&TtsEngine::TontaubeFlash, map)),
             _ => Ok(Self::Legacy(map)),
         }
@@ -1614,7 +1630,8 @@ pub fn migrate_tts_config(mut tts: TtsConfig) -> TtsConfig {
             | TtsEngine::Kokoro
             | TtsEngine::Pocket
             | TtsEngine::Kale
-            | TtsEngine::TontaubeFlash => String::new(),
+            | TtsEngine::TontaubeFlash
+            | TtsEngine::Neutts => String::new(),
             TtsEngine::TinyVoca => String::new(),
         };
 
@@ -1803,7 +1820,8 @@ impl TtsConfig {
             | TtsEngine::Kokoro
             | TtsEngine::Pocket
             | TtsEngine::Kale
-            | TtsEngine::TontaubeFlash => {}
+            | TtsEngine::TontaubeFlash
+            | TtsEngine::Neutts => {}
             TtsEngine::TinyVoca => {}
         }
 
@@ -1826,6 +1844,7 @@ mod tests {
             TtsEngine::TinyVoca,
             TtsEngine::Kale,
             TtsEngine::TontaubeFlash,
+            TtsEngine::Neutts,
         ] {
             assert!(engine.is_local(), "{engine:?} runs on this machine");
         }

@@ -364,6 +364,10 @@
       "title": "Kale TTS",
       "description": "Модель на 7,5 млн параметров с десятью голосами (США и Великобритания)."
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "Английская модель на 37 млн параметров с двумя встроенными голосами (Arthur, Nora) и собственными временными метками слов. Только CPU, без клонирования голоса. Для установки нужен аккаунт Hugging Face с принятыми условиями модели."
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "Один голос (Marcus), без клонирования голоса. Необязательная среда NVIDIA CUDA работает в Windows x64 и Linux x64; среда для Windows не поддерживает GPU RTX 50 (Blackwell). Требуются Windows x64, Linux x64 или arm64, либо Mac с Apple Silicon."

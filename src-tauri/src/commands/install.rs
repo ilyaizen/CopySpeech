@@ -84,6 +84,7 @@ fn installer_target_for(engine: &str) -> Result<(&'static str, &'static str), St
         "kokoro" | "kokoro-tts" => "kokoro",
         "pocket" | "pocket-tts" => "pocket",
         "tontaube-flash" => "tontaube-flash",
+        "neutts" => "neutts",
         other => return Err(format!("unknown engine installer: {other}")),
     };
     let primary = matches!(canonical, "uv" | "kale" | "tiny-voca");
@@ -886,6 +887,7 @@ fn canonical_engine(engine: &str) -> Option<&'static str> {
         "tiny-voca" => Some("tiny-voca"),
         "kale" => Some("kale"),
         "tontaube-flash" => Some("tontaube-flash"),
+        "neutts" => Some("neutts"),
         "edge" | "edge-tts" => Some("edge"),
         "pocket" | "pocket-tts" => Some("pocket"),
         _ => None,
@@ -1180,11 +1182,10 @@ pub fn engine_status(engine: String) -> Result<EngineStatus, String> {
         "uv" => find_uv().is_some(),
         // uv projects: the installer writes the manifest last, so its presence
         // means the package install and wrapper copy both succeeded.
-        "kitten" | "qwen" | "piper" | "pocket" | "tiny-voca" | "kale" | "tontaube-flash" => {
-            engine_dir(name)
-                .map(|d| d.join("manifest.json").exists() && d.join("pyproject.toml").exists())
-                .unwrap_or(false)
-        }
+        "kitten" | "qwen" | "piper" | "pocket" | "tiny-voca" | "kale" | "tontaube-flash"
+        | "neutts" => engine_dir(name)
+            .map(|d| d.join("manifest.json").exists() && d.join("pyproject.toml").exists())
+            .unwrap_or(false),
         // Kokoro refuses to synthesize without these two model files, which the
         // installer prepares separately from the package. The old audio-only
         // ONNX does not satisfy the native-caption wrapper's requirements.

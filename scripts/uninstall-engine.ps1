@@ -19,7 +19,7 @@
     prerequisite that other engines (and possibly other apps) depend on.
 
 .PARAMETER Engine
-    kitten | qwen | piper | kokoro | pocket | tiny-voca | kale | tontaube-flash | edge
+    kitten | qwen | piper | kokoro | pocket | tiny-voca | kale | tontaube-flash | neutts | edge
 
 .PARAMETER KeepModels
     Uninstall the package/binary but leave downloaded model files on disk
@@ -32,7 +32,7 @@
 
 param(
     [Parameter(Mandatory)]
-    [ValidateSet("kitten", "qwen", "piper", "kokoro", "pocket", "tiny-voca", "kale", "tontaube-flash", "edge")]
+    [ValidateSet("kitten", "qwen", "piper", "kokoro", "pocket", "tiny-voca", "kale", "tontaube-flash", "neutts", "edge")]
     [string]$Engine,
     [switch]$KeepModels,
     [switch]$PauseOnExit
@@ -54,6 +54,7 @@ $layout = @{
     "tiny-voca" = @{ Dir = "tiny-voca"; Tool = $null;   Title = "tiny-voca" }
     kale   = @{ Dir = "kale";   Tool = $null;          Title = "Kale TTS" }
     "tontaube-flash" = @{ Dir = "tontaube-flash"; Tool = $null; Title = "Tontaube Flash" }
+    neutts = @{ Dir = "neutts"; Tool = $null;          Title = "NeuTTS Mini 1" }
     edge   = @{ Dir = $null;    Tool = "edge-tts";     Title = "Edge-TTS" }
 }[$Engine]
 

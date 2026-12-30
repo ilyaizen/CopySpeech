@@ -70,11 +70,11 @@ Release tags have the form `v<version>`. The workflows read the version from `pa
 
 ## Engine install scripts
 
-| Script                                                                  | Engines                                             |
-| ----------------------------------------------------------------------- | --------------------------------------------------- |
-| `scripts/install-engine.sh`, `scripts/install-engine.ps1`               | uv, Kale TTS, tiny-voca                             |
-| `scripts/install-extra-engines.sh`, `scripts/install-extra-engines.ps1` | Kitten, Kokoro, Piper, Pocket, Qwen, Tontaube Flash |
-| `scripts/uninstall-engine.sh`, `scripts/uninstall-engine.ps1`           | Any engine                                          |
+| Script                                                                  | Engines                                                          |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `scripts/install-engine.sh`, `scripts/install-engine.ps1`               | uv, Kale TTS, tiny-voca                                          |
+| `scripts/install-extra-engines.sh`, `scripts/install-extra-engines.ps1` | Kitten, Kokoro, Piper, Pocket, Qwen, Tontaube Flash, NeuTTS Mini |
+| `scripts/uninstall-engine.sh`, `scripts/uninstall-engine.ps1`           | Any engine                                                       |
 
 The mapping from engine id to script is in `src-tauri/src/commands/install.rs`. Shared helpers are in `scripts/lib/`.
 

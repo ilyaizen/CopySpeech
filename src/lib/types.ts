@@ -64,6 +64,7 @@ export type TtsEngine =
   | "pocket"
   | "tiny-voca"
   | "kale"
+  | "neutts"
   | "tontaube-flash";
 
 export interface OpenAIConfig {

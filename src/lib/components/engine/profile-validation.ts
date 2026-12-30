@@ -38,6 +38,7 @@ const ENGINES: TtsEngine[] = [
   "pocket",
   "tiny-voca",
   "kale",
+  "neutts",
   "tontaube-flash"
 ];
 

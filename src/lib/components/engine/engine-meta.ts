@@ -247,6 +247,20 @@ export const LOCAL_ENGINES: EngineSetupEntry[] = [
     docsUrl: "https://github.com/kyutai-labs/pocket-tts"
   },
   {
+    id: "neutts",
+    traits: ["free", "cpu", "englishOnly"],
+    menuLabel: "NeuTTS",
+    kind: "local",
+    installerId: "neutts",
+    // Two built-in voices (Arthur, Nora), both served by the one 37M model.
+    // The Hugging Face repo is gated: installing needs an account that has
+    // accepted the model's terms.
+    voiceMode: "shared",
+    downloadSize: "~79 MB, fetched at install",
+    credential: "none",
+    docsUrl: "https://huggingface.co/neuphonic/neutts-mini-1"
+  },
+  {
     id: "tontaube-flash",
     traits: ["free", "cpu", "gpu", "englishOnly"],
     menuLabel: "Tontaube Flash",

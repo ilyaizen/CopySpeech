@@ -202,6 +202,24 @@ pub(crate) fn first_class_local_cli(engine: &TtsEngine) -> Option<(String, Vec<S
                 "{output}",
             ],
         ),
+        // No `--speed`: NeuTTS Mini 1 has no native speed control; the profile
+        // speed is applied by playback time-stretch.
+        TtsEngine::Neutts => (
+            "uv",
+            vec![
+                "run",
+                "--project",
+                "{engine_dir}/neutts",
+                "python",
+                "{engine_dir}/neutts/scripts/copyspeech-neutts.py",
+                "--text-file",
+                "{input}",
+                "--voice",
+                "{voice}",
+                "--output",
+                "{output}",
+            ],
+        ),
         _ => return None,
     };
     Some((cmd.into(), args.into_iter().map(String::from).collect()))
@@ -221,6 +239,7 @@ pub(crate) fn create_backend(active: &TtsEngine, tts_config: &TtsConfig) -> Box<
         | TtsEngine::Pocket
         | TtsEngine::TinyVoca
         | TtsEngine::Kale
+        | TtsEngine::Neutts
         | TtsEngine::TontaubeFlash => {
             // Command/args are fixed by the installer wrapper contract.
             let (command, args) = first_class_local_cli(active).unwrap();
@@ -280,6 +299,7 @@ pub(crate) fn create_backend_from_effective(
         | TtsEngine::Pocket
         | TtsEngine::TinyVoca
         | TtsEngine::Kale
+        | TtsEngine::Neutts
         | TtsEngine::TontaubeFlash => {
             // Voice comes from eff.voice (profile-owned); CLI is fixed.
             let (command, args) = first_class_local_cli(&eff.engine).unwrap();
@@ -489,6 +509,7 @@ pub(crate) fn voice_for_backend(active: &TtsEngine, tts_config: &TtsConfig) -> S
         | TtsEngine::Kokoro
         | TtsEngine::Pocket
         | TtsEngine::Kale
+        | TtsEngine::Neutts
         | TtsEngine::TontaubeFlash => String::new(),
         TtsEngine::TinyVoca => String::new(),
     }
@@ -506,6 +527,7 @@ pub(crate) fn engine_identifier(active: &TtsEngine) -> String {
         TtsEngine::Pocket => "pocket".to_string(),
         TtsEngine::TinyVoca => "tiny-voca".to_string(),
         TtsEngine::Kale => "kale".to_string(),
+        TtsEngine::Neutts => "neutts".to_string(),
         TtsEngine::TontaubeFlash => "tontaube-flash".to_string(),
         TtsEngine::OpenAI => "openai".to_string(),
         TtsEngine::ElevenLabs => "elevenlabs".to_string(),
@@ -625,6 +647,8 @@ pub(crate) fn voice_display_name(
         TtsEngine::Kale => voice_id.to_lowercase(),
         // Tontaube Flash ships one voice id, Marcus.
         TtsEngine::TontaubeFlash => voice_id.to_lowercase(),
+        // NeuTTS Mini 1 voice ids are the public names (Arthur, Nora).
+        TtsEngine::Neutts => voice_id.to_lowercase(),
         TtsEngine::Http | TtsEngine::Google | TtsEngine::Microsoft => {
             slugify_filename_part(voice_id)
         }
@@ -785,6 +809,7 @@ pub(crate) fn engine_str(active: &TtsEngine) -> &'static str {
         TtsEngine::Pocket => "pocket",
         TtsEngine::TinyVoca => "tiny-voca",
         TtsEngine::Kale => "kale",
+        TtsEngine::Neutts => "neutts",
         TtsEngine::TontaubeFlash => "tontaube-flash",
     }
 }
@@ -857,6 +882,24 @@ mod tests {
         assert_eq!(
             voice_display_name(&TtsEngine::OpenAI, &tts, "Alloy", None),
             "alloy"
+        );
+    }
+
+    #[test]
+    fn neutts_cli_contract_is_fixed() {
+        let (command, args) = first_class_local_cli(&TtsEngine::Neutts).unwrap();
+        assert_eq!(command, "uv");
+        assert!(args
+            .iter()
+            .any(|a| a == "{engine_dir}/neutts/scripts/copyspeech-neutts.py"));
+        assert!(args.iter().any(|a| a == "{voice}"));
+        // No native speed flag; the profile speed is playback time-stretch.
+        assert!(!args.iter().any(|a| a == "--speed" || a == "--device"));
+        assert_eq!(engine_str(&TtsEngine::Neutts), "neutts");
+        assert_eq!(engine_identifier(&TtsEngine::Neutts), "neutts");
+        assert_eq!(
+            voice_display_name(&TtsEngine::Neutts, &TtsConfig::default(), "Arthur", None),
+            "arthur"
         );
     }
 

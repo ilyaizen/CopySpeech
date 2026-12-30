@@ -6,7 +6,7 @@
 .DESCRIPTION
     Installs uv (automatically when missing) and CopySpeech's primary local
     engines (kale, tiny-voca). Secondary engines (kitten, kokoro, piper,
-    pocket, qwen, tontaube-flash) live in install-extra-engines.ps1 and are
+    pocket, qwen, tontaube-flash, neutts) live in install-extra-engines.ps1 and are
     delegated automatically when passed to -Engine.
 
 .EXAMPLE
@@ -16,7 +16,7 @@
 #>
 
 param(
-    [ValidateSet("", "uv", "kale", "tiny-voca", "kitten", "kokoro", "piper", "pocket", "qwen", "tontaube-flash")]
+    [ValidateSet("", "uv", "kale", "tiny-voca", "kitten", "kokoro", "piper", "pocket", "qwen", "tontaube-flash", "neutts")]
     [string]$Engine = "",
     [switch]$Force,
     [switch]$Cuda,
@@ -46,7 +46,7 @@ function Select-PrimaryEngine {
     Write-Host "     1. kale       - Kale TTS (default, ~29 MB, 10 voices, CPU)" -ForegroundColor Gray
     Write-Host "     2. tiny-voca  - tiny-voca (~27 MB, 2 voices, CPU)" -ForegroundColor Gray
     Write-Host "     3. uv         - Install or verify uv only" -ForegroundColor Gray
-    Write-Host "     4. extra      - Other local engines (kitten, kokoro, piper, pocket, qwen, tontaube-flash)" -ForegroundColor Gray
+    Write-Host "     4. extra      - Other local engines (kitten, kokoro, piper, pocket, qwen, tontaube-flash, neutts)" -ForegroundColor Gray
     do {
         $pick = Read-Host "  Pick an option [1-4, default 1]"
         if ([string]::IsNullOrWhiteSpace($pick) -or $pick.Trim() -eq "1") { return "kale" }

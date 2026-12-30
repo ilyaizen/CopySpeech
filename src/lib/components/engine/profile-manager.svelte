@@ -80,6 +80,7 @@
     "pocket",
     "tiny-voca",
     "kale",
+    "neutts",
     "tontaube-flash"
   ];
   const EFFECTS: EffectId[] = ["none", "walkie_talkie", "game_boy", "cyberpunk", "holocall"];

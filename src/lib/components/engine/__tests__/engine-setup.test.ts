@@ -219,6 +219,28 @@ describe("engine configuration dashboard", () => {
   });
 });
 
+describe("neutts engine", () => {
+  it("registers one installable local engine sharing one model across two voices", () => {
+    const matches = ALL_SETUP_ENTRIES.filter((entry) => entry.id === "neutts");
+    expect(matches).toHaveLength(1);
+    expect(LOCAL_ENGINES).toContain(matches[0]);
+    expect(matches[0]).toMatchObject({
+      kind: "local",
+      installerId: "neutts",
+      voiceMode: "shared",
+      credential: "none",
+      docsUrl: "https://huggingface.co/neuphonic/neutts-mini-1"
+    });
+    expect(matches[0].downloadSize).toContain("79 MB");
+    expect(engineModels("neutts")).toEqual([
+      {
+        id: "neuphonic/neutts-mini-1",
+        sourceUrl: "https://huggingface.co/neuphonic/neutts-mini-1"
+      }
+    ]);
+  });
+});
+
 describe("tontaube-flash engine", () => {
   it("registers one installable local engine with a single shared voice", () => {
     const matches = ALL_SETUP_ENTRIES.filter((entry) => entry.id === "tontaube-flash");

@@ -89,6 +89,7 @@ fn parse_engine(engine: &str) -> Result<TtsEngine, String> {
         "pocket" => Ok(TtsEngine::Pocket),
         "tiny-voca" => Ok(TtsEngine::TinyVoca),
         "kale" => Ok(TtsEngine::Kale),
+        "neutts" => Ok(TtsEngine::Neutts),
         "tontaube-flash" => Ok(TtsEngine::TontaubeFlash),
         _ => Err(format!("unknown engine: {}", engine)),
     }
@@ -196,6 +197,7 @@ fn effective_backend_name(eff: &EffectiveTtsRequest, tts: &TtsConfig) -> String 
         TtsEngine::Pocket => "Pocket".to_string(),
         TtsEngine::TinyVoca => "tiny-voca".to_string(),
         TtsEngine::Kale => "kale".to_string(),
+        TtsEngine::Neutts => "NeuTTS Mini".to_string(),
         TtsEngine::TontaubeFlash => "Tontaube Flash".to_string(),
     }
 }
@@ -240,6 +242,7 @@ pub async fn test_tts_engine_config(
         TtsEngine::Pocket => "Pocket".to_string(),
         TtsEngine::TinyVoca => "tiny-voca".to_string(),
         TtsEngine::Kale => "kale".to_string(),
+        TtsEngine::Neutts => "NeuTTS Mini".to_string(),
         TtsEngine::TontaubeFlash => "Tontaube Flash".to_string(),
         TtsEngine::Edge => format!("Edge-TTS ({})", first_set(&[&tts_config.edge.voice])),
     };
@@ -407,6 +410,11 @@ fn local_engine_spec(engine: &str) -> Option<LocalEngineSpec> {
             command: "uv".into(),
             args_template: uv_run("tontaube-flash", "copyspeech-tontaube-flash.py"),
             voice: "Marcus".into(),
+        },
+        "neutts" => LocalEngineSpec {
+            command: "uv".into(),
+            args_template: uv_run("neutts", "copyspeech-neutts.py"),
+            voice: "Arthur".into(),
         },
         _ => return None,
     };

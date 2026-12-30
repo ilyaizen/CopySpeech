@@ -43,6 +43,10 @@ describe("profile-validation", () => {
     ).toBe(true);
   });
 
+  it("accepts the neutts engine id on import", () => {
+    expect(isValidProfile({ ...baseValidProfile(), engine: "neutts", voice: "Arthur" })).toBe(true);
+  });
+
   it("rejects non-object roots, missing core fields, and unknown engine or effect ids", () => {
     for (const root of [null, undefined, "string", 123, []]) {
       expect(isValidProfile(root)).toBe(false);

@@ -391,6 +391,22 @@ pub fn list_engines() -> Vec<EngineCatalogEntry> {
             ],
         },
         EngineCatalogEntry {
+            engine: TtsEngine::Neutts,
+            label: "NeuTTS Mini".into(),
+            description: "Free local English TTS, 37M parameters, CPU only. Two voices (Arthur, Nora) with native word timings. English text only, no voice cloning.".into(),
+            docs_url: "https://huggingface.co/neuphonic/neutts-mini-1".into(),
+            supports_voice_refresh: false,
+            supports_pitch: false,
+            // The model reports its own word start/end times (infer_with_words).
+            supports_captions: true,
+            supports_bracket_emotes: false,
+            options: vec![],
+            voices: vec![
+                voice("Arthur", "Arthur", Some("en-GB"), Some("British male"), Some("male")),
+                voice("Nora", "Nora", Some("en-US"), Some("American female"), Some("female")),
+            ],
+        },
+        EngineCatalogEntry {
             engine: TtsEngine::TontaubeFlash,
             label: "Tontaube Flash".into(),
             description: "Free local English TTS, one voice (Marcus). Runs on CPU or an NVIDIA GPU. Slower than the other local engines on CPU. English text only.".into(),
@@ -1540,6 +1556,7 @@ mod tests {
             TtsEngine::Pocket,
             TtsEngine::TinyVoca,
             TtsEngine::Kale,
+            TtsEngine::Neutts,
             TtsEngine::TontaubeFlash,
         ];
         for engine in &expected {

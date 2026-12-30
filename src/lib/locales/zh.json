@@ -364,6 +364,10 @@
       "title": "Kale TTS",
       "description": "750 万参数模型，提供十种美式和英式声音。"
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "3700 万参数的英语模型，内置两种声音（Arthur、Nora）并提供原生单词时间戳。仅 CPU，不支持语音克隆。安装需要已接受模型条款的 Hugging Face 账户。"
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "一种声音（Marcus），不支持语音克隆。可选的 NVIDIA CUDA 运行时支持 Windows x64 和 Linux x64；Windows 运行时不支持 RTX 50（Blackwell）GPU。需要 Windows x64、Linux x64 或 arm64，或 Apple Silicon Mac。"

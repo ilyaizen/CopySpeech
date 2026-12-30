@@ -364,6 +364,10 @@
       "title": "Kale TTS",
       "description": "Ein Modell mit 7,5 Mio. Parametern und zehn US- und britischen Stimmen."
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "Ein englisches Modell mit 37 Mio. Parametern und zwei integrierten Stimmen (Arthur, Nora) sowie nativen Wortzeitpunkten. Nur CPU, kein Stimmklonen. Für die Installation ist ein Konto bei Hugging Face nötig, das die Modellbedingungen akzeptiert hat."
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "Eine Stimme (Marcus), ohne Stimmklonen. Die optionale NVIDIA-CUDA-Laufzeit gilt für Windows x64 und Linux x64; die Windows-Laufzeit schließt RTX-50-(Blackwell)-GPUs aus. Benötigt Windows x64, Linux x64 oder arm64 oder einen Apple-Silicon-Mac."

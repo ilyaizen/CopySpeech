@@ -365,6 +365,10 @@
       "title": "Kale TTS",
       "description": "A 7.5M-parameter model with ten US and British voices."
     },
+    "neutts": {
+      "title": "NeuTTS Mini",
+      "description": "A 37M-parameter English model with two built-in voices (Arthur, Nora) and native word timings. CPU only, no voice cloning. Installing needs a Hugging Face account that has accepted the model's terms."
+    },
     "tontaube-flash": {
       "title": "Tontaube Flash",
       "description": "One voice (Marcus), no voice cloning. The optional NVIDIA CUDA runtime covers Windows x64 and Linux x64; the Windows runtime excludes RTX 50 (Blackwell) GPUs. Needs Windows x64, Linux x64 or arm64, or an Apple Silicon Mac."

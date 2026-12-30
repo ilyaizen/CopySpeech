@@ -1308,6 +1308,10 @@ mod tests {
                 "{engine_dir}/tontaube-flash/scripts/copyspeech-tontaube-flash.py",
                 Some("tontaube-flash"),
             ),
+            (
+                "{engine_dir}/neutts/scripts/copyspeech-neutts.py",
+                Some("neutts"),
+            ),
         ] {
             let b = CliTtsBackend::new("uv".into(), vec![script.into()]);
             assert_eq!(b.engine_kind(), expected);
