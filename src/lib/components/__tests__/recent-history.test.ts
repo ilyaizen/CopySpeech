@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, expect, it, vi } from "vite-plus/test";
-import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { waitForI18nReady } from "#lib/i18n";
 import RecentHistory from "../recent-history.svelte";
 import { historyStore } from "#lib/stores/history-store.svelte.js";
@@ -9,10 +9,21 @@ import { historyStore } from "#lib/stores/history-store.svelte.js";
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 vi.mock("#lib/services/tauri", () => ({ isTauri: false }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: vi.fn() }));
-vi.mock("#lib/stores/playback-store.svelte", () => ({ playbackStore: {} }));
+const playback = vi.hoisted(() => ({
+  isPlaying: false,
+  isLoadingAudio: false,
+  isSynthesizing: false,
+  historyReadingId: null,
+  error: null,
+  handleStop: vi.fn(),
+  playEntry: vi.fn()
+}));
+vi.mock("#lib/stores/playback-store.svelte", () => ({ playbackStore: playback }));
 vi.mock("#lib/stores/history-store.svelte.js", () => ({
   historyStore: {
     playEntry: vi.fn(),
+    deleteItem: vi.fn().mockResolvedValue(undefined),
+    deleteBatch: vi.fn().mockResolvedValue(undefined),
     items: Array.from({ length: 6 }, (_, index) => ({
       id: String(index),
       timestamp: Date.now() - index * 60_000,
@@ -67,4 +78,21 @@ it("searches full history and bulk-selects only visible readings", async () => {
   expect(view.getByRole("button", { name: "Delete selected (0)" }).hasAttribute("disabled")).toBe(
     true
   );
+});
+
+it("blocks deletes while playback is busy and deletes the entry once idle", async () => {
+  const view = render(RecentHistory, { limit: Infinity });
+  await fireEvent.click(view.getByRole("checkbox", { name: "Select Reading 0" }));
+  await fireEvent.click(view.getByRole("button", { name: "Delete selected (1)" }));
+  await fireEvent.click(view.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(historyStore.deleteItem).toHaveBeenCalledWith("0"));
+  cleanup();
+
+  playback.isPlaying = true;
+  const busy = render(RecentHistory, { limit: Infinity });
+  expect(
+    busy.getByRole("checkbox", { name: "Select all visible readings" }).hasAttribute("disabled")
+  ).toBe(true);
+  expect(busy.getByRole("button", { name: /Delete selected/ }).hasAttribute("disabled")).toBe(true);
+  playback.isPlaying = false;
 });
