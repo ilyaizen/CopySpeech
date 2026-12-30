@@ -11,6 +11,8 @@ sources:
   - src/lib/stores/hud-store.svelte.ts
   - src/lib/stores/playback-store.svelte.ts
   - src/lib/composables/use-hud-events.ts
+  - src/lib/components/hud-overlay.svelte
+  - src/lib/utils/caption-glide.ts
 verified: deb7653
 status: current
 ---
@@ -129,6 +131,42 @@ A pause does not stop the clock. Frames keep flowing with `paused: true`. The st
 | Stale | Last report is 4 s old or older                   | `current_caption` returns none |
 
 `GET /status` returns the snapshot while fresh. Otherwise it returns `{"active":false}` (`control_server.rs` `status_body`). The 4 s window covers a hidden webview that throttles its timers.
+
+## Implicit machines
+
+Static reading at c42b01a. The sections above were marked verified at deb7653 and are not re-verified here. Full catalog: [implicit state machines](../implicit-state-machines.md).
+
+### HUD anchor, subscriptions and timers
+
+#### DT-11 HUD subscription ownership
+
+Status: undocumented.
+Initial state: Empty disposer list.
+Transitions:
+
+- Setup [Tauri] -> sequentially subscribed including caption and stop.
+- Failure -> logs, potentially partial; cleanup -> drains list and marks destroyed; late completed setup -> checks destruction.
+- Fresh mount -> gets new ownership.
+
+Effects: Content states omit listener races.
+Reset and error: Failure logs, potentially partial; cleanup drains list and marks destroyed.
+Code: `src/lib/composables/use-hud-events.ts:14-35`; `src/lib/composables/use-hud-events.ts:86-116`; `src/lib/components/hud-overlay.svelte:81-95`; `src/lib/composables/use-hud-events.ts:44-48`; `src/lib/components/hud-overlay.svelte:27-27`.
+Docs: `docs/features/captions-hud/states.md § HUD content`.
+
+#### DT-14 Caption glide
+
+Status: undocumented.
+Initial state: No painted target.
+Transitions:
+
+- Paint [first or animation off] -> settle.
+- New target [drawn rectangle] -> tween from drawn position; same element -> reposition; null -> hold.
+- Missing geometry -> settles instead; clear/release -> cancel or remove presentation.
+
+Effects: No visual retarget protocol in docs.
+Reset and error: Missing geometry settles; clear/release cancels or removes presentation.
+Code: `src/lib/utils/caption-glide.ts:39-103`; `src/lib/utils/caption-glide.ts:261-276`; `src/lib/utils/caption-glide.ts:34-34`; `src/lib/utils/caption-glide.ts:104-113`.
+Docs: `docs/features/captions-hud/states.md § Caption clock`.
 
 ## Findings
 

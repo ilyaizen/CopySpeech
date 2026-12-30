@@ -181,6 +181,8 @@ sequenceDiagram
 | Manual run   | `commands/history.rs` `run_history_cleanup`                                                                                          |
 | Orphan scan  | `history.rs` `cleanup_orphaned_files`, `HistoryLog::get_orphaned_files`. It scans the wrong folder. See [states](states.md#findings) |
 
+At `c42b01a` the "refuse when this entry is playing" step never refuses: no code in `src-tauri/src` records a playing entry id.
+
 The cache copy is never part of these steps. Delete and retention leave the matching speech cache files in place, so a repeat of the same text can still replay.
 
 ## Startup

@@ -8,6 +8,10 @@ sources:
   - src-tauri/src/config/output.rs
   - src-tauri/src/config/mod.rs
   - src-tauri/src/paths.rs
+  - src/lib/components/recent-history.svelte
+  - src/lib/stores/history-store.svelte.ts
+  - src/lib/utils/history-events.ts
+  - src/routes/layout-startup.ts
 verified: deb7653
 status: current
 ---
@@ -45,6 +49,8 @@ stateDiagram-v2
 | E6  | Saved             | Deleted  | Retention                | `keep_latest N` keeps the newest N entries. `after_days N` drops older entries. Files go first, then the save.  | `history.rs` `cleanup_old_entries`                                                                       |
 | E7  | Any               | Dropped  | A new entry arrives      | The ring holds 1000 entries (`MAX_ENTRIES`). It drops the oldest and unlinks its tracking.                      | `history.rs` `HistoryLog::add`                                                                           |
 | E8  | Saved             | Saved    | Replay                   | None. Replay changes nothing.                                                                                   | `commands/playback.rs` `play_history_entry`                                                              |
+
+At `c42b01a` the playing-entry guard in E4 never matches: no code in `src-tauri/src` records a playing entry id, so deleting an entry that is playing is not refused by this check.
 
 No code creates a failed entry. `success` is always true and `attempts` is always 1 (`add_entry_with_batch`). The UI branches for failed readings cannot run.
 
@@ -87,6 +93,80 @@ A batch is the set of entries that share one `batch_id`. A multi-fragment queued
 | Partial  | An error, an abort, retention, or a missing file left fewer fragments. |
 
 The UI shows `fragment_total` parts. Playback skips a missing part. A batch replay sends the `batch:warning` event for missing files (`commands/history.rs` `play_history_batch`). Retention counts entries, not readings, so it can cut the early part of a long reading.
+
+## Implicit machines
+
+Static reading at c42b01a. The sections above were marked verified at deb7653 and are not re-verified here. Full catalog: [implicit state machines](../implicit-state-machines.md).
+
+### Cleanup, rename and store
+
+#### HS-10 Optimistic list mutation
+
+Status: undocumented.
+Initial state: Loaded list.
+Transitions:
+
+- updateItem [id found] -> merges fields, recomputes statistics, stamps time; absent id -> ignored.
+- deleteItem -> invokes then filters only on success.
+- deleteItems -> invokes each sequentially, accumulates errors, throws before any local filter when one fails so successful backend deletions stay visible.
+- deleteBatch -> filters by batch on success; clearAll -> also clears events; rename -> mirrors metadata on every item of that reading.
+
+Effects: None emit or reload; external history-updated refresh owns later replacement.
+Reset and error: Partial failure throws before any local filter; docs describe memory-only UI list and backend deletes, not local mutation or partial-failure policy.
+Code: `src/lib/stores/history-store.svelte.ts:151-235`; `src/lib/stores/history-store.svelte.ts:384-398`; `src/lib/components/recent-history.svelte:159-163`; `src/lib/components/recent-history.svelte:177-179`; `src/lib/utils/history-events.ts:38-40`.
+Docs: `docs/features/history-cache/data.md:135-141`; `docs/features/history-cache/data.md:131-134`.
+
+#### HS-11 History event listener lifecycle and gate cache
+
+Status: undocumented.
+Initial state: listeners null, historySaves null.
+Transitions:
+
+- Start outside Tauri -> returns.
+- Otherwise -> one shared promise registers history-updated -> refresh, speak-request -> skip only when gate cached false else 100 ms timeout refresh, config-changed -> reread gate.
+- Import or listen error -> logs and caches whatever registered.
+- After await, gate read -> fires unawaited; read failure -> stores null and logs.
+- Stop -> takes pending promise, nulls field before await, unlistens; restart -> registers anew; stop -> leaves gate cache.
+
+Effects: Docs list events and refresh, not registration, failure or gate caching.
+Reset and error: Read failure stores null and logs; stop leaves gate cache.
+Code: `src/lib/utils/history-events.ts:12-72`; `src/routes/layout-startup.ts:51-51`; `src/routes/layout-startup.ts:84-84`.
+Docs: `docs/features/history-cache/data.md:122-133`.
+Note: Secondary for refresh triggering; HS-09 (catalog only) is canonical for load state.
+
+#### HS-14 Bulk selection and delete confirmation
+
+Status: undocumented.
+Initial state: Selection empty.
+Transitions:
+
+- readings -> derive from grouped, filtered, limit-sliced rows.
+- Checkbox -> toggles id; select-all -> replaces with visible ids or clears; indeterminate -> when some visible selected.
+- selectedReadings -> intersects selection with visible rows; hidden selected ids -> persist across filter changes, while select-all replaces them with the visible ids; delete-selected -> opens visible selected list, row delete -> opens one.
+- Dialog -> open while list nonempty; close -> clears list.
+- Confirm -> copies list, clears it immediately, returns if empty; runAction -> refuses when playbackBusy; loop -> deletes batch or entry per reading, dropping each id from selection after success; mid-loop failure -> stops remaining with error while dialog already closed.
+
+Effects: Docs cover backend deletes and stop-before-delete, not selection or confirmation state.
+Reset and error: Mid-loop failure stops with error after dialog closed.
+Code: `src/lib/components/recent-history.svelte:106-116`; `src/lib/components/recent-history.svelte:151-167`; `src/lib/components/recent-history.svelte:240-265`; `src/lib/components/recent-history.svelte:437-459`; `src/lib/components/recent-history.svelte:85-105`; `src/lib/components/recent-history.svelte:120-126`; `src/lib/components/recent-history.svelte:295-298`; `src/lib/components/recent-history.svelte:392-392`.
+Docs: `docs/features/history-cache/flows.md:150-184`.
+
+### Route gate, row lock and replay
+
+#### HS-13 Reading-row action lock
+
+Status: undocumented.
+Initial state: Idle `actionInProgress` null.
+Transitions:
+
+- Row action -> runAction sets reading id, clears actionError and message.
+- Success -> sets message and calls onSuccess; throw -> sets string error and onError; finally -> clears id.
+- busy derived from non-null -> disables select-all, row checkboxes, delete-selected, restore click, play button, menu trigger and rename dialog submit; row checkbox and restore also require not playbackBusy.
+
+Effects: One action at a time across readings; docs omit the UI lock and its error routing.
+Reset and error: Finally clears id; throw routes error and onError.
+Code: `src/lib/components/recent-history.svelte:110-126`; `src/lib/components/recent-history.svelte:240-265`; `src/lib/components/recent-history.svelte:289-305`; `src/lib/components/recent-history.svelte:340-362`; `src/lib/components/recent-history.svelte:430-434`.
+Docs: `docs/features/history-cache/flows.md:150-167`.
 
 ## Findings
 
