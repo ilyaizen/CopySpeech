@@ -73,7 +73,6 @@ pub fn stop_all_audio(app: &tauri::AppHandle, player: &Mutex<AudioPlayer>) {
     emit_playback_stop(app);
     let mut p = player.lock().unwrap();
     p.stop();
-    p.set_playing_entry_id(None);
 }
 
 #[tauri::command]

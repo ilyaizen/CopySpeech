@@ -240,22 +240,10 @@ pub fn is_file_tracked(history: State<'_, Mutex<HistoryLog>>, file_path: String)
 #[tauri::command]
 pub fn delete_history_entry(
     history: State<'_, Mutex<HistoryLog>>,
-    player: State<'_, Mutex<AudioPlayer>>,
     entry_id: String,
 ) -> Result<(), String> {
     if crate::logging::is_debug_mode() {
         log::debug!("[IPC] delete_history_entry called (id: {})", entry_id);
-    }
-
-    // Check if the entry is currently playing
-    {
-        let p = player.lock().unwrap();
-        if let Some(playing_id) = p.get_playing_entry_id() {
-            if playing_id == entry_id {
-                log::warn!("Attempt to delete currently playing entry: {}", entry_id);
-                return Err("Cannot delete this entry because its audio is currently playing. Please stop playback first.".to_string());
-            }
-        }
     }
 
     let mut hist = history.lock().unwrap();

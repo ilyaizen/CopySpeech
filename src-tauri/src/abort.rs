@@ -117,7 +117,6 @@ pub(crate) fn do_abort_synthesis(app: &AppHandle) {
         let player = app.state::<std::sync::Mutex<crate::audio::AudioPlayer>>();
         if let Ok(mut p) = player.lock() {
             p.stop();
-            p.set_playing_entry_id(None);
         };
     }
 }

@@ -376,7 +376,6 @@ pub struct AudioPlayer {
     tx: Sender<AudioCommand>,
     is_playing: Arc<AtomicBool>,
     is_paused: Arc<AtomicBool>,
-    currently_playing_entry_id: Arc<std::sync::Mutex<Option<String>>>,
 }
 
 // Explicitly implement Send and Sync since all fields are thread-safe
@@ -388,10 +387,8 @@ impl AudioPlayer {
         let (tx, rx) = channel::<AudioCommand>();
         let is_playing = Arc::new(AtomicBool::new(false));
         let is_paused = Arc::new(AtomicBool::new(false));
-        let currently_playing_entry_id = Arc::new(std::sync::Mutex::new(None));
         let is_playing_clone = is_playing.clone();
         let is_paused_clone = is_paused.clone();
-        let currently_playing_entry_id_clone = currently_playing_entry_id.clone();
 
         thread::spawn(move || {
             log::info!("Audio thread started");
@@ -412,10 +409,6 @@ impl AudioPlayer {
                 if prev_playing && !now_playing {
                     log::info!("Playback finished");
                     crate::hud::hide_hud(&app_handle);
-                    // Clear currently playing entry ID when playback finishes
-                    if let Ok(mut entry_id) = currently_playing_entry_id_clone.lock() {
-                        *entry_id = None;
-                    }
                 }
                 prev_playing = now_playing;
 
@@ -472,7 +465,6 @@ impl AudioPlayer {
             tx,
             is_playing,
             is_paused,
-            currently_playing_entry_id,
         }
     }
 
@@ -535,18 +527,6 @@ impl AudioPlayer {
             is_playing: self.is_playing.load(Ordering::Relaxed),
             is_paused: self.is_paused.load(Ordering::Relaxed),
         }
-    }
-
-    /// Set the currently playing history entry ID.
-    pub fn set_playing_entry_id(&self, entry_id: Option<String>) {
-        if let Ok(mut id) = self.currently_playing_entry_id.lock() {
-            *id = entry_id;
-        }
-    }
-
-    /// Get the currently playing history entry ID.
-    pub fn get_playing_entry_id(&self) -> Option<String> {
-        self.currently_playing_entry_id.lock().ok()?.clone()
     }
 }
 

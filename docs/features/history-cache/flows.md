@@ -158,7 +158,7 @@ sequenceDiagram
     participant Disk as Disk
     participant Clean as cleanup thread
     User->>Cmd: delete_history_entry
-    Cmd->>Cmd: refuse when this entry is playing
+    Cmd->>Cmd: no playing-entry check; the UI blocked the delete while playback is busy
     Cmd->>Log: remove entry from memory
     Cmd->>Disk: write history.json
     alt save fails
@@ -173,13 +173,13 @@ sequenceDiagram
     Clean->>Disk: remove files, then save history.json
 ```
 
-| Step         | Code                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Delete one   | `commands/history.rs` `delete_history_entry`                                                                                         |
-| Delete batch | `commands/history.rs` `delete_history_batch`                                                                                         |
-| Retention    | `history.rs` `cleanup_old_entries`, `run_full_cleanup`, `start_cleanup_service`                                                      |
-| Manual run   | `commands/history.rs` `run_history_cleanup`                                                                                          |
-| Orphan scan  | `history.rs` `cleanup_orphaned_files`, `HistoryLog::get_orphaned_files`. It scans the wrong folder. See [states](states.md#findings) |
+| Step         | Code                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Delete one   | `commands/history.rs` `delete_history_entry`. `recent-history.svelte` blocks the delete while `playbackBusy` (menu item disabled, `confirmDelete` throws) |
+| Delete batch | `commands/history.rs` `delete_history_batch`                                                                                                              |
+| Retention    | `history.rs` `cleanup_old_entries`, `run_full_cleanup`, `start_cleanup_service`                                                                           |
+| Manual run   | `commands/history.rs` `run_history_cleanup`                                                                                                               |
+| Orphan scan  | `history.rs` `cleanup_orphaned_files`, `HistoryLog::get_orphaned_files`. It scans the wrong folder. See [states](states.md#findings)                      |
 
 The cache copy is never part of these steps. Delete and retention leave the matching speech cache files in place, so a repeat of the same text can still replay.
 
