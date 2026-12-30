@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linux launch on login** – The autostart entry now launches the actual executable (the AppImage file when running from an AppImage) with desktop-entry quoting, instead of a bare `copyspeech` that only exists in some installs.
 - **Linux playback reliability** – The frontend no longer suspends and parks its WebAudio context on Linux, avoiding a WebKitGTK main-thread stall in `AudioContext.resume()` that delayed or dropped readings. The AppImage now uses the system WebKitGTK 4.1 instead of bundling Ubuntu 22.04's older WebKit.
 - **New-profile selection** – Selecting a profile that was just created, duplicated, or imported no longer logs a backend "unknown profile" error before Save persists it.
+- **Linux quit cleanup** – The clipboard watcher, the audio-device watcher and Bluetooth playback now stop with the app, including after a crash. Previously the watchers stayed running after every exit, and AppImage installs also left a mounted copy of the app behind each time.
 - **Linux Bluetooth** – Batch speech uses `paplay` when available, bypassing silent WebKit output on Bluetooth speakers.
 - **Linux output switching** – CopySpeech now stays on the desktop's default output sink while running and after a restart. A WirePlumber per-app `target` pin (for example after moving the stream manually) previously kept speech on the old device when switching to Bluetooth speakers; the app now moves its own stream back to the default and clears the pin.
 

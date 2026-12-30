@@ -58,13 +58,17 @@ pub async fn play_bluetooth(request: tauri::ipc::Request<'_>) -> Result<(), Stri
             .ok_or("cancelled")?;
         let wav = bytes.clone();
         let task = tokio::spawn(async move {
-            let mut child = Command::new("paplay")
+            let mut command = Command::new("paplay");
+            command
                 .arg("--client-name=CopySpeech")
                 .arg(format!("--volume={volume}"))
                 .kill_on_drop(true)
-                .stdin(Stdio::piped())
-                .spawn()
-                .map_err(|e| e.to_string())?;
+                .stdin(Stdio::piped());
+            // Quitting does not drop this task, so kill_on_drop alone would
+            // leave paplay speaking after the app is gone.
+            #[cfg(target_os = "linux")]
+            crate::child_guard::die_with_parent(command.as_std_mut());
+            let mut child = command.spawn().map_err(|e| e.to_string())?;
             child
                 .stdin
                 .take()

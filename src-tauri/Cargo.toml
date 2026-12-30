@@ -33,6 +33,8 @@ gtk-layer-shell = { version = "0.8.2", features = ["v0_6"] }
 # Wayland clipboard (wlr-data-control protocol): read/write plus the change
 # listener the double-copy trigger polls.
 wl-clipboard-rs = "0.9"
+# prctl(PR_SET_PDEATHSIG) for helper processes (child_guard.rs).
+libc = "0.2"
 
 [dev-dependencies]
 # Features are additive with the main tokio dependency; these enable #[tokio::test].

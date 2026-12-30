@@ -74,12 +74,12 @@ mod linux {
     fn watch_events() {
         let mut warned = false;
         loop {
-            match Command::new("pactl")
+            let mut command = Command::new("pactl");
+            command
                 .arg("subscribe")
                 .stdout(Stdio::piped())
-                .stderr(Stdio::null())
-                .spawn()
-            {
+                .stderr(Stdio::null());
+            match crate::child_guard::die_with_parent(&mut command).spawn() {
                 Ok(mut child) => {
                     warned = false;
                     // Heal a stream that already exists (stale target pin).

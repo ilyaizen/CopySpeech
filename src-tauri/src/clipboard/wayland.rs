@@ -90,13 +90,13 @@ pub fn run_clipboard_listener(app: AppHandle, is_listening: Arc<AtomicBool>) {
 /// wl-paste print one line to the shared stdout pipe — that line IS the copy
 /// event. Returns false when wl-paste is not available.
 fn spawn_watch_listener(app: AppHandle, is_listening: Arc<AtomicBool>) -> bool {
-    let mut child = match std::process::Command::new("wl-paste")
+    let mut command = std::process::Command::new("wl-paste");
+    command
         .arg("--watch")
         .arg("echo")
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-    {
+        .stderr(std::process::Stdio::null());
+    let mut child = match crate::child_guard::die_with_parent(&mut command).spawn() {
         Ok(c) => c,
         Err(e) => {
             log::warn!("[Clipboard] failed to spawn wl-paste --watch: {e}");

@@ -12,6 +12,8 @@ mod autostart;
 mod bluetooth;
 mod browser_bridge;
 mod browser_registration;
+#[cfg(target_os = "linux")]
+mod child_guard;
 mod clipboard;
 mod commands;
 mod config;
