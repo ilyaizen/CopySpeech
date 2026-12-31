@@ -63,7 +63,7 @@
     "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
     "disabled:pointer-events-none disabled:opacity-50",
     isActive
-      ? "bg-background text-foreground shadow"
+      ? "text-primary-foreground [background-image:var(--primary-gradient)] [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)]"
       : "hover:bg-background/50 hover:text-foreground",
     className
   )}

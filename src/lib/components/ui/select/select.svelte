@@ -25,11 +25,13 @@
     bind:value
     data-slot="select"
     class={cn(
-      "border-input bg-card h-9 w-full appearance-none rounded-sm border ps-3 pe-10 text-sm shadow-xs dark:bg-transparent",
+      "border-input h-9 w-full appearance-none rounded-sm border ps-3 pe-10 text-sm shadow-xs",
       "ring-offset-background",
       "focus:ring-ring focus:ring-1 focus:outline-none",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "[&>option]:bg-background [&>option]:text-foreground",
+      "bg-well",
+      "shadow-well",
       className
     )}
     {...restProps}

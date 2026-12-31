@@ -7,15 +7,22 @@
   }
 </script>
 
-<!-- Material "fast_forward" filled (google/material-design-icons, Apache-2.0) -->
+<!-- Hugeicons "SkipForward" (stroke) (hugeicons/core-free-icons, MIT, https://hugeicons.com) -->
 <svg
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
   viewBox="0 0 24 24"
-  fill="currentColor"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
   class={className}
   {...rest}
 >
-  <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" />
+  <path
+    d="M15.9273 12.6258C15.6729 13.8374 14.3192 14.7077 11.6119 16.4481C8.66747 18.3411 7.19522 19.2876 6.0027 18.9229C5.59881 18.7994 5.22681 18.5823 4.91445 18.2876C3.99219 17.4178 3.99219 15.6118 3.99219 12C3.99219 8.38816 3.99219 6.58224 4.91445 5.71235C5.22681 5.41773 5.59881 5.20057 6.0027 5.07707C7.19522 4.71243 8.66746 5.6589 11.6119 7.55186C14.3192 9.29233 15.6729 10.1626 15.9273 11.3742C16.0138 11.7865 16.0138 12.2135 15.9273 12.6258Z"
+  />
+  <path d="M19.9922 5V19" />
 </svg>

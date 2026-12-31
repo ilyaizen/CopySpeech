@@ -42,8 +42,11 @@
 </script>
 
 <div class={cn("relative flex w-full items-center select-none", className)} {...restProps}>
-  <div class="bg-primary/20 relative h-1.5 w-full grow overflow-hidden rounded-full">
-    <div class="bg-primary absolute h-full" style="width: {percentage}%"></div>
+  <div class="bg-well shadow-well relative h-1.5 w-full grow overflow-hidden rounded-full">
+    <div
+      class="absolute h-full [background-image:var(--primary-gradient)] [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)]"
+      style="width: {percentage}%"
+    ></div>
   </div>
   <input
     type="range"
@@ -67,7 +70,7 @@
   />
   <div
     data-slot="slider-thumb"
-    class="bg-primary pointer-events-none absolute block h-3 w-3 rounded-sm transition-colors"
+    class="border-input bg-well pointer-events-none absolute block h-3 w-3 rounded-sm border [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)] transition-colors"
     style="inset-inline-start: calc({percentage}% - 6px)"
   ></div>
 </div>

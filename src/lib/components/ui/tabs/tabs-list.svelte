@@ -12,7 +12,7 @@
 <div
   data-slot="tabs-list"
   class={cn(
-    "bg-muted text-muted-foreground inline-flex h-9 items-center justify-center rounded-sm p-1",
+    "shadow-well inline-flex h-9 items-center justify-center rounded-sm [background-image:var(--key-gradient)] p-1",
     className
   )}
   {...restProps}

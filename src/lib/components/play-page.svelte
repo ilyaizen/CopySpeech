@@ -682,7 +682,7 @@
         <label for="reading-text" class="sr-only">{$_("play.textLabel")}</label>
         <Textarea
           id="reading-text"
-          class="bg-card dark:bg-input/30 field-sizing-fixed min-h-48 flex-1 resize-none p-4 text-base leading-relaxed md:text-base"
+          class="bg-well field-sizing-fixed min-h-48 flex-1 resize-none p-4 text-base leading-relaxed md:text-base"
           placeholder={$_("play.placeholder")}
           bind:value={manualText}
         />

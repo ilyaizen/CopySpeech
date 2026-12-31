@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Tactile interface restyle** – Buttons, fields, dialogs, tabs, sliders, switches, and settings cards now share a tactile material system: soft vertical gradients, a hairline top highlight, deeper shadows, inset field wells, and a 10px radius, in both light and dark themes. The teal accent and existing fonts are unchanged.
+- **Playback icons** – The play, pause, stop, replay, and skip buttons use outline-style Hugeicons glyphs.
+
 ## [0.4.4] - 2026-12-30
 
 ### Added

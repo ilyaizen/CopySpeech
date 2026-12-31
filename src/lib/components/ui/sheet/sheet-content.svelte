@@ -26,7 +26,9 @@
     bind:ref
     data-slot="sheet-content"
     class={cn(
-      "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-md flex-col border-l shadow-lg duration-200",
+      "bg-popover-gradient text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-md flex-col border-l shadow-lg duration-200",
+      "shadow-raised",
+      "border-hairline",
       className
     )}
     {...restProps}

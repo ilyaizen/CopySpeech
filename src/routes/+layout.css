@@ -21,7 +21,9 @@ textarea,
 :root {
   --font-sans: "Lato", "ui-sans-serif", "system-ui", "sans-serif";
   --font-ui-mono: "JetBrains Mono", ui-monospace, monospace;
-  --radius: 4px;
+  --radius: 0.625rem;
+
+  /* Light theme base colors (teal ~190) */
   --background: oklch(0.99 0.01 190);
   --foreground: oklch(0.2 0.01 190);
   --card: oklch(0.99 0.01 190);
@@ -48,6 +50,26 @@ textarea,
   --sidebar-accent-foreground: oklch(0.2 0.01 190);
   --sidebar-border: oklch(0.85 0.01 190);
   --sidebar-ring: oklch(0.58 0.01 190);
+
+  /* Material gradients — light theme */
+  --card-gradient: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.96 0.003 190) 100%);
+  --popover-gradient: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.95 0.003 190) 100%);
+  --primary-gradient: linear-gradient(180deg, oklch(0.5 0.07 190) 0%, oklch(0.38 0.07 190) 100%);
+  --key-gradient: linear-gradient(180deg, oklch(0.98 0.003 190) 0%, oklch(0.92 0.003 190) 100%);
+  --outline-gradient: linear-gradient(180deg, oklch(0.96 0.003 190) 0%, oklch(0.9 0.003 190) 100%);
+
+  /* Material tokens — light theme */
+  --well: oklch(0.92 0.003 190);
+  --primary-edge: oklch(0.3 0.08 190);
+  --raised-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.6);
+  --raised-ring: 0 0 0 1px oklch(0 0 0 / 0.1);
+  --raised-shadow: 0 1px 3px oklch(0 0 0 / 0.1), 0 10px 20px -5px oklch(0 0 0 / 0.08);
+  --key-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.8);
+  --key-bottom-shadow: 0 1px 0 oklch(0 0 0 / 0.1);
+  --key-active-shadow: inset 0 2px 4px oklch(0 0 0 / 0.15);
+  --well-inset-shadow: inset 0 1px 2px oklch(0 0 0 / 0.15);
+  --hairline: oklch(0 0 0 / 0.1);
+  --hairline-lit: 0 1px 0 oklch(1 0 0 / 0.5);
 }
 
 /* Interface mono font toggle: swaps the app type to IBM Plex Mono. */
@@ -85,13 +107,33 @@ textarea,
   --sidebar-accent-foreground: oklch(0.96 0.01 190);
   --sidebar-border: oklch(0.4 0.01 190);
   --sidebar-ring: oklch(0.62 0.01 190);
+
+  /* Material gradients — dark theme */
+  --card-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.2 0.003 190) 100%);
+  --popover-gradient: linear-gradient(180deg, oklch(0.3 0.003 190) 0%, oklch(0.22 0.003 190) 100%);
+  --primary-gradient: linear-gradient(180deg, oklch(0.6 0.07 190) 0%, oklch(0.45 0.07 190) 100%);
+  --key-gradient: linear-gradient(180deg, oklch(0.35 0.003 190) 0%, oklch(0.25 0.003 190) 100%);
+  --outline-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.22 0.003 190) 100%);
+
+  /* Material tokens — dark theme */
+  --well: oklch(0.18 0.003 190);
+  --primary-edge: oklch(0.35 0.08 190);
+  --raised-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --raised-ring: 0 0 0 1px oklch(0 0 0 / 0.5);
+  --raised-shadow: 0 2px 4px oklch(0 0 0 / 0.4), 0 40px 80px -20px oklch(0 0 0 / 0.7);
+  --key-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.1);
+  --key-bottom-shadow: 0 1px 0 oklch(0 0 0 / 0.5);
+  --key-active-shadow: inset 0 2px 4px oklch(0 0 0 / 0.6);
+  --well-inset-shadow: inset 0 1px 2px oklch(0 0 0 / 0.7);
+  --hairline: oklch(0 0 0 / 0.4);
+  --hairline-lit: 0 1px 0 oklch(1 0 0 / 0.04);
 }
 
 @theme inline {
-  --radius-sm: 3px;
+  --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: var(--radius);
-  --radius-lg: 6px;
-  --radius-xl: 9px;
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -123,6 +165,12 @@ textarea,
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-well: var(--well);
+  --color-primary-gradient: var(--primary-gradient);
+  --color-key-gradient: var(--key-gradient);
+  --color-outline-gradient: var(--outline-gradient);
+  --color-card-gradient: var(--card-gradient);
+  --color-popover-gradient: var(--popover-gradient);
 }
 
 @layer base {
@@ -147,17 +195,19 @@ textarea,
 
 /* Shared settings-card rhythm and inset divider shadow. */
 .settings-card {
-  --settings-card-background: oklch(1 0 0 / 0.55);
-  --settings-divider: oklch(1 0 0);
-  --settings-divider-shadow: oklch(0 0 0 / 0.22);
+  --settings-card-background: var(--card-gradient);
+  --settings-divider: var(--hairline);
+  --settings-divider-shadow: var(--hairline-lit);
   padding: 1rem;
-  background-color: var(--settings-card-background);
+  background: var(--settings-card-background);
+  box-shadow: var(--raised-top-highlight), var(--raised-ring), var(--raised-shadow);
+  border-radius: var(--radius-lg);
 }
 
 .dark .settings-card {
-  --settings-card-background: color-mix(in oklch, var(--card) 55%, transparent);
-  --settings-divider: var(--border);
-  --settings-divider-shadow: color-mix(in oklch, var(--card), black 35%);
+  --settings-card-background: var(--card-gradient);
+  --settings-divider: var(--hairline);
+  --settings-divider-shadow: var(--hairline-lit);
 }
 
 .settings-card .settings-row {
@@ -175,10 +225,13 @@ textarea,
 
 .settings-separator {
   border-color: var(--settings-divider);
+  height: 1px;
+  background: var(--settings-divider);
+  box-shadow: var(--settings-divider-shadow);
 }
 
 .settings-separator.border-b {
-  box-shadow: 0 1px 0 var(--settings-divider-shadow);
+  box-shadow: var(--settings-divider-shadow);
 }
 
 .settings-separator.border-t {
@@ -191,7 +244,8 @@ textarea,
   right: 0;
   left: 0;
   height: 1px;
-  background: var(--settings-divider-shadow);
+  background: var(--settings-divider);
+  box-shadow: var(--settings-divider-shadow);
   content: "";
   pointer-events: none;
 }
@@ -207,7 +261,7 @@ textarea,
 
 .quick-settings > .settings-row + .settings-row {
   border-top: 1px solid var(--settings-divider);
-  box-shadow: inset 0 1px 0 var(--settings-divider-shadow);
+  box-shadow: inset 0 1px 0 var(--hairline-lit);
 }
 
 /* Separate surfaces keep the bars still while the content ground moves. */
