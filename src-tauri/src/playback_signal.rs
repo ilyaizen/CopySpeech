@@ -22,6 +22,9 @@ const CAPTION_FRESH: Duration = Duration::from_secs(4);
 lazy_static::lazy_static! {
     static ref WAITERS: Mutex<Vec<Weak<WaitState>>> = Mutex::new(Vec::new());
     static ref RECENT_CAPTION: Mutex<Option<CaptionSnapshot>> = Mutex::new(None);
+    /// The last failed /speak request and a short reason, reported by GET /status
+    /// until a new registration clears it.
+    static ref LAST_FAILURE: Mutex<Option<FailureReport>> = Mutex::new(None);
 }
 
 struct WaitState {
@@ -170,6 +173,34 @@ fn parse_progress(json: &str) -> Option<PlaybackProgress> {
 /// after the webview stopped reporting.
 pub fn current_progress() -> Option<PlaybackProgress> {
     parse_progress(current_caption().as_deref()?)
+}
+
+/// A read failure reported by the control server: the request that failed and
+/// a short, sanitized reason. `GET /status` exposes the last one until a new
+/// registration clears it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailureReport {
+    pub request_id: String,
+    pub reason: String,
+}
+
+/// Record that request `request_id`'s read failed with `reason`, overwriting
+/// any earlier failure. The status route reports it until it is cleared.
+pub fn report_read_failure(request_id: String, reason: String) {
+    let mut failure = LAST_FAILURE.lock().unwrap_or_else(|e| e.into_inner());
+    *failure = Some(FailureReport { request_id, reason });
+}
+
+/// The last reported read failure, if any.
+pub fn current_read_failure() -> Option<FailureReport> {
+    let failure = LAST_FAILURE.lock().unwrap_or_else(|e| e.into_inner());
+    failure.clone()
+}
+
+/// Clear the stored failure so a fresh read starts from a clean slate.
+pub fn clear_read_failure() {
+    let mut failure = LAST_FAILURE.lock().unwrap_or_else(|e| e.into_inner());
+    *failure = None;
 }
 
 /// Tauri command: the webview reports its HUD caption snapshot for `GET

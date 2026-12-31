@@ -117,15 +117,123 @@ fn parse_request_routes_status_stop_pause_resume_and_seek() {
 
 #[test]
 fn status_body_serves_the_reported_caption_with_cors() {
+    crate::playback_signal::clear_read_failure();
     let caption = r#"{"text":"hi","captions":null,"position_ms":42,"duration_ms":1000,"paused":false,"active":true}"#;
     crate::playback_signal::remember_caption(caption.to_string());
-    assert_eq!(status_body(), caption);
+    let body: serde_json::Value =
+        serde_json::from_str(&status_body()).expect("status body is JSON");
+    assert_eq!(
+        body.get("text"),
+        Some(&serde_json::Value::String("hi".into()))
+    );
+    assert_eq!(body.get("active"), Some(&serde_json::Value::Bool(true)));
+    assert_eq!(body.get("error"), Some(&serde_json::Value::Null));
     let response = http_response_cors(200, "OK", &status_body());
     assert!(response.starts_with("HTTP/1.1 200 OK\r\n"));
     assert!(response.contains("Content-Type: application/json\r\n"));
     assert!(response.contains("Access-Control-Allow-Origin: *\r\n"));
-    assert!(response.ends_with(caption));
+    let response_body = response
+        .split_once("\r\n\r\n")
+        .map(|(_, b)| b)
+        .unwrap_or("");
+    let response_value: serde_json::Value =
+        serde_json::from_str(response_body).expect("response body is JSON");
+    assert_eq!(response_value, body);
     assert!(!http_response(200, "OK", r#"{"ok":true}"#).contains("Access-Control-Allow-Origin"));
+    crate::playback_signal::clear_read_failure();
+}
+
+#[test]
+fn status_body_includes_the_last_failure() {
+    crate::playback_signal::clear_read_failure();
+    crate::playback_signal::report_read_failure(
+        "hermes-abc".to_string(),
+        "nothing to speak".to_string(),
+    );
+    let value: serde_json::Value =
+        serde_json::from_str(&status_body()).expect("status body is JSON");
+    let error = value
+        .get("error")
+        .expect("status always carries an error field");
+    assert_eq!(
+        error.get("requestId").and_then(|v| v.as_str()),
+        Some("hermes-abc")
+    );
+    assert_eq!(
+        error.get("reason").and_then(|v| v.as_str()),
+        Some("nothing to speak")
+    );
+    crate::playback_signal::clear_read_failure();
+}
+
+#[test]
+fn status_body_error_is_null_without_a_failure() {
+    crate::playback_signal::clear_read_failure();
+    crate::playback_signal::remember_caption(r#"{"active":true,"text":"hi"}"#.to_string());
+    let value: serde_json::Value =
+        serde_json::from_str(&status_body()).expect("status body is JSON");
+    assert_eq!(value.get("active"), Some(&serde_json::Value::Bool(true)));
+    assert_eq!(value.get("error"), Some(&serde_json::Value::Null));
+    crate::playback_signal::clear_read_failure();
+}
+
+#[test]
+fn read_failure_report_clear_and_current_round_trip() {
+    crate::playback_signal::clear_read_failure();
+    assert_eq!(crate::playback_signal::current_read_failure(), None);
+
+    crate::playback_signal::report_read_failure(
+        "hermes-1".to_string(),
+        "engine failure".to_string(),
+    );
+    let failure = crate::playback_signal::current_read_failure().expect("a failure is stored");
+    assert_eq!(failure.request_id, "hermes-1");
+    assert_eq!(failure.reason, "engine failure");
+
+    // Reporting again overwrites the earlier failure.
+    crate::playback_signal::report_read_failure(
+        "hermes-2".to_string(),
+        "nothing to speak".to_string(),
+    );
+    let failure = crate::playback_signal::current_read_failure().expect("the later failure wins");
+    assert_eq!(failure.request_id, "hermes-2");
+    assert_eq!(failure.reason, "nothing to speak");
+
+    crate::playback_signal::clear_read_failure();
+    assert_eq!(crate::playback_signal::current_read_failure(), None);
+}
+
+#[test]
+fn short_read_reason_maps_errors_to_sanitized_phrases() {
+    assert_eq!(super::short_read_reason("Reading cancelled"), "read failed");
+    assert_eq!(
+        super::short_read_reason("nothing to speak"),
+        "nothing to speak"
+    );
+    assert_eq!(
+        super::short_read_reason("Reading stopped while queued; nothing to speak"),
+        "nothing to speak"
+    );
+    assert_eq!(
+        super::short_read_reason("unsupported engine: flaky"),
+        "unsupported engine"
+    );
+    assert_eq!(
+        super::short_read_reason("Cartesia stream read failed after 10 bytes: boom"),
+        "engine failure"
+    );
+    assert_eq!(
+        super::short_read_reason("HTTP error: connection refused"),
+        "engine failure"
+    );
+    assert_eq!(
+        super::short_read_reason("stream produced no audio"),
+        "engine failure"
+    );
+    assert_eq!(
+        super::short_read_reason("weird engine glitch"),
+        "read failed"
+    );
 }
 
 #[test]

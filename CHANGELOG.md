@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tactile interface restyle** – Buttons, fields, dialogs, tabs, sliders, switches, and settings cards now share a tactile material system: soft vertical gradients, a hairline top highlight, deeper shadows, inset field wells, and a 10px radius, in both light and dark themes. The teal accent and existing fonts are unchanged.
 - **Playback icons** – The play, pause, stop, replay, and skip buttons use outline-style Hugeicons glyphs.
 
+### Fixed
+
+- **TTS text normalization** – A full URL is now read as its hostname (the sentence period is kept) instead of being dropped along with the address; a bare "m" means million only with money or a count word (users, downloads, followers, views) and otherwise stays as written ("M" still means million); slash pairs like "read/write" join without "or" unless they are an either-or pair (yes/no, true/false, on/off), unit pairs read "per" ("km/h" → "km per h"), and file paths are left untouched.
+- **Control-server refusal reporting** – `GET /status` now carries an `error` field (`null` or `{requestId, reason}`) reporting a failed request id and a short reason, so clients can clear the playback bar and show a toast when a read is refused instead of hanging in silence.
+
 ## [0.4.4] - 2026-12-30
 
 ### Added

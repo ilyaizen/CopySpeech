@@ -1,6 +1,9 @@
 use crate::audio::AudioPlayer;
 use crate::config::{self, AppConfig, EffectId, TtsEngine};
 use crate::history::HistoryLog;
+use crate::playback_signal::{
+    clear_read_failure, current_caption, current_read_failure, report_read_failure,
+};
 use crate::speak_requests::{self, Registration, Ticket, NO_REQUEST};
 use crate::telemetry;
 use serde::Deserialize;
@@ -256,12 +259,16 @@ fn handle_connection(
             }
         }
         Ok(ControlRequest::Speak(request)) => {
+            let request_id = request.request_id.clone();
             match tauri::async_runtime::block_on(handle_speak(app, request, wait_lock)) {
                 Ok(SpeakOutcome::Spoken) => http_response(200, "OK", r#"{"ok":true}"#),
                 Ok(SpeakOutcome::Cancelled) => {
                     http_response(200, "OK", r#"{"ok":true,"cancelled":true}"#)
                 }
                 Err((status, error)) => {
+                    if let Some(id) = &request_id {
+                        report_read_failure(id.clone(), short_read_reason(&error).to_string());
+                    }
                     log::error!("[Control] Speak failed: {}", error);
                     http_response(status, "Error", &json_error(&error))
                 }
@@ -450,7 +457,11 @@ where
         let ticket = match request_id {
             None => None,
             Some(id) => match speak_requests::register(id) {
-                Registration::Proceed(seq) => Some(Ticket::new(seq)),
+                Registration::Proceed(seq) => {
+                    // A fresh read overwrites any earlier failure.
+                    clear_read_failure();
+                    Some(Ticket::new(seq))
+                }
                 Registration::Cancelled => {
                     log::info!("[Control] Speak {} was stopped before it arrived", id);
                     return Ok(SpeakOutcome::Cancelled);
@@ -673,6 +684,25 @@ fn request_state(buffer: &[u8]) -> RequestState {
 fn json_error(message: &str) -> String {
     let value = serde_json::json!({ "error": message });
     value.to_string()
+}
+
+/// Turn a raw engine error into a short, sanitized phrase the client can
+/// surface. Never echo engine text (it may carry keys, URLs or details).
+fn short_read_reason(error: &str) -> &'static str {
+    let lowered = error.to_ascii_lowercase();
+    if lowered.contains("nothing to speak") {
+        "nothing to speak"
+    } else if lowered.contains("unsupported engine") {
+        "unsupported engine"
+    } else if lowered.contains("stream read failed")
+        || lowered.contains("http error")
+        || lowered.contains("no audio")
+        || lowered.contains("stream produced no audio")
+    {
+        "engine failure"
+    } else {
+        "read failed"
+    }
 }
 
 /// Answer a scoped transport route. The outcome names the action when the
@@ -941,9 +971,23 @@ fn http_response(status: u16, reason: &str, body: &str) -> String {
 }
 
 /// `GET /status` body: the webview's last caption while it is fresh, else the
-/// inactive fallback the client reads as "hide captions".
+/// inactive fallback the client reads as "hide captions". Always carries a
+/// top-level `error` field: `null` when no read failed, else
+/// `{ "requestId": ..., "reason": ... }` for the last failed request.
 fn status_body() -> String {
-    crate::playback_signal::current_caption().unwrap_or_else(|| r#"{"active":false}"#.to_string())
+    let caption = current_caption().unwrap_or_else(|| r#"{"active":false}"#.to_string());
+    let mut value: serde_json::Value =
+        serde_json::from_str(&caption).unwrap_or(serde_json::json!({ "active": false }));
+    match current_read_failure() {
+        Some(failure) => {
+            value["error"] = serde_json::json!({
+                "requestId": failure.request_id,
+                "reason": failure.reason,
+            });
+        }
+        None => value["error"] = serde_json::Value::Null,
+    }
+    value.to_string()
 }
 
 /// Response for the read-only `GET /status` route. The DSH client fetches it

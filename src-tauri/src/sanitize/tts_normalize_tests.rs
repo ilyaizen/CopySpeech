@@ -91,10 +91,17 @@ fn strips_newlines_urls_and_citations() {
     assert_eq!(sanitize_tts("no newlines"), "no newlines");
 
     assert_eq!(
-        remove_urls("Visit https://example.com for info"),
-        "Visit  for info"
+        remove_urls("See https://example.org/docs."),
+        "See example.org."
     );
-    assert_eq!(remove_urls("See http://foo.bar/path?q=1 here"), "See  here");
+    assert_eq!(
+        remove_urls("Visit https://example.com for info"),
+        "Visit example.com for info"
+    );
+    assert_eq!(
+        remove_urls("See http://foo.bar/path?q=1 here"),
+        "See foo.bar here"
+    );
     assert_eq!(remove_urls("No URLs here"), "No URLs here");
 
     assert_eq!(
@@ -120,6 +127,10 @@ fn expands_slash_lookups_options_and_ratios() {
         expand_slash_options("yes/no question"),
         "yes or no question"
     );
+    assert_eq!(expand_slash_options("read/write"), "read write");
+    assert_eq!(expand_slash_options("km/h"), "km per h");
+    assert_eq!(expand_slash_options("src/lib/utils.ts"), "src/lib/utils.ts");
+    assert_eq!(expand_slash_options("yes/no"), "yes or no");
 
     assert_eq!(expand_slash_ratios("100 km/h speed"), "100 km per h speed");
     assert_eq!(
@@ -175,6 +186,7 @@ fn expands_number_suffixes_and_ignores_bare_letters() {
         ("3B valuation", "3 billion valuation"),
         ("5m users", "5 million users"),
         ("5 m users", "5 million users"),
+        ("12m wide", "12m wide"),
         ("2.5m downloads", "2.5 million downloads"),
         ("10M followers", "10 million followers"),
         ("3k subscribers", "3 thousand subscribers"),
@@ -195,7 +207,7 @@ fn expands_number_suffixes_and_ignores_bare_letters() {
         ("0bn", "0 billion"),
         ("0B", "0 billion"),
         ("0tr", "0 trillion"),
-        ("from 5m to 10m users", "from 5 million to 10 million users"),
+        ("from 5m to 10m users", "from 5m to 10 million users"),
         (
             "Revenue hit $5bn this quarter",
             "Revenue hit $5 billion this quarter",
@@ -223,11 +235,35 @@ fn expands_metric_units_after_number_suffix_priority() {
     assert_eq!(expand_metric_units("3km away"), "3 kilometers away");
     assert_eq!(expand_metric_units("2kg of rice"), "2 kilograms of rice");
     assert_eq!(expand_metric_units("500g pack"), "500 grams pack");
-    assert_eq!(expand_metric_units("10 m tall"), "10 meters tall");
+    assert_eq!(expand_metric_units("10 m tall"), "10 m tall");
     assert_eq!(expand_metric_units("maximum"), "maximum");
 
     assert!(sanitize_tts("The company has 5m users").contains("million"));
     assert!(sanitize_tts("The distance is 5km").contains("kilometers"));
+}
+
+#[test]
+fn sanitize_tts_speech_limits_items() {
+    for (input, expected) in [
+        ("See https://example.org/docs.", "See example.org."),
+        (
+            "Visit https://example.com for info",
+            "Visit example.com for info",
+        ),
+        ("See http://foo.bar/path?q=1 here", "See foo.bar here"),
+        ("12m wide", "12m wide"),
+        ("Wait 5 m.", "Wait 5 m."),
+        ("$12m", "12 million dollars"),
+        ("$5 billion", "5 billion dollars"),
+        ("5m users", "5 million users"),
+        ("read/write", "read write"),
+        ("km/h", "km per h"),
+        ("src/lib/utils.ts", "src/lib/utils.ts"),
+        ("yes/no", "yes or no"),
+        ("and/or", "and or"),
+    ] {
+        assert_eq!(sanitize_tts(input), expected, "{input}");
+    }
 }
 
 #[test]

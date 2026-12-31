@@ -249,9 +249,12 @@ fn strip_leading_orphans(text: &str) -> String {
 
 fn remove_urls(text: &str) -> String {
     lazy_static::lazy_static! {
-        static ref URL_REGEX: Regex = Regex::new(r"https?://[^\s)\]]+").unwrap();
+        // Replace the whole URL (scheme + host + path/query) with just the
+        // hostname, keeping any trailing sentence period. `www.` links have no
+        // scheme and pass through unchanged.
+        static ref URL_REGEX: Regex = Regex::new(r"https?://([a-zA-Z0-9.-]+)[^\s.]*").unwrap();
     }
-    URL_REGEX.replace_all(text, "").to_string()
+    URL_REGEX.replace_all(text, "$1").to_string()
 }
 
 // ── 2. Citations ────────────────────────────────────────────────────────────
@@ -283,12 +286,80 @@ fn expand_slash_lookups(text: &str) -> String {
 
 // ── 4. Slash Options (Priority 2 — wordA/wordB → wordA or wordB) ───────────
 
+/// Either-or pairs: wordA/wordB → "wordA or wordB".
+fn is_either_or(a: &str, b: &str) -> bool {
+    matches!(
+        (
+            a.to_ascii_lowercase().as_str(),
+            b.to_ascii_lowercase().as_str()
+        ),
+        ("yes", "no")
+            | ("no", "yes")
+            | ("true", "false")
+            | ("false", "true")
+            | ("on", "off")
+            | ("off", "on")
+    )
+}
+
+/// Unit abbreviations: unitA/unitB → "unitA per unitB".
+fn is_unit(word: &str) -> bool {
+    matches!(
+        word.to_ascii_lowercase().as_str(),
+        "km" | "m"
+            | "cm"
+            | "mm"
+            | "h"
+            | "hr"
+            | "hrs"
+            | "s"
+            | "sec"
+            | "secs"
+            | "min"
+            | "mins"
+            | "mb"
+            | "kb"
+            | "gb"
+            | "tb"
+            | "b"
+            | "g"
+            | "kg"
+            | "mg"
+            | "l"
+            | "ml"
+    )
+}
+
 fn expand_slash_options(text: &str) -> String {
     lazy_static::lazy_static! {
-        // Match word/word patterns (alphabetic words separated by /)
+        // Match word/word; filesystem paths (preceded by '/' or '.', or followed
+        // by '/') are left untouched in the closure below since the pinned
+        // `regex` crate does not support look-around.
         static ref SLASH_OPTION_REGEX: Regex = Regex::new(r"\b([a-zA-Z]+)/([a-zA-Z]+)\b").unwrap();
     }
-    SLASH_OPTION_REGEX.replace_all(text, "$1 or $2").to_string()
+    SLASH_OPTION_REGEX
+        .replace_all(text, |caps: &regex::Captures| {
+            let full = caps.get(0).unwrap();
+            let start = full.start();
+            let end = full.end();
+            // Exclude filesystem path fragments: "src/lib/utils.ts" must not
+            // match "src/lib" (followed by '/') or "lib/utils" (preceded by '/').
+            let preceded_by_sep = start > 0 && matches!(text.as_bytes()[start - 1], b'/' | b'.');
+            let followed_by_slash = end < text.len() && text.as_bytes()[end] == b'/';
+            if preceded_by_sep || followed_by_slash {
+                return full.as_str().to_string();
+            }
+            let a = &caps[1];
+            let b = &caps[2];
+            if is_either_or(a, b) {
+                format!("{} or {}", a, b)
+            } else if is_unit(a) && is_unit(b) {
+                format!("{} per {}", a, b)
+            } else {
+                format!("{} {}", a, b)
+            }
+        })
+        .to_string()
 }
 
 // ── 5. Slash Ratios (Priority 3 — unit/unit → unit per unit) ────────────────
@@ -356,8 +427,12 @@ fn expand_number_suffixes(text: &str) -> String {
     lazy_static::lazy_static! {
         static ref BN_REGEX: Regex = Regex::new(r"(?i)(\d+(?:\.\d+)?)\s*bn\b").unwrap();
         static ref BILLION_B_REGEX: Regex = Regex::new(r"(\d+(?:\.\d+)?)\s*B\b").unwrap();
-        static ref MILLION_REGEX: Regex = Regex::new(r"(\d+(?:\.\d+)?)\s*m\b").unwrap();
         static ref MILLION_M_REGEX: Regex = Regex::new(r"(\d+(?:\.\d+)?)\s*M\b").unwrap();
+        // $12m → $12 million (money magnitude is spelled out by expand_symbols).
+        static ref MONEY_M_REGEX: Regex = Regex::new(r"\$(\d+(?:\.\d+)?)\s*m\b").unwrap();
+        // 5m users / 5m downloads / 5m followers / 5m views → 5 million <word>.
+        static ref MILLION_COUNT_REGEX: Regex =
+            Regex::new(r"(\d+(?:\.\d+)?)\s*m\s+(users|downloads|followers|views)\b").unwrap();
         static ref K_REGEX: Regex = Regex::new(r"(?i)(\d+(?:\.\d+)?)\s*k\b").unwrap();
         static ref TR_REGEX: Regex = Regex::new(r"(?i)(\d+(?:\.\d+)?)\s*tr\b").unwrap();
     }
@@ -368,9 +443,14 @@ fn expand_number_suffixes(text: &str) -> String {
         .replace_all(&result, "$1 billion")
         .to_string();
     let result = TR_REGEX.replace_all(&result, "$1 trillion").to_string();
-    let result = MILLION_REGEX.replace_all(&result, "$1 million").to_string();
     let result = MILLION_M_REGEX
         .replace_all(&result, "$1 million")
+        .to_string();
+    let result = MONEY_M_REGEX
+        .replace_all(&result, "$$$1 million")
+        .to_string();
+    let result = MILLION_COUNT_REGEX
+        .replace_all(&result, "$1 million $2")
         .to_string();
     K_REGEX.replace_all(&result, "$1 thousand").to_string()
 }
@@ -379,17 +459,15 @@ fn expand_number_suffixes(text: &str) -> String {
 
 fn expand_metric_units(text: &str) -> String {
     lazy_static::lazy_static! {
-        // Match digit(s) followed by unit abbreviation, with optional space
+        // Match digit(s) followed by unit abbreviation, with optional space.
+        // Bare lowercase `m` is intentionally NOT expanded here: expand_number_suffixes
+        // already consumed money/count-word `m`, and a kept `m` (e.g. "5 m", "10 m tall")
+        // must not be re-read as meters.
         static ref MM_REGEX: Regex = Regex::new(r"(\d)\s*mm\b").unwrap();
         static ref CM_REGEX: Regex = Regex::new(r"(\d)\s*cm\b").unwrap();
         static ref KM_REGEX: Regex = Regex::new(r"(\d)\s*km\b").unwrap();
         static ref KG_REGEX: Regex = Regex::new(r"(\d)\s*kg\b").unwrap();
         static ref G_REGEX: Regex = Regex::new(r"(\d)\s*g\b").unwrap();
-        // Note: 'm' for meters is now handled more carefully since expand_number_suffixes
-        // runs first and handles 'm' for million. We only expand to meters if the text
-        // still contains a standalone 'm' after number suffix expansion (rare case).
-        // Using word boundary and requiring the number to be directly adjacent.
-        static ref M_REGEX: Regex = Regex::new(r"(\d)\s*m\b").unwrap();
     }
 
     // Order: longer unit abbreviations first to avoid partial matches
@@ -397,8 +475,7 @@ fn expand_metric_units(text: &str) -> String {
     let result = CM_REGEX.replace_all(&result, "$1 centimeters").to_string();
     let result = KM_REGEX.replace_all(&result, "$1 kilometers").to_string();
     let result = KG_REGEX.replace_all(&result, "$1 kilograms").to_string();
-    let result = G_REGEX.replace_all(&result, "$1 grams").to_string();
-    M_REGEX.replace_all(&result, "$1 meters").to_string()
+    G_REGEX.replace_all(&result, "$1 grams").to_string()
 }
 
 // ── 10. Symbols ──────────────────────────────────────────────────────────────
@@ -410,6 +487,8 @@ fn expand_symbols(text: &str) -> String {
         static ref AT_HANDLE_REGEX: Regex = Regex::new(r"@([a-zA-Z0-9_]+)").unwrap();
         // Currency symbols: $50 → 50 dollars, €20 → 20 euros, £15 → 15 pounds, ¥1000 → 1000 yen
         static ref DOLLAR_REGEX: Regex = Regex::new(r"\$(\d+(?:,\d{3})*(?:\.\d+)?)\b").unwrap();
+        static ref DOLLAR_MAGNITUDE_REGEX: Regex =
+            Regex::new(r"(?i)\$(\d+(?:,\d{3})*(?:\.\d+)?)\s+(billion|million|thousand)\b").unwrap();
         static ref EURO_REGEX: Regex = Regex::new(r"€(\d+(?:,\d{3})*(?:\.\d+)?)\b").unwrap();
         static ref POUND_REGEX: Regex = Regex::new(r"£(\d+(?:,\d{3})*(?:\.\d+)?)\b").unwrap();
         static ref YEN_REGEX: Regex = Regex::new(r"¥(\d+(?:,\d{3})*(?:\.\d+)?)\b").unwrap();
@@ -421,7 +500,12 @@ fn expand_symbols(text: &str) -> String {
     result = AT_EMAIL_REGEX.replace_all(&result, "$1 at $2").to_string();
     result = AT_HANDLE_REGEX.replace_all(&result, "at $1").to_string();
 
-    // Handle currency symbols before other symbol replacements
+    // Handle currency symbols before other symbol replacements.
+    // Dollar magnitude ($5 billion, $12 million) runs before the plain
+    // DOLLAR_REGEX so "$12m" → "$12 million" → "12 million dollars".
+    result = DOLLAR_MAGNITUDE_REGEX
+        .replace_all(&result, "$1 $2 dollars")
+        .to_string();
     result = DOLLAR_REGEX.replace_all(&result, "$1 dollars").to_string();
     result = EURO_REGEX.replace_all(&result, "$1 euros").to_string();
     result = POUND_REGEX.replace_all(&result, "$1 pounds").to_string();
