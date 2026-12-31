@@ -1,0 +1,11 @@
+{
+  "appId": "com.copyspeech.tts",
+  "appName": "CopySpeech",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

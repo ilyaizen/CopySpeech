@@ -1,0 +1,281 @@
+import { describe, expect, it } from "vitest";
+import { ReadingController, type ReadingStatus } from "../reading-controller";
+import type {
+  AudioChunk,
+  CancelSignal,
+  EnqueueChunk,
+  PlaybackPort,
+  PlaybackStateEvent,
+  Synthesizer,
+} from "../playback/port";
+import { ENGLISH_ONLY_MESSAGE, EMPTY_MESSAGE } from "../text-gate";
+import { base64ToBytes } from "../pcm";
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+function chunk(value: number, length = 4, text = "sentence"): AudioChunk {
+  return { audio: new Float32Array(length).fill(value), sampleRate: 24000, text };
+}
+
+type Script = (signal: CancelSignal) => AsyncIterable<AudioChunk>;
+
+class ScriptedSynth implements Synthesizer {
+  calls: Array<{ text: string; voiceId: string }> = [];
+  private scripts: Script[] = [];
+  enqueue(script: Script): this {
+    this.scripts.push(script);
+    return this;
+  }
+  stream(text: string, voiceId: string, signal: CancelSignal): AsyncIterable<AudioChunk> {
+    this.calls.push({ text, voiceId });
+    const script = this.scripts.shift();
+    if (!script) throw new Error(`unexpected synthesis call for ${text}`);
+    return script(signal);
+  }
+}
+
+class FakePlayback implements PlaybackPort {
+  calls: string[] = [];
+  enqueued: EnqueueChunk[] = [];
+  speeds: number[] = [];
+  finished: number[] = [];
+  stopCount = 0;
+  pauseCount = 0;
+  resumeCount = 0;
+  notificationRequests = 0;
+  private listeners = new Set<(event: PlaybackStateEvent) => void>();
+
+  async setSpeed(speed: number): Promise<void> {
+    this.speeds.push(speed);
+    this.calls.push(`setSpeed:${speed}`);
+  }
+  async enqueue(chunk: EnqueueChunk): Promise<void> {
+    this.enqueued.push(chunk);
+    this.calls.push(`enqueue:${chunk.readingId}:${chunk.seq}`);
+  }
+  async finishReading(readingId: number): Promise<void> {
+    this.finished.push(readingId);
+    this.calls.push(`finish:${readingId}`);
+  }
+  async pause(): Promise<void> {
+    this.pauseCount++;
+    this.calls.push("pause");
+  }
+  async resume(): Promise<void> {
+    this.resumeCount++;
+    this.calls.push("resume");
+  }
+  async stop(): Promise<void> {
+    this.stopCount++;
+    this.calls.push("stop");
+  }
+  async requestNotificationPermission(): Promise<void> {
+    this.notificationRequests++;
+    this.calls.push("notify");
+  }
+  addStateListener(listener: (event: PlaybackStateEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  emit(event: PlaybackStateEvent): void {
+    for (const listener of [...this.listeners]) listener(event);
+  }
+}
+
+function setup(settings = { voiceId: "s057b", speed: 1 }) {
+  const synth = new ScriptedSynth();
+  const playback = new FakePlayback();
+  const controller = new ReadingController({ synthesizer: synth, playback, getSettings: () => settings });
+  const statuses: ReadingStatus[] = [];
+  const messages: Array<string | null> = [];
+  controller.subscribe((snapshot) => {
+    statuses.push(snapshot.status);
+    messages.push(snapshot.message);
+  });
+  return { synth, playback, controller, statuses, messages };
+}
+
+describe("ReadingController", () => {
+  it("streams sentence chunks to the player and finishes the reading", async () => {
+    const { synth, playback, controller, statuses } = setup({ voiceId: "s057b", speed: 1.25 });
+    synth.enqueue(async function* () {
+      yield chunk(0.5, 2, "First sentence.");
+      yield chunk(-0.5, 4, "Second sentence.");
+    });
+
+    await controller.start("  Hello world. Second sentence.  ");
+
+    expect(synth.calls).toEqual([{ text: "Hello world. Second sentence.", voiceId: "s057b" }]);
+    expect(playback.speeds).toEqual([1.25]);
+    expect(playback.notificationRequests).toBe(1);
+    expect(playback.enqueued.map((item) => item.seq)).toEqual([0, 1]);
+    expect(playback.enqueued.map((item) => item.text)).toEqual(["First sentence.", "Second sentence."]);
+    expect(playback.enqueued.map((item) => item.sampleRate)).toEqual([24000, 24000]);
+    expect(new Set(playback.enqueued.map((item) => item.readingId)).size).toBe(1);
+    expect(base64ToBytes(playback.enqueued[0].pcm16Base64).byteLength).toBe(4);
+    expect(playback.finished).toEqual([playback.enqueued[0].readingId]);
+    expect(statuses).toEqual(["preparing", "preparing", "preparing"]);
+    expect(controller.snapshot()).toMatchObject({ status: "preparing", enqueued: 2, message: null, text: "  Hello world. Second sentence.  " });
+
+    const readingId = playback.enqueued[0].readingId;
+    playback.emit({ state: "playing", readingId });
+    expect(controller.snapshot().status).toBe("speaking");
+    playback.emit({ state: "idle", readingId });
+    expect(controller.snapshot().status).toBe("idle");
+    expect(controller.snapshot().message).toBeNull();
+  });
+
+  it("shows the English-only message for non-Latin text and never calls the synthesizer", async () => {
+    const { synth, playback, controller } = setup();
+    await controller.start("שלום עולם");
+    expect(synth.calls).toHaveLength(0);
+    expect(playback.enqueued).toHaveLength(0);
+    expect(playback.stopCount).toBe(1);
+    expect(controller.snapshot()).toMatchObject({
+      status: "gated",
+      message: ENGLISH_ONLY_MESSAGE,
+      text: "שלום עולם",
+      enqueued: 0,
+    });
+  });
+
+  it("treats empty text as gated with the empty message", async () => {
+    const { synth, controller } = setup();
+    await controller.start("   ");
+    expect(synth.calls).toHaveLength(0);
+    expect(controller.snapshot()).toMatchObject({ status: "gated", message: EMPTY_MESSAGE });
+  });
+
+  it("a new selection replaces the current reading and drops stale chunks", async () => {
+    const { synth, playback, controller } = setup();
+    const firstGate = deferred<void>();
+    synth.enqueue(async function* () {
+      yield chunk(0.5, 2, "old one");
+      await firstGate.promise;
+      yield chunk(0.4, 2, "old two");
+    });
+    synth.enqueue(async function* () {
+      yield chunk(0.25, 2, "new one");
+    });
+
+    const firstRun = controller.start("Old reading sentence.");
+    await flush();
+    expect(playback.enqueued.map((item) => item.text)).toEqual(["old one"]);
+
+    const secondRun = controller.start("New reading sentence.");
+    await secondRun;
+    firstGate.resolve();
+    await firstRun;
+
+    expect(playback.enqueued.map((item) => item.text)).toEqual(["old one", "new one"]);
+    const [oldChunk, newChunk] = playback.enqueued;
+    expect(newChunk.readingId).toBeGreaterThan(oldChunk.readingId);
+    expect(playback.finished).toEqual([newChunk.readingId]);
+    expect(playback.stopCount).toBe(2);
+    expect(controller.snapshot().status).toBe("preparing");
+
+    // Late events from the replaced reading are ignored.
+    playback.emit({ state: "playing", readingId: oldChunk.readingId });
+    expect(controller.snapshot().status).toBe("preparing");
+    playback.emit({ state: "playing", readingId: newChunk.readingId });
+    expect(controller.snapshot().status).toBe("speaking");
+  });
+
+  it("pause and resume delegate to the player and follow its state events", async () => {
+    const { synth, playback, controller } = setup();
+    synth.enqueue(async function* () {
+      yield chunk(0.5, 2, "Speech.");
+    });
+    await controller.start("Speech.");
+    const readingId = playback.enqueued[0].readingId;
+
+    playback.emit({ state: "playing", readingId });
+    expect(controller.snapshot().status).toBe("speaking");
+
+    await controller.pause();
+    expect(playback.pauseCount).toBe(1);
+    expect(controller.snapshot().status).toBe("paused");
+    playback.emit({ state: "paused", readingId });
+    expect(controller.snapshot().status).toBe("paused");
+
+    await controller.resume();
+    expect(playback.resumeCount).toBe(1);
+    expect(controller.snapshot().status).toBe("speaking");
+    playback.emit({ state: "playing", readingId });
+    expect(controller.snapshot().status).toBe("speaking");
+
+    // Pause/resume are no-ops outside their states.
+    playback.emit({ state: "idle", readingId });
+    await controller.pause();
+    await controller.resume();
+    expect(playback.pauseCount).toBe(1);
+    expect(playback.resumeCount).toBe(1);
+  });
+
+  it("stop cancels synthesis, stops playback and ignores trailing events", async () => {
+    const { synth, playback, controller } = setup();
+    const gate = deferred<void>();
+    synth.enqueue(async function* () {
+      yield chunk(0.5, 2, "one");
+      await gate.promise;
+      yield chunk(0.5, 2, "two");
+    });
+    const run = controller.start("Some text to stop.");
+    await flush();
+    const readingId = playback.enqueued[0].readingId;
+
+    await controller.stop();
+    gate.resolve();
+    await run;
+
+    expect(controller.snapshot()).toMatchObject({ status: "idle", message: null });
+    expect(playback.enqueued).toHaveLength(1);
+    expect(playback.finished).toHaveLength(0);
+    expect(playback.stopCount).toBe(2); // once at start, once on stop
+    playback.emit({ state: "playing", readingId });
+    expect(controller.snapshot().status).toBe("idle");
+  });
+
+  it("reports synthesis errors and stops the player", async () => {
+    const { synth, playback, controller } = setup();
+    synth.enqueue(async function* () {
+      yield chunk(0.5, 2, "one");
+      throw new Error("model failed");
+    });
+    await controller.start("Some text.");
+    expect(controller.snapshot()).toMatchObject({ status: "error", message: "model failed" });
+    expect(playback.stopCount).toBe(2);
+  });
+
+  it("reports playback errors for the current reading only", async () => {
+    const { synth, playback, controller } = setup();
+    synth.enqueue(async function* () {
+      yield chunk(0.5, 2, "Speech.");
+    });
+    await controller.start("Speech.");
+    const readingId = playback.enqueued[0].readingId;
+
+    playback.emit({ state: "error", readingId: readingId + 99, message: "stale" });
+    expect(controller.snapshot().status).toBe("preparing");
+    playback.emit({ state: "error", readingId, message: "audio device lost" });
+    expect(controller.snapshot()).toMatchObject({ status: "error", message: "audio device lost" });
+  });
+
+  it("errors when synthesis yields nothing", async () => {
+    const { synth, playback, controller } = setup();
+    synth.enqueue(async function* () {
+      // no chunks
+    });
+    await controller.start("No phonemes.");
+    expect(controller.snapshot()).toMatchObject({ status: "error", message: "Nothing to read." });
+    expect(playback.finished).toHaveLength(0);
+  });
+});

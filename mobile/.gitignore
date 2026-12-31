@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.kale-assets/
+public/kale/
+public/ort/
+android/build/
+android/app/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+*.log
