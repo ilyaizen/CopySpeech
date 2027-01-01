@@ -225,6 +225,13 @@ pub fn get_hotkey_error(
     hotkey_error.last()
 }
 
+/// Where a Wayland compositor binds the hotkey to `POST /speak`, or `None` when
+/// CopySpeech registers the shortcut itself. Settings builds the line to add from it.
+#[tauri::command]
+pub fn get_hotkey_binding_target() -> Option<crate::hotkey::BindingTarget> {
+    crate::hotkey::binding_target(crate::hotkey::session_facts())
+}
+
 #[tauri::command]
 pub fn set_config(
     app: AppHandle,

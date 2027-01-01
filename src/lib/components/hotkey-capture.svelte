@@ -3,6 +3,7 @@
   import Kbd from "#lib/components/ui/kbd/kbd.svelte";
   import KbdGroup from "#lib/components/ui/kbd/kbd-group.svelte";
   import { X } from "@lucide/svelte";
+  import { captureKeyName } from "#lib/utils/hotkey-capture-key";
 
   interface Props {
     value: string;
@@ -55,13 +56,17 @@
       return;
     }
 
+    // The browser reports a key it cannot identify (a Super key on some setups) as
+    // "Unidentified". Storing it would save "WinUnidentified", so keep waiting for a key.
+    if (e.key === "Unidentified") return;
+
     const modifiers: string[] = [];
     if (e.ctrlKey) modifiers.push("Ctrl");
     if (e.altKey) modifiers.push("Alt");
     if (e.shiftKey) modifiers.push("Shift");
     if (e.metaKey) modifiers.push("Win");
 
-    let key = formatKey(e.key);
+    let key = formatKey(captureKeyName(e));
 
     if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) {
       return;
@@ -111,7 +116,7 @@
     {#if isCapturing}
       <span class="text-primary animate-pulse">...</span>
     {:else if value}
-      <KbdGroup>
+      <KbdGroup dir="ltr">
         {#each value.split("+") as key}
           <Kbd>{key}</Kbd>
         {/each}

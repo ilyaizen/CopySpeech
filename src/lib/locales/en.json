@@ -339,7 +339,14 @@
       "enable": "Hotkey",
       "enableTooltip": "Trigger TTS from any application",
       "globalHotkey": "Global Hotkey",
-      "globalHotkeyTooltip": "Press a key combination to set. Requires at least one modifier (Ctrl, Alt, Shift, Win)."
+      "globalHotkeyTooltip": "Press a key combination to set. Requires at least one modifier (Ctrl, Alt, Shift, Win).",
+      "waylandLead": "CopySpeech cannot set this shortcut on Wayland. Add this to {file}:",
+      "waylandLeadOther": "CopySpeech cannot set this shortcut on Wayland. Bind this command to a keyboard shortcut in your desktop settings:",
+      "waylandTools": "The command needs wl-clipboard, jq and curl.",
+      "waylandCopy": "Copy",
+      "waylandCopied": "Copied",
+      "waylandReplaces": "This replaces whatever that key does now.",
+      "waylandUnmappable": "Pick a letter, number or function key for this shortcut to see the line to add."
     }
   },
   "engine": {

@@ -196,6 +196,29 @@ fn speak_request_parses_fields_and_legacy_aliases() {
     assert_eq!(s.wait, Some(false));
 }
 
+/// The request the Wayland hotkey command sends (`HOTKEY_COMMAND` in the
+/// Settings snippet). Captured by running the command in a private sway session
+/// with the port changed to a local listener; the Lua, hyprlang and `sh -c`
+/// forms sent identical bytes. The clipboard held quotes, a backslash, braces,
+/// a single quote, Hebrew, Japanese and an emoji.
+#[test]
+fn hotkey_command_request_speaks_the_clipboard_text_exactly() {
+    let head = "POST /speak HTTP/1.1\r\nHost: 127.0.0.1:43999\r\nUser-Agent: curl/8.23.0\r\nAccept: */*\r\nContent-Type: application/json\r\nContent-Length: 99\r\n\r\n";
+    let body = r##"{
+  "text": "He said \"hi\" and {} (x)\nsecond line: \\ and 'single'\nשלום 日本語 🎧\n"
+}
+"##;
+    assert_eq!(content_length(head), Some(body.len()));
+    let request = format!("{head}{body}");
+    let Ok(ControlRequest::Speak(speak)) = parse_request(request.as_bytes()) else {
+        panic!("expected speak request");
+    };
+    assert_eq!(
+        speak.text,
+        "He said \"hi\" and {} (x)\nsecond line: \\ and 'single'\nשלום 日本語 🎧\n"
+    );
+}
+
 // ---- request lifecycle (run_speak) ----
 
 fn unique_id(name: &str) -> String {

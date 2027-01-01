@@ -32,7 +32,7 @@ The trigger starts speech from the desktop. Two inputs start a reading: a double
 ## Use cases
 
 - Copy the same text twice within the double-copy window to hear it (`src-tauri/src/clipboard/mod.rs:TriggerContext::handle_change`).
-- Press the global hotkey to speak the clipboard. The app does not register it on Wayland (`src-tauri/src/hotkey.rs:try_register`).
+- Press the global hotkey to speak the clipboard. On Wayland the app does not register it. Settings shows the compositor binding to add instead (`src-tauri/src/hotkey.rs:try_register`, `binding_target`).
 - Turn listening on or off from the tray Listening check item, Quick settings, or Settings (`src-tauri/src/tray.rs:set_listening`).
 - See a short notice after the first copy when the HUD is on (`src-tauri/src/hud.rs:show_hud_clipboard_copied`).
 
@@ -41,7 +41,7 @@ The trigger starts speech from the desktop. Two inputs start a reading: a double
 - Desktop user: the only direct actor. Copies text, presses the hotkey, or clicks the tray.
 - Browser companion: receives a trigger tag with each double-copy and hotkey reading, so it can match the page selection (`src-tauri/src/clipboard/mod.rs:204`, `src-tauri/src/commands/tts/synthesis.rs:speak_now_internal`).
 - Web UI: receives `speak-request` and calls `speak_queued` (`src/routes/layout-startup.ts`). Settings and Quick settings write the trigger fields.
-- Control server: not a trigger source. Its `POST /speak` route is covered in [external control](../external-control/README.md). The Wayland hotkey hint points users at it (see [flows](flows.md)).
+- Control server: not a trigger source. Its `POST /speak` route is covered in [external control](../external-control/README.md). The Wayland binding line that Settings shows runs this route (see [flows](flows.md)).
 
 ## Components (C4 level 3)
 
@@ -133,7 +133,7 @@ No ADR covers this feature yet.
 - Should Settings and the tray toggle share one stored value? Today the tray and Quick settings change only the runtime flag. (owner: TBD)
 - Should tray and hotkey readings use the Interrupt retrigger mode? Today only the double-copy path applies it. (owner: TBD)
 - Should `max_text_length` apply to hotkey and tray readings? Today only the double-copy path truncates. (owner: TBD)
-- Should a Wayland hotkey show a notice in Settings? Today the app shows nothing. (owner: TBD)
+- Settings shows the Wayland binding line, but the app cannot see whether the compositor has bound the key, so it shows no warning when the key is unbound. (owner: TBD)
 - Which Linux sessions must support the double-copy trigger? The Wayland watcher needs a Wayland display. X11-only sessions are untested.
   > Inferred: The watcher finds no clipboard on X11-only sessions. Not tested. (owner: TBD)
 - Should `wl-clipboard` appear in the local setup page? (owner: TBD)

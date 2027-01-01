@@ -35,7 +35,7 @@ Split text above 4000 UTF-16 units or 32 MiB of audio. HTTP 409 means busy or ca
 - Pauses, resumes, and seeks one request by id – `POST /pause`, `POST /resume`, `POST /seek`.
 - Returns the last caption while it is fresh – `GET /status`.
 - Reports the server is running – `GET /health`.
-- On Linux with Wayland, the app does not register the global hotkey. The desktop shortcut calls `POST /speak` instead – see [Trigger](../trigger/README.md). Other platforms register the hotkey directly.
+- On Linux with Wayland, the app does not register the global hotkey. The compositor binding calls `POST /speak` instead, and Settings shows the line to add – see [Trigger](../trigger/README.md). Other platforms register the hotkey directly.
 
 The server starts once at app launch. No setting turns it on or off. No setting changes its address.
 

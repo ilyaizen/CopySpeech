@@ -339,7 +339,14 @@
       "enable": "हॉटकी",
       "enableTooltip": "किसी भी एप्लिकेशन से TTS शुरू करें",
       "globalHotkey": "वैश्विक हॉटकी",
-      "globalHotkeyTooltip": "सेट करने के लिए कुंजी संयोजन दबाएँ। कम से कम एक मॉडिफ़ायर आवश्यक है (Ctrl, Alt, Shift, Win)।"
+      "globalHotkeyTooltip": "सेट करने के लिए कुंजी संयोजन दबाएँ। कम से कम एक मॉडिफ़ायर आवश्यक है (Ctrl, Alt, Shift, Win)।",
+      "waylandLead": "Wayland पर CopySpeech यह शॉर्टकट सेट नहीं कर सकता। यह {file} में जोड़ें:",
+      "waylandLeadOther": "Wayland पर CopySpeech यह शॉर्टकट सेट नहीं कर सकता। अपनी डेस्कटॉप की कीबोर्ड सेटिंग्स में इस कमांड को किसी शॉर्टकट से जोड़ें:",
+      "waylandTools": "इस कमांड को wl-clipboard, jq और curl चाहिए।",
+      "waylandCopy": "कॉपी करें",
+      "waylandCopied": "कॉपी हो गया",
+      "waylandReplaces": "इससे वह कुंजी जो अभी करती है, उसकी जगह यह आ जाएगा।",
+      "waylandUnmappable": "इस शॉर्टकट के लिए कोई अक्षर, अंक या फ़ंक्शन कुंजी चुनें, तब जोड़ने वाली लाइन दिखेगी।"
     }
   },
   "engine": {

@@ -339,7 +339,14 @@
       "enable": "快捷键",
       "enableTooltip": "在任意应用中触发 TTS",
       "globalHotkey": "全局快捷键",
-      "globalHotkeyTooltip": "按下组合键进行设置。至少需要一个修饰键（Ctrl、Alt、Shift、Win）。"
+      "globalHotkeyTooltip": "按下组合键进行设置。至少需要一个修饰键（Ctrl、Alt、Shift、Win）。",
+      "waylandLead": "CopySpeech 无法在 Wayland 上设置此快捷键。请将此内容添加到 {file}：",
+      "waylandLeadOther": "CopySpeech 无法在 Wayland 上设置此快捷键。请在桌面的键盘快捷键设置中把此命令绑定到一个快捷键：",
+      "waylandTools": "该命令需要 wl-clipboard、jq 和 curl。",
+      "waylandCopy": "复制",
+      "waylandCopied": "已复制",
+      "waylandReplaces": "这会替换该按键当前的功能。",
+      "waylandUnmappable": "请选择字母、数字或功能键，以显示要添加的这一行。"
     }
   },
   "engine": {

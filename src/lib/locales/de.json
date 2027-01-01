@@ -339,7 +339,14 @@
       "enable": "Tastenkürzel",
       "enableTooltip": "TTS aus jeder Anwendung auslösen",
       "globalHotkey": "Globales Tastenkürzel",
-      "globalHotkeyTooltip": "Drücken Sie eine Tastenkombination zum Festlegen. Mindestens eine Modifiertaste ist erforderlich (Strg, Alt, Umschalt, Win)."
+      "globalHotkeyTooltip": "Drücken Sie eine Tastenkombination zum Festlegen. Mindestens eine Modifiertaste ist erforderlich (Strg, Alt, Umschalt, Win).",
+      "waylandLead": "CopySpeech kann diesen Shortcut unter Wayland nicht setzen. Füge das in {file} ein:",
+      "waylandLeadOther": "CopySpeech kann diesen Shortcut unter Wayland nicht setzen. Weise diesen Befehl in den Tastenkürzeln deines Desktops einem Shortcut zu:",
+      "waylandTools": "Der Befehl benötigt wl-clipboard, jq und curl.",
+      "waylandCopy": "Kopieren",
+      "waylandCopied": "Kopiert",
+      "waylandReplaces": "Damit ersetzt du, was diese Taste jetzt tut.",
+      "waylandUnmappable": "Wähle einen Buchstaben, eine Zahl oder eine Funktionstaste, damit die Zeile angezeigt wird."
     }
   },
   "engine": {

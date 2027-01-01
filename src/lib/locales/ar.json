@@ -339,7 +339,14 @@
       "enable": "اختصار",
       "enableTooltip": "تشغيل TTS من أي تطبيق",
       "globalHotkey": "الاختصار العام",
-      "globalHotkeyTooltip": "اضغط على مجموعة مفاتيح لتعيينها. يتطلب مفتاح تعديل واحداً على الأقل (Ctrl، Alt، Shift، Win)."
+      "globalHotkeyTooltip": "اضغط على مجموعة مفاتيح لتعيينها. يتطلب مفتاح تعديل واحداً على الأقل (Ctrl، Alt، Shift، Win).",
+      "waylandLead": "لا يستطيع CopySpeech ضبط هذا الاختصار على Wayland. أضف هذا إلى {file}:",
+      "waylandLeadOther": "لا يستطيع CopySpeech ضبط هذا الاختصار على Wayland. اربط هذا الأمر باختصار لوحة المفاتيح في إعدادات سطح المكتب:",
+      "waylandTools": "يحتاج الأمر إلى wl-clipboard وjq وcurl.",
+      "waylandCopy": "نسخ",
+      "waylandCopied": "تم النسخ",
+      "waylandReplaces": "هذا يستبدل ما يفعله هذا المفتاح الآن.",
+      "waylandUnmappable": "اختر حرفًا أو رقمًا أو مفتاح وظيفة لهذا الاختصار لعرض السطر الذي يجب إضافته."
     }
   },
   "engine": {

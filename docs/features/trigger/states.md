@@ -128,9 +128,9 @@ A press reaches the speech path only when `effective_hotkey().enabled` is true a
 ### Findings
 
 - `reset_config` does not call the hotkey code. The shortcut stays registered with the OS until restart (`commands/config.rs:17-81`). The press handler still ignores presses (`hotkey.rs:32`). > Inferred: the OS keeps the key combination reserved. Not tested.
-- Wayland skip returns Ok, so no error is recorded (`hotkey.rs:76-84`, `hotkey.rs:register`). Settings shows no error (`settings-page.svelte:199-211`). The hotkey shows as enabled and never fires from the app. The skip log tells the user to bind the key in the compositor.
+- Wayland skip returns Ok, so no error is recorded (`hotkey.rs:76-84`, `hotkey.rs:register`). Settings shows no error but the binding line (`hotkey-settings.svelte`). The hotkey shows as enabled and never fires from the app until the compositor binds the key. The skip log points to Settings.
 - A shortcut that the OS refuses is recorded as an error. Settings shows it on load (`settings-page.svelte:293`) and after each save (`settings-page.svelte:235`). No retry runs until the next register call.
-- Capture accepts any key that is not a modifier (`hotkey-capture.svelte`, `handleKeyDown`). The parser rejects names it does not map (`hotkey.rs:parse_hotkey`). Then `set_config` fails with "Validation failed" (`commands/config.rs:240-243`). > Inferred: some keys fail this way. Not tested.
+- Capture accepts any key that is not a modifier (`hotkey-capture.svelte`, `handleKeyDown`). Before the follow-up it stored `e.key`, so Shift+1 was saved as "!" and Shift+, as "<", and the parser rejected both (`hotkey.rs:parse_hotkey`). Then `set_config` fails with "Validation failed" (`commands/config.rs:240-243`). Now a key that is not a Latin letter is stored by its position (`src/lib/utils/hotkey-capture-key.ts`). Arrow keys are stored as ↑ ↓ ← →, and `plugin_token` maps those glyphs to the plugin's Up, Down, Left and Right at parse time, so saved arrow shortcuts parse (`hotkey.rs:plugin_token`).
 - Quick settings shows the hotkey switch only while the hotkey is enabled (`quick-settings.svelte:97`). A user can turn it off there but cannot turn it on. > Inferred: intent unknown.
 - The Settings page has an error branch for `errors.hotkey` (`settings/hotkey-settings.svelte:42`). No code sets `errors.hotkey`. The branch is dead code.
 

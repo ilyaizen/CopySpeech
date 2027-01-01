@@ -339,7 +339,14 @@
       "enable": "Raccourci",
       "enableTooltip": "Déclencher le TTS depuis n'importe quelle application",
       "globalHotkey": "Raccourci global",
-      "globalHotkeyTooltip": "Appuyez sur une combinaison de touches pour la définir. Au moins une touche de modification est requise (Ctrl, Alt, Maj, Win)."
+      "globalHotkeyTooltip": "Appuyez sur une combinaison de touches pour la définir. Au moins une touche de modification est requise (Ctrl, Alt, Maj, Win).",
+      "waylandLead": "CopySpeech ne peut pas définir ce raccourci sous Wayland. Ajoutez ceci dans {file} :",
+      "waylandLeadOther": "CopySpeech ne peut pas définir ce raccourci sous Wayland. Associez cette commande à un raccourci clavier dans les paramètres de votre bureau :",
+      "waylandTools": "La commande nécessite wl-clipboard, jq et curl.",
+      "waylandCopy": "Copier",
+      "waylandCopied": "Copié",
+      "waylandReplaces": "Cela remplace ce que cette touche fait actuellement.",
+      "waylandUnmappable": "Choisissez une lettre, un chiffre ou une touche de fonction pour afficher la ligne à ajouter."
     }
   },
   "engine": {

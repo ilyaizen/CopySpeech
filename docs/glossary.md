@@ -85,7 +85,7 @@ Double-copy detection is on. The clipboard watcher reads the listening flag.
 _Avoid_: monitoring
 
 **Global hotkey**:
-The keyboard shortcut that speaks the clipboard text. Not registered on Wayland.
+The keyboard shortcut that speaks the clipboard text. Not registered on Wayland; the compositor binds it to `POST /speak` instead.
 _Avoid_: shortcut key
 
 **Speak clipboard**:

@@ -82,7 +82,7 @@ The server does not push status. Clients poll.
 
 ## Hotkey on Wayland
 
-On Linux with Wayland, the app does not register the global hotkey. It logs a Hyprland bind example that pipes `wl-paste -n` through `jq -Rs '{text: .}'` into `POST http://127.0.0.1:43117/speak`. See [Trigger](../trigger/README.md).
+On Linux with Wayland, the app does not register the global hotkey. Settings > Global Hotkey shows the line to add to the compositor config: Omarchy's `bindings.lua`, Hyprland's `hyprland.lua` or `hyprland.conf`, or a desktop shortcut that runs a command. The line runs `wl-paste -n` through `jq -Rs '{text: .}'` into `POST http://127.0.0.1:43117/speak`, and needs wl-clipboard, jq and curl. The file lines unbind the key first, so they replace whatever the key does now. The log points to Settings. See [Trigger](../trigger/README.md).
 
 ## Command-line client
 

@@ -339,7 +339,14 @@
       "enable": "Atajo",
       "enableTooltip": "Activar TTS desde cualquier aplicación",
       "globalHotkey": "Atajo global",
-      "globalHotkeyTooltip": "Pulsa una combinación de teclas para definirla. Requiere al menos un modificador (Ctrl, Alt, Mayús, Win)."
+      "globalHotkeyTooltip": "Pulsa una combinación de teclas para definirla. Requiere al menos un modificador (Ctrl, Alt, Mayús, Win).",
+      "waylandLead": "CopySpeech no puede asignar este atajo en Wayland. Añade esto a {file}:",
+      "waylandLeadOther": "CopySpeech no puede asignar este atajo en Wayland. Asigna este comando a un atajo de teclado en los ajustes de tu escritorio:",
+      "waylandTools": "El comando necesita wl-clipboard, jq y curl.",
+      "waylandCopy": "Copiar",
+      "waylandCopied": "Copiado",
+      "waylandReplaces": "Esto reemplaza lo que esa tecla hace ahora.",
+      "waylandUnmappable": "Elige una letra, un número o una tecla de función para ver la línea que hay que añadir."
     }
   },
   "engine": {

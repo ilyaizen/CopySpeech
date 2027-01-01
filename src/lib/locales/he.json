@@ -339,7 +339,14 @@
       "enable": "מקש קיצור",
       "enableTooltip": "הפעל TTS מכל יישום",
       "globalHotkey": "מקש קיצור גלובלי",
-      "globalHotkeyTooltip": "לחץ על שילוב מקשים להגדרה. נדרש לפחות מקש שינוי אחד (Ctrl, Alt, Shift, Win)."
+      "globalHotkeyTooltip": "לחץ על שילוב מקשים להגדרה. נדרש לפחות מקש שינוי אחד (Ctrl, Alt, Shift, Win).",
+      "waylandLead": "CopySpeech לא יכול להגדיר את הקיצור הזה ב-Wayland. הוסף את זה לקובץ {file}:",
+      "waylandLeadOther": "CopySpeech לא יכול להגדיר את הקיצור הזה ב-Wayland. קשור את הפקודה הזו לקיצור מקלדת בהגדרות שולחן העבודה:",
+      "waylandTools": "הפקודה דורשת את wl-clipboard, jq ו-curl.",
+      "waylandCopy": "העתק",
+      "waylandCopied": "הועתק",
+      "waylandReplaces": "זה מחליף את מה שהמקש הזה עושה כעת.",
+      "waylandUnmappable": "בחר אות, מספר או מקש פונקציה לקיצור הזה כדי לראות את השורה להוספה."
     }
   },
   "engine": {

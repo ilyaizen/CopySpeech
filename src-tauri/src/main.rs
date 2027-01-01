@@ -264,6 +264,7 @@ fn main() {
             commands::get_saved_locale,
             commands::set_config,
             commands::get_hotkey_error,
+            commands::get_hotkey_binding_target,
             commands::reset_config,
             commands::config_exists,
             commands::get_onboarding_status,
