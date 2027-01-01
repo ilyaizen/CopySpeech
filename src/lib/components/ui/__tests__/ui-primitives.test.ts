@@ -66,4 +66,16 @@ describe("InfoTooltip", () => {
     setLocale("en");
     await waitFor(() => expect(wrapper?.getAttribute("dir")).toBe("ltr"));
   });
+
+  it("names its trigger after the setting it describes", () => {
+    render(InfoTooltip, { text: "Explains the setting", label: "Listen for Double-Copy" });
+    expect(screen.getByRole("button").getAttribute("aria-label")).toBe(
+      "Listen for Double-Copy, More info"
+    );
+  });
+
+  it("falls back to a plain 'More info' name without a label", () => {
+    render(InfoTooltip, { text: "Explains the setting" });
+    expect(screen.getByRole("button").getAttribute("aria-label")).toBe("More info");
+  });
 });

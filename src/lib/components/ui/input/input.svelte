@@ -24,13 +24,13 @@
   {type}
   data-slot="input"
   class={cn(
-    "border-input flex h-9 w-full rounded-sm border px-3 py-1 text-sm shadow-xs transition-colors",
+    "border-input flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs transition-colors",
     "file:text-foreground file:border-0 file:bg-transparent file:text-sm file:font-medium",
     "placeholder:text-muted-foreground",
     "focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-none",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "bg-well",
-    "shadow-well",
+    "[box-shadow:var(--well-inset-shadow)]",
     className
   )}
   {...restProps}

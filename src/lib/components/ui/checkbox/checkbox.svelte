@@ -28,8 +28,8 @@
   class={cn(
     "peer border-primary ring-offset-background focus-visible:ring-ring inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
     internalChecked
-      ? "bg-primary text-primary-foreground shadow-well"
-      : "bg-well text-accent-foreground shadow-well hover:bg-accent",
+      ? "bg-primary text-primary-foreground [box-shadow:var(--well-inset-shadow)]"
+      : "bg-well text-accent-foreground hover:bg-accent [box-shadow:var(--well-inset-shadow)]",
     className
   )}
   {...props}

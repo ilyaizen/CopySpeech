@@ -42,7 +42,9 @@
 </script>
 
 <div class={cn("relative flex w-full items-center select-none", className)} {...restProps}>
-  <div class="bg-well shadow-well relative h-1.5 w-full grow overflow-hidden rounded-full">
+  <div
+    class="bg-well relative h-1.5 w-full grow overflow-hidden rounded-full [box-shadow:var(--well-inset-shadow)]"
+  >
     <div
       class="absolute h-full [background-image:var(--primary-gradient)] [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)]"
       style="width: {percentage}%"

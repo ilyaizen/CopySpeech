@@ -15,9 +15,10 @@
   data-slot={dataSlot}
   class={cn(
     "shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
-    "border-hairline",
-    "data-[orientation=horizontal]:shadow-hairline",
-    "data-[orientation=vertical]:shadow-hairline-vertical",
+    "[background-color:var(--hairline)]",
+    "[border-color:var(--hairline)]",
+    "data-[orientation=horizontal]:[box-shadow:var(--hairline-lit)]",
+    "data-[orientation=vertical]:[box-shadow:var(--hairline-lit-vertical)]",
     className
   )}
   {...restProps}

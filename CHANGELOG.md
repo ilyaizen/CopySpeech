@@ -13,8 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Tactile interface restyle** – Buttons, fields, dialogs, tabs, sliders, switches, and settings cards now share a tactile material system: soft vertical gradients, a hairline top highlight, deeper shadows, inset field wells, and a 10px radius, in both light and dark themes. The teal accent and existing fonts are unchanged.
+- **Tactile interface restyle** – Buttons, fields, dialogs, tabs, sliders, switches, and settings cards now share a tactile material system: soft vertical gradients, a hairline top highlight, deeper shadows, inset field wells, and a 6px radius, in both light and dark themes. The teal accent and existing fonts are unchanged.
 - **Playback icons** – The play, pause, stop, replay, and skip buttons use outline-style Hugeicons glyphs.
+
+### Fixed
+
+- **Settings controls have names** – Switches, fields, and selects in a settings row are named by the row's label, and each info button names its setting. Before, those controls had no accessible name and every info button was called "More info".
+- **Destructive red** – The light-theme red is darker, so destructive text and buttons now meet the 4.5:1 contrast minimum, which they did not before. Dark-theme destructive buttons and menu highlights are adjusted too.
 
 ## [0.4.4] - 2026-12-30
 

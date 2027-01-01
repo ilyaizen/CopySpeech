@@ -10,7 +10,7 @@
         default:
           "[background-image:var(--primary-gradient)] text-primary-foreground [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)] hover:brightness-[1.05] active:[box-shadow:var(--key-active-shadow)] active:translate-y-[1px]",
         destructive:
-          "bg-destructive hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 text-white [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)] active:[box-shadow:var(--key-active-shadow)] active:translate-y-[1px]",
+          "bg-destructive hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/50 dark:hover:bg-destructive/60 text-white [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)] active:[box-shadow:var(--key-active-shadow)] active:translate-y-[1px]",
         outline:
           "[background-image:var(--outline-gradient)] hover:brightness-[1.05] dark:border-input dark:hover:brightness-[1.05] border [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)] active:[box-shadow:var(--key-active-shadow)] active:translate-y-[1px]",
         secondary:

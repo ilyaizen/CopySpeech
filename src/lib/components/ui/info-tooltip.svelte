@@ -3,7 +3,12 @@
   import { Info } from "@lucide/svelte";
   import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
-  let { text, detail }: { text: string; detail?: string } = $props();
+  let { text, detail, label }: { text: string; detail?: string; label?: string } = $props();
+
+  // Name the trigger after the setting it describes, so "More info" is not 52 identical buttons.
+  const triggerName = $derived(
+    label ? `${label}, ${$_("common.moreInfo")}` : $_("common.moreInfo")
+  );
 </script>
 
 <!-- Provider delay 100 ms: Handy-style snappy tooltips; only the delay is
@@ -11,8 +16,8 @@
 <Tooltip.Provider delayDuration={100}>
   <Tooltip.Root>
     <Tooltip.Trigger
-      class="text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors"
-      aria-label={$_("common.moreInfo")}
+      class="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex h-6 w-6 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      aria-label={triggerName}
     >
       <Info class="h-3.5 w-3.5" />
     </Tooltip.Trigger>

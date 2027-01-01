@@ -56,7 +56,7 @@
     "disabled:cursor-not-allowed disabled:opacity-50",
     checked
       ? "[background-image:var(--primary-gradient)] [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)]"
-      : "bg-well border-input shadow-well",
+      : "bg-well border-input [box-shadow:var(--well-inset-shadow)]",
     className
   )}
   onclick={handleClick}
@@ -66,13 +66,13 @@
   <!-- Use opacity instead of translate for better RTL support -->
   <span
     class={cn(
-      "bg-background pointer-events-none block h-4 w-4 rounded-sm shadow-lg ring-0 transition-opacity",
+      "bg-thumb-off pointer-events-none block h-4 w-4 rounded-sm shadow-lg ring-0 transition-opacity",
       checked ? "opacity-0" : "opacity-100"
     )}
   ></span>
   <span
     class={cn(
-      "bg-background pointer-events-none block h-4 w-4 rounded-sm shadow-lg ring-0 transition-opacity",
+      "bg-thumb pointer-events-none block h-4 w-4 rounded-sm shadow-lg ring-0 transition-opacity",
       checked ? "opacity-100" : "opacity-0"
     )}
   ></span>
