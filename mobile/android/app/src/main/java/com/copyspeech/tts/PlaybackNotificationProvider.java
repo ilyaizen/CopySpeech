@@ -76,7 +76,7 @@ final class PlaybackNotificationProvider implements MediaNotification.Provider {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setOngoing(playing)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                 .addAction(toggleAction)
                 .addAction(stopAction)

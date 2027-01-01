@@ -10,6 +10,7 @@ interface NativeStateEvent {
 }
 
 interface NativePlaybackPlugin {
+  begin(options: { readingId: number }): Promise<void>;
   enqueue(options: EnqueueChunk): Promise<void>;
   finishReading(options: { readingId: number }): Promise<void>;
   setSpeed(options: { speed: number }): Promise<void>;
@@ -39,6 +40,10 @@ export class NativePlayback implements PlaybackPort {
     void this.plugin.addListener("readingIntent", () => {
       for (const handler of this.intentHandlers) handler();
     });
+  }
+
+  async begin(readingId: number): Promise<void> {
+    await this.plugin.begin({ readingId });
   }
 
   async setSpeed(speed: number): Promise<void> {

@@ -3,6 +3,7 @@ package com.copyspeech.tts;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -12,14 +13,23 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.CommandButton;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
+import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionCommands;
+import androidx.media3.session.SessionResult;
+
+import com.google.common.collect.ImmutableList;
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -50,6 +60,10 @@ public class PlaybackService extends MediaSessionService {
     private static final String CHUNK_PREFIX = "speech-";
     private static final float SPEED_MIN = 0.5f;
     private static final float SPEED_MAX = 2.0f;
+    /** Custom session command for the Stop button on the system media card (Android 13+ builds the card from the session). */
+    static final String STOP_COMMAND_ACTION = "com.copyspeech.tts.command.STOP";
+    /** Built in onCreate, not here: an Android object in a static initializer breaks the JVM unit tests. */
+    private SessionCommand stopCommand;
 
     private static volatile boolean readingActive = false;
 
@@ -67,7 +81,13 @@ public class PlaybackService extends MediaSessionService {
     private final LocalBinder binder = new LocalBinder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
+
+    // Everything below is touched on the main thread only, except the writer
+    // thread, which only writes files and posts back to mainHandler.
+    /** Files of the items in the player's queue, in queue order. */
     private final List<File> chunkFiles = new ArrayList<>();
+    /** Chunk writes not yet in the queue, per reading. */
+    private final PlaybackRules.PendingWrites pendingWrites = new PlaybackRules.PendingWrites();
 
     private ExoPlayer player;
     private MediaSession mediaSession;
@@ -76,13 +96,26 @@ public class PlaybackService extends MediaSessionService {
     private boolean synthesisFinished = false;
     private boolean userPaused = false;
     private boolean finalizing = false;
+    /** True while the queue is being edited, so the state callbacks that causes do not end the reading. */
+    private boolean queueUpdating = false;
     private float speed = 1.0f;
-    /** Chunks handed to the writer that have not reached the player yet (main thread). */
-    private int pendingWrites = 0;
+
+    /** The running service, so the hold notification can stop the reading in-process. */
+    @Nullable
+    private static volatile PlaybackService current;
+
+    /** Stop from the hold notification: calls stop() on the running service. Returns false when none is running. */
+    static boolean stopFromHold() {
+        PlaybackService service = current;
+        if (service == null) return false;
+        service.stop();
+        return true;
+    }
 
     @Override
     public void onCreate() {
         super.onCreate();
+        current = this;
         setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER);
 
         AudioAttributes attributes = new AudioAttributes.Builder()
@@ -106,7 +139,7 @@ public class PlaybackService extends MediaSessionService {
                 int state = player.getPlaybackState();
                 if (state == Player.STATE_IDLE || state == Player.STATE_BUFFERING) return;
                 if (state == Player.STATE_ENDED) {
-                    if (synthesisFinished && pendingWrites == 0) finalizeReading();
+                    maybeFinish();
                     return;
                 }
                 emit("paused", readingId, null);
@@ -114,9 +147,27 @@ public class PlaybackService extends MediaSessionService {
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
-                if (playbackState == Player.STATE_ENDED && synthesisFinished && pendingWrites == 0 && activeReadingId >= 0) {
-                    finalizeReading();
+                if (playbackState == Player.STATE_ENDED) maybeFinish();
+            }
+
+            @Override
+            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                // A pause the user must undo (their own request from the app, notification, lock screen or
+                // Bluetooth; headphones unplugged; permanent focus loss) keeps the next sentence silent. A
+                // resume from those sources clears it. Other reasons, such as END_OF_MEDIA_ITEM, leave it alone.
+                // Transient focus loss keeps playWhenReady true and ExoPlayer resumes by itself.
+                if (!playWhenReady && PlaybackRules.isUserPause(reason)) {
+                    userPaused = true;
+                } else if (playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
+                        || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE)) {
+                    userPaused = false;
                 }
+            }
+
+            @Override
+            public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
+                // An automatic transition means the head item has finished playing.
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) removeHeadItem();
             }
 
             @Override
@@ -129,10 +180,52 @@ public class PlaybackService extends MediaSessionService {
             }
         });
 
-        mediaSession = new MediaSession.Builder(this, player)
+        // Media key, Bluetooth and lock-screen stop call this player's stop(). Routing it here means every external
+        // stop finalizes the reading and emits idle to the UI. Our own queue edits use the wrapped player directly.
+        ForwardingPlayer sessionPlayer = new ForwardingPlayer(player) {
+            @Override
+            public void stop() {
+                PlaybackService.this.stop();
+            }
+        };
+        // The system media card shows only session buttons on Android 13+, so Stop is a session button.
+        stopCommand = new SessionCommand(STOP_COMMAND_ACTION, Bundle.EMPTY);
+        CommandButton stopButton = new CommandButton.Builder(CommandButton.ICON_STOP)
+                .setDisplayName("Stop")
+                .setSessionCommand(stopCommand)
+                .build();
+        mediaSession = new MediaSession.Builder(this, sessionPlayer)
                 .setId("copyspeech")
                 .setSessionActivity(openAppIntent())
+                .setMediaButtonPreferences(ImmutableList.of(stopButton))
+                .setCallback(new MediaSession.Callback() {
+                    @Override
+                    public MediaSession.ConnectionResult onConnect(MediaSession session, MediaSession.ControllerInfo controller) {
+                        // Our own app and trusted system controllers (lock screen, Bluetooth, car) only.
+                        if (controller.getPackageName().equals(getPackageName()) || controller.isTrusted()) {
+                            SessionCommands commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                                    .buildUpon()
+                                    .add(stopCommand)
+                                    .build();
+                            return MediaSession.ConnectionResult.accept(
+                                    commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS);
+                        }
+                        return MediaSession.ConnectionResult.reject();
+                    }
+
+                    @Override
+                    public ListenableFuture<SessionResult> onCustomCommand(MediaSession session,
+                            MediaSession.ControllerInfo controller, SessionCommand customCommand, Bundle args) {
+                        if (STOP_COMMAND_ACTION.equals(customCommand.customAction)) {
+                            Log.i(TAG, "Stop from the media card");
+                            PlaybackService.this.stop();
+                        }
+                        return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+                    }
+                })
                 .build();
+        // The service only posts the media notification and runs in the foreground for sessions added here.
+        addSession(mediaSession);
         setMediaNotificationProvider(new PlaybackNotificationProvider(this));
     }
 
@@ -159,7 +252,8 @@ public class PlaybackService extends MediaSessionService {
     public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_STOP.equals(action)) {
-            stopFromNotification();
+            Log.i(TAG, "Stop intent received: active=" + activeReadingId);
+            stop();
             return START_NOT_STICKY;
         }
         if (ACTION_TOGGLE.equals(action)) {
@@ -171,19 +265,14 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onTaskRemoved(@Nullable Intent rootIntent) {
-        // The WebView is gone once the task is swiped away, so no more chunks
-        // will arrive: let the already queued sentences play out and finish.
-        if (activeReadingId >= 0) {
-            synthesisFinished = true;
-            if (player.getPlaybackState() == Player.STATE_ENDED && pendingWrites == 0) {
-                finalizeReading();
-            }
-        }
+        // The WebView is gone once the task is swiped away.
+        onWebViewGone();
         super.onTaskRemoved(rootIntent);
     }
 
     @Override
     public void onDestroy() {
+        if (current == this) current = null;
         readingActive = false;
         deleteChunkFiles();
         if (mediaSession != null) {
@@ -207,20 +296,50 @@ public class PlaybackService extends MediaSessionService {
         if (player != null) player.setPlaybackSpeed(speed);
     }
 
-    public void enqueue(long readingId, byte[] pcm16, int sampleRate, String text) {
-        if (readingId != activeReadingId) {
-            beginReading(readingId);
+    /**
+     * Starts a reading and replaces any reading in progress. Called while the app is in front,
+     * before any sentence is ready, so the foreground service starts from the visible activity.
+     */
+    public void begin(long readingId) {
+        queueUpdating = true;
+        try {
+            player.stop();
+            player.clearMediaItems();
+        } finally {
+            queueUpdating = false;
         }
-        pendingWrites++;
-        writer.execute(() -> writeChunk(readingId, pcm16, sampleRate, text));
+        deleteChunkFiles();
+        activeReadingId = readingId;
+        synthesisFinished = false;
+        userPaused = false;
+        finalizing = false;
+        readingActive = true;
+    }
+
+    /** Queues one sentence. Chunks for a reading that is no longer active are dropped. */
+    public void enqueue(long readingId, byte[] pcm16, int sampleRate) {
+        if (readingId != activeReadingId || finalizing) return;
+        pendingWrites.add(readingId);
+        writer.execute(() -> writeChunk(readingId, pcm16, sampleRate));
     }
 
     public void finishReading(long readingId) {
         if (readingId != activeReadingId) return;
         synthesisFinished = true;
-        if (player.getPlaybackState() == Player.STATE_ENDED && pendingWrites == 0) {
-            finalizeReading();
-        }
+        SynthesisHoldService.release(readingId);
+        maybeFinish();
+    }
+
+    /**
+     * The WebView that synthesizes the reading is gone (activity destroyed or task removed).
+     * Nothing more will arrive: let the queued sentences play out, then finish.
+     */
+    public void onWebViewGone() {
+        if (activeReadingId < 0) return;
+        synthesisFinished = true;
+        SynthesisHoldService.release(activeReadingId);
+        if (!userPaused && player.getMediaItemCount() > 0) player.play();
+        maybeFinish();
     }
 
     public void pause() {
@@ -245,55 +364,80 @@ public class PlaybackService extends MediaSessionService {
 
     // ---- internals (main thread unless noted) ----
 
-    private void beginReading(long readingId) {
-        activeReadingId = readingId;
-        synthesisFinished = false;
-        userPaused = false;
-        finalizing = false;
-        readingActive = true;
-        player.stop();
-        player.clearMediaItems();
-        deleteChunkFiles();
-    }
-
-    private void writeChunk(long readingId, byte[] pcm16, int sampleRate, String text) {
+    private void writeChunk(long readingId, byte[] pcm16, int sampleRate) {
         try {
             File file = new File(getCacheDir(), String.format(Locale.US, "%s%d-%d.wav", CHUNK_PREFIX, readingId, System.nanoTime()));
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(wavHeader(pcm16.length, sampleRate));
                 out.write(pcm16);
             }
-            mainHandler.post(() -> onChunkReady(readingId, file, text));
+            mainHandler.post(() -> onChunkReady(readingId, file));
         } catch (IOException error) {
             Log.e(TAG, "Could not write speech chunk", error);
             mainHandler.post(() -> {
-                pendingWrites = Math.max(0, pendingWrites - 1);
+                pendingWrites.settle(readingId);
                 emitError(readingId, "Could not queue audio.");
             });
         }
     }
 
-    private void onChunkReady(long readingId, File file, String text) {
-        pendingWrites = Math.max(0, pendingWrites - 1);
+    private void onChunkReady(long readingId, File file) {
+        pendingWrites.settle(readingId);
         if (readingId != activeReadingId || finalizing) {
             //noinspection ResultOfMethodCallIgnored
             file.delete();
             return;
         }
-        chunkFiles.add(file);
-        MediaItem item = new MediaItem.Builder()
+        queueUpdating = true;
+        try {
+            boolean ended = player.getPlaybackState() == Player.STATE_ENDED;
+            if (ended) {
+                // Every queued sentence has played. The last one was never removed, because no
+                // later item auto-advanced into it.
+                while (!chunkFiles.isEmpty()) removeHeadItem();
+            }
+            chunkFiles.add(file);
+            player.addMediaItem(buildItem(file));
+            if (ended) {
+                // Do not rely on ExoPlayer restarting an ENDED playlist on append: seek explicitly.
+                player.seekTo(player.getMediaItemCount() - 1, 0);
+            }
+            if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();
+            player.setPlaybackSpeed(speed);
+            if (!userPaused) player.play();
+        } finally {
+            queueUpdating = false;
+        }
+    }
+
+    /** Removes the item that just finished (always at index 0) and deletes its chunk file. */
+    private void removeHeadItem() {
+        if (chunkFiles.isEmpty()) return;
+        File finished = chunkFiles.remove(0);
+        if (player.getMediaItemCount() > 0) player.removeMediaItem(0);
+        //noinspection ResultOfMethodCallIgnored
+        finished.delete();
+    }
+
+    private MediaItem buildItem(File file) {
+        // The artist is shown on the lock screen and in the notification, so it never carries the selected text.
+        return new MediaItem.Builder()
                 .setUri(Uri.fromFile(file))
                 .setMediaMetadata(new MediaMetadata.Builder()
                         .setTitle("CopySpeech")
-                        .setArtist(text == null || text.isEmpty() ? "Reading aloud" : text)
+                        .setArtist("Reading aloud")
                         .build())
                 .build();
-        player.addMediaItem(item);
-        if (player.getPlaybackState() == Player.STATE_IDLE || player.getPlaybackState() == Player.STATE_ENDED) {
-            player.prepare();
+    }
+
+    /** Finishes the reading once synthesis is done and the queue has played out. */
+    private void maybeFinish() {
+        if (queueUpdating || activeReadingId < 0 || finalizing) return;
+        boolean ended = player.getPlaybackState() == Player.STATE_ENDED;
+        if (PlaybackRules.shouldFinalize(synthesisFinished, pendingWrites.count(activeReadingId),
+                ended, player.getMediaItemCount())) {
+            finalizeReading();
         }
-        player.setPlaybackSpeed(speed);
-        if (!userPaused) player.play();
     }
 
     private void finalizeReading() {
@@ -304,6 +448,7 @@ public class PlaybackService extends MediaSessionService {
         synthesisFinished = false;
         userPaused = false;
         readingActive = false;
+        SynthesisHoldService.release(finishedId);
         if (player != null) {
             player.stop();
             player.clearMediaItems();
@@ -312,10 +457,6 @@ public class PlaybackService extends MediaSessionService {
         emit("idle", finishedId, null);
         finalizing = false;
         pauseAllPlayersAndStopSelf();
-    }
-
-    private void stopFromNotification() {
-        stop();
     }
 
     private void toggleFromNotification() {

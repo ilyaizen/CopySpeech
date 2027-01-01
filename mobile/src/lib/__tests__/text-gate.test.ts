@@ -14,11 +14,25 @@ describe("gateText", () => {
     expect(ENGLISH_ONLY_MESSAGE).toBe("Kale speaks English only.");
   });
 
-  it("refuses other non-Latin scripts and punctuation-only text", () => {
+  it("refuses other non-Latin scripts", () => {
     expect(gateText("مرحبا بالعالم")).toMatchObject({ ok: false, reason: "non-latin" });
     expect(gateText("Γεια σου")).toMatchObject({ ok: false, reason: "non-latin" });
     expect(gateText("こんにちは")).toMatchObject({ ok: false, reason: "non-latin" });
-    expect(gateText("12345 ... !?")).toMatchObject({ ok: false, reason: "non-latin" });
+  });
+
+  it("speaks digits, punctuation and emoji: they are not letters", () => {
+    expect(gateText("12345")).toEqual({ ok: true });
+    expect(gateText("12345 ... !?")).toEqual({ ok: true });
+    expect(gateText("3.14 + 2 = 5.14")).toEqual({ ok: true });
+    expect(gateText("😀 🙂")).toEqual({ ok: true });
+  });
+
+  it("speaks mostly-English text that has a few non-Latin letters", () => {
+    expect(gateText("Hello world, this is mostly English שלום")).toEqual({ ok: true });
+  });
+
+  it("refuses text whose non-Latin letters are the majority, even with a Latin word", () => {
+    expect(gateText("שלום עולם של כולם world")).toMatchObject({ ok: false, reason: "non-latin", message: ENGLISH_ONLY_MESSAGE });
   });
 
   it("treats empty or whitespace-only text as empty", () => {

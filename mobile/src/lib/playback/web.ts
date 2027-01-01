@@ -51,16 +51,19 @@ export class WebPlayback implements PlaybackPort {
     this.finishRequested = false;
   }
 
+  async begin(readingId: number): Promise<void> {
+    this.reset();
+    this.activeReadingId = readingId;
+  }
+
   async setSpeed(speed: number): Promise<void> {
     this.speed = speed;
     if (this.current) this.current.playbackRate = speed;
   }
 
   async enqueue(chunk: EnqueueChunk): Promise<void> {
-    if (this.activeReadingId !== chunk.readingId) {
-      this.reset();
-      this.activeReadingId = chunk.readingId;
-    }
+    // Chunks for a reading that was replaced or stopped are dropped. Enqueue never changes the paused state.
+    if (chunk.readingId !== this.activeReadingId) return;
     this.queue.push({ url: pcm16Base64ToWavBlobUrl(chunk.pcm16Base64, chunk.sampleRate), text: chunk.text });
     if (!this.current && !this.paused) this.playNext();
   }

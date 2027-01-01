@@ -15,6 +15,8 @@ export interface EnqueueChunk {
 }
 
 export interface PlaybackPort {
+  /** Starts a reading and replaces any reading in progress. Must be called before its first enqueue. */
+  begin(readingId: number): Promise<void>;
   setSpeed(speed: number): Promise<void>;
   enqueue(chunk: EnqueueChunk): Promise<void>;
   finishReading(readingId: number): Promise<void>;

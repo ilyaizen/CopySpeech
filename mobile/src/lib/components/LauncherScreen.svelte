@@ -43,7 +43,7 @@
   </header>
 
   <div class="screen-body">
-    <div class="card">
+    <div class="card card-text">
       <textarea
         class="field"
         bind:value={text}

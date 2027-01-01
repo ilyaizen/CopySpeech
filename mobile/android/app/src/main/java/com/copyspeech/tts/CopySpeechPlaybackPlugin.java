@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -44,19 +45,32 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
 
     public static final String ACTION_READ_ALOUD = "com.copyspeech.tts.action.READ_ALOUD";
     public static final String EXTRA_READ_TEXT = "com.copyspeech.tts.extra.READ_TEXT";
+    public static final String EXTRA_READ_NONCE = "com.copyspeech.tts.extra.READ_NONCE";
 
+    private static final String INTENT_PREFS = "copyspeech_intents";
+    /** Comma-separated nonces of the selections accepted lately (see PlaybackRules.isNewIntentNonce). */
+    private static final String KEY_SEEN_NONCES = "seenReadNonces";
+
+    // Service, binding and pendingCalls are used on the main thread only.
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Object intentLock = new Object();
+    /** Shared with the hold notification, which discards a selection the user stopped before it began. */
+    private static final Object intentLock = new Object();
     private final Queue<Runnable> pendingCalls = new ArrayDeque<>();
 
     @Nullable
-    private String pendingText;
-    private long pendingSeq = 0;
+    private static String pendingText;
+    private static long pendingSeq = 0;
+
+    /** The hold's Stop before the WebView consumed a selection: the selection must not be read later. */
+    static void discardPendingText() {
+        synchronized (intentLock) {
+            pendingText = null;
+        }
+    }
 
     @Nullable
-    private PlaybackService service;
-    private boolean binding = false;
-    private long startedForReading = -1;
+    private volatile PlaybackService service;
+    private volatile boolean binding = false;
 
     @Override
     public void load() {
@@ -68,8 +82,11 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         if (intent == null) return;
         if (!ACTION_READ_ALOUD.equals(intent.getAction())) return;
         CharSequence text = intent.getCharSequenceExtra(EXTRA_READ_TEXT);
+        String nonce = intent.getStringExtra(EXTRA_READ_NONCE);
         intent.removeExtra(EXTRA_READ_TEXT);
+        intent.removeExtra(EXTRA_READ_NONCE);
         if (text == null || text.toString().trim().isEmpty()) return;
+        if (!acceptNonce(nonce)) return;
 
         long seq;
         synchronized (intentLock) {
@@ -82,11 +99,23 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         notifyListeners("readingIntent", event);
     }
 
+    /**
+     * A selection is delivered once. After process death the system re-delivers the
+     * last activity intent (with its extras), so the nonce of the last one consumed is persisted.
+     */
+    private boolean acceptNonce(@Nullable String nonce) {
+        SharedPreferences prefs = getContext().getSharedPreferences(INTENT_PREFS, Context.MODE_PRIVATE);
+        String seen = prefs.getString(KEY_SEEN_NONCES, null);
+        if (!PlaybackRules.isNewIntentNonce(seen, nonce)) return false;
+        if (nonce != null) {
+            // commit(), not apply(): the nonce must reach disk before a process death can happen.
+            prefs.edit().putString(KEY_SEEN_NONCES, PlaybackRules.rememberNonce(seen, nonce)).commit();
+        }
+        return true;
+    }
+
     @Override
     public void onPlaybackEvent(String state, long readingId, String message) {
-        if ("idle".equals(state) || "error".equals(state)) {
-            startedForReading = -1;
-        }
         JSObject data = new JSObject();
         data.put("state", state);
         if (readingId >= 0) {
@@ -107,6 +136,7 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
             text = pendingText;
             pendingText = null;
         }
+        if (text == null) SynthesisHoldService.clearRefusal();
         JSObject result = new JSObject();
         result.put("text", text != null ? text : JSONObject.NULL);
         call.resolve(result);
@@ -121,12 +151,38 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
     }
 
     @PluginMethod
+    public void begin(PluginCall call) {
+        Long readingId = PlaybackRules.toWholeNumber(call.getData().opt("readingId"));
+        if (readingId == null) {
+            call.reject("begin needs readingId");
+            return;
+        }
+        final long id = readingId;
+        if (SynthesisHoldService.consumeRefusedBegin()) {
+            // The user stopped this selection from the hold notification before it began: refuse, and tell the UI.
+            Log.i(TAG, "begin refused: selection was stopped before it began (readingId=" + id + ")");
+            PlaybackEvents.INSTANCE.emit("idle", id, null);
+            call.resolve();
+            return;
+        }
+        // Holds the process while the WebView synthesizes this reading (no-op when the hold is already up).
+        SynthesisHoldService.claim(getContext(), id);
+        // Runs in call order with stop and enqueue, so a Stop sent before this Play cannot leave the service stopped.
+        withService(service -> {
+            // A refused start is not fatal here: the service is bound and was held while the app was visible.
+            startService();
+            service.begin(id);
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
     public void enqueue(PluginCall call) {
-        Long readingId = call.getLong("readingId");
+        Long readingId = PlaybackRules.toWholeNumber(call.getData().opt("readingId"));
         String encoded = call.getString("pcm16Base64");
-        Integer sampleRate = call.getInt("sampleRate", 24000);
-        String text = call.getString("text", "");
-        if (readingId == null || encoded == null || sampleRate == null || sampleRate <= 0) {
+        Object rateValue = call.getData().opt("sampleRate");
+        Long sampleRate = rateValue == null ? Long.valueOf(24000) : PlaybackRules.toWholeNumber(rateValue);
+        if (readingId == null || encoded == null || sampleRate == null || sampleRate <= 0 || sampleRate > Integer.MAX_VALUE) {
             call.reject("enqueue needs readingId, pcm16Base64 and sampleRate");
             return;
         }
@@ -143,26 +199,20 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         }
 
         final long id = readingId;
-        final int rate = sampleRate;
-        final String sentence = text != null ? text : "";
-        if (id != startedForReading) {
-            // Only start the service while the app is in front (reading start);
-            // Media3 keeps it in the foreground while playback is ongoing.
-            startService();
-            startedForReading = id;
-        }
-        withService(service -> service.enqueue(id, pcm16, rate, sentence));
+        final int rate = sampleRate.intValue();
+        withService(service -> service.enqueue(id, pcm16, rate));
         call.resolve();
     }
 
     @PluginMethod
     public void finishReading(PluginCall call) {
-        Long readingId = call.getLong("readingId");
+        Long readingId = PlaybackRules.toWholeNumber(call.getData().opt("readingId"));
         if (readingId == null) {
             call.reject("finishReading needs readingId");
             return;
         }
         final long id = readingId;
+        SynthesisHoldService.release(id);
         withService(service -> service.finishReading(id));
         call.resolve();
     }
@@ -181,7 +231,7 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
 
     @PluginMethod
     public void stop(PluginCall call) {
-        startedForReading = -1;
+        SynthesisHoldService.releaseAll();
         withService(PlaybackService::stop);
         call.resolve();
     }
@@ -213,6 +263,13 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
     @Override
     protected void handleOnDestroy() {
         PlaybackEvents.INSTANCE.removeSink(this);
+        // The WebView that synthesizes the reading is going away: nothing holds the process for it any more.
+        SynthesisHoldService.releaseAll();
+        // Let the queue drain and finish.
+        PlaybackService bound = service;
+        if (bound != null) bound.onWebViewGone();
+        service = null;
+        pendingCalls.clear();
         mainHandler.post(() -> {
             try {
                 getContext().unbindService(connection);
@@ -246,23 +303,28 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         }
     };
 
-    private void startService() {
+    /** Starts the service as a started service. Called from the visible app at the start of a reading. */
+    private boolean startService() {
         try {
             Context context = getContext();
             context.startService(new Intent(context, PlaybackService.class));
-        } catch (Exception error) {
+            return true;
+        } catch (RuntimeException error) {
             Log.e(TAG, "Could not start playback service", error);
+            return false;
         }
     }
 
     private void withService(final ServiceAction action) {
         mainHandler.post(() -> {
-            if (service != null) {
-                action.run(service);
+            PlaybackService bound = service;
+            if (bound != null) {
+                action.run(bound);
                 return;
             }
             pendingCalls.add(() -> {
-                if (service != null) action.run(service);
+                PlaybackService later = service;
+                if (later != null) action.run(later);
             });
             if (!binding) {
                 binding = true;

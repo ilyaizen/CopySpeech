@@ -2,6 +2,7 @@
 // app's own assets, then runs the int8 nano graph on the wasm CPU backend.
 // No network is used: every file is packaged under /kale/ and /ort/.
 import type { AudioChunk, CancelSignal, Synthesizer } from "./playback/port";
+import { splitTextBlocks } from "./text-blocks";
 
 interface KaleStreamChunk {
   text: string;
@@ -81,13 +82,24 @@ export function createKaleSynthesizer(): Synthesizer {
 async function* generate(text: string, voiceId: string, signal: CancelSignal): AsyncIterable<AudioChunk> {
   const tts = await loadKaleTts();
   if (signal.cancelled()) return;
-  const chunks = tts.stream(text, { voice: voiceId });
-  for await (const chunk of chunks) {
+  // Kale normalizes each string synchronously, so a huge selection is fed in bounded blocks
+  // with a turn of the event loop between them, which keeps Stop and the UI responsive.
+  for (const block of splitTextBlocks(text)) {
+    if (block.trim().length === 0) continue;
+    await nextTurn();
     if (signal.cancelled()) return;
-    yield {
-      audio: chunk.audio,
-      sampleRate: tts.sampleRate ?? KALE_SAMPLE_RATE,
-      text: chunk.text,
-    };
+    const chunks = tts.stream(block, { voice: voiceId });
+    for await (const chunk of chunks) {
+      if (signal.cancelled()) return;
+      yield {
+        audio: chunk.audio,
+        sampleRate: tts.sampleRate ?? KALE_SAMPLE_RATE,
+        text: chunk.text,
+      };
+    }
   }
+}
+
+function nextTurn(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -26,6 +27,7 @@
 
         <activity
             android:name=".ProcessTextActivity"
+            android:taskAffinity="com.copyspeech.tts.process"
             android:label="@string/process_text_label"
             android:theme="@android:style/Theme.NoDisplay"
             android:excludeFromRecents="true"
@@ -46,6 +48,11 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".SynthesisHoldService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -62,4 +69,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Comes from media3-common; only the offline DownloadManager scheduler reads it, so playback does not need it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 </manifest>

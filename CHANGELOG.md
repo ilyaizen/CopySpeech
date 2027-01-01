@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Android app (v1)** – a new `mobile/` package builds CopySpeech for Android: a **Read aloud** action in the text selection toolbar (`ACTION_PROCESS_TEXT`) that opens the app and starts speaking the selected text, and a **Launcher screen** with a paste/type box, Kale's 10-voice picker (default Kenzie), a 0.5–2.0× speed control, and Play/Stop. Kale TTS runs on device in the WebView (int8 model on wasm) and streams sentence audio into a Media3 foreground player with play/pause/stop notification controls, so readings continue when the app is backgrounded or the screen is off. Voice and speed persist on the device; non-Latin text shows "Kale speaks English only." The app bundles the model, voices, and G2P data in the APK and has no INTERNET permission.
+- **Android app (v1)** – a new `mobile/` package builds CopySpeech for Android: a **Read aloud** action in the text selection toolbar (`ACTION_PROCESS_TEXT`) that opens the app and starts speaking the selected text, and a **Launcher screen** with a paste/type box, Kale's 10-voice picker (default Kenzie), a 0.5–2.0× speed control, and Play. Stop is on the reading screen, the notification and the system media card. Kale TTS runs on device in the WebView (int8 model on wasm) and streams sentence audio into a Media3 foreground player with play/pause/stop notification controls, so readings continue when the app is backgrounded or the screen is off. Voice and speed persist on the device; text that is mostly non-Latin letters shows "Kale speaks English only." The app bundles the model, voices, and G2P data in the APK and has no INTERNET permission.
 
 ### Changed
 

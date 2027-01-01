@@ -115,7 +115,18 @@ export class ReadingController {
     this.status = "preparing";
     this.emit();
     void this.safe(() => this.deps.playback.requestNotificationPermission());
-    await this.safe(() => this.deps.playback.stop());
+    try {
+      // Replaces any reading in progress. A Pause pressed while preparing is held by the player.
+      await this.deps.playback.begin(readingId);
+    } catch (error) {
+      if (token !== this.runToken) return;
+      this.synthesisFinished = true;
+      this.status = "error";
+      this.message = describeError(error);
+      this.emit();
+      await this.safe(() => this.deps.playback.stop());
+      return;
+    }
     if (token !== this.runToken) return;
     await this.safe(() => this.deps.playback.setSpeed(this.speed));
     if (token !== this.runToken) return;
