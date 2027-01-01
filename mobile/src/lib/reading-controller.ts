@@ -25,8 +25,8 @@ export interface ReadingControllerDeps {
   getSettings: () => ReadingSettingsSnapshot;
 }
 
-function describeError(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
+function describeError(cause: unknown): string {
+  const text = cause instanceof Error ? cause.message : String(cause);
   return text.trim() || "Something went wrong while reading.";
 }
 
@@ -53,7 +53,9 @@ export class ReadingController {
     const settings = deps.getSettings();
     this.voiceId = settings.voiceId;
     this.speed = settings.speed;
-    this.unsubscribePlayback = deps.playback.addStateListener((event) => this.onPlaybackState(event));
+    this.unsubscribePlayback = deps.playback.addStateListener((event) =>
+      this.onPlaybackState(event)
+    );
   }
 
   snapshot(): ReadingSnapshot {
@@ -63,7 +65,7 @@ export class ReadingController {
       message: this.message,
       voiceId: this.voiceId,
       speed: this.speed,
-      enqueued: this.enqueued,
+      enqueued: this.enqueued
     };
   }
 
@@ -83,7 +85,7 @@ export class ReadingController {
     for (const listener of this.listeners) listener(snapshot);
   }
 
-  private async safe(action: () => Promise<unknown>): Promise<void> {
+  private async safe<T>(action: () => Promise<T>): Promise<void> {
     try {
       await action();
     } catch {
@@ -134,7 +136,11 @@ export class ReadingController {
     const signal = { cancelled: () => token !== this.runToken };
     let seq = 0;
     try {
-      for await (const chunk of this.deps.synthesizer.stream(rawText.trim(), this.voiceId, signal)) {
+      for await (const chunk of this.deps.synthesizer.stream(
+        rawText.trim(),
+        this.voiceId,
+        signal
+      )) {
         if (token !== this.runToken) break;
         await this.safe(() =>
           this.deps.playback.enqueue({
@@ -142,8 +148,8 @@ export class ReadingController {
             seq,
             pcm16Base64: encodePcm16Base64(chunk.audio),
             sampleRate: chunk.sampleRate,
-            text: chunk.text ?? "",
-          }),
+            text: chunk.text ?? ""
+          })
         );
         if (token !== this.runToken) break;
         seq++;

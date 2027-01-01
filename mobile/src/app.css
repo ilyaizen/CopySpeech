@@ -62,7 +62,11 @@
     --card-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.2 0.003 190) 100%);
     --primary-gradient: linear-gradient(180deg, oklch(0.6 0.07 190) 0%, oklch(0.45 0.07 190) 100%);
     --key-gradient: linear-gradient(180deg, oklch(0.35 0.003 190) 0%, oklch(0.25 0.003 190) 100%);
-    --outline-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.22 0.003 190) 100%);
+    --outline-gradient: linear-gradient(
+      180deg,
+      oklch(0.28 0.003 190) 0%,
+      oklch(0.22 0.003 190) 100%
+    );
 
     /* Material tokens — dark theme */
     --well: oklch(0.18 0.003 190);
@@ -148,18 +152,13 @@ body {
   border-radius: 999px;
   background: var(--secondary);
   color: var(--secondary-foreground);
-  box-shadow:
-    var(--key-top-highlight),
-    var(--key-bottom-shadow);
+  box-shadow: var(--key-top-highlight), var(--key-bottom-shadow);
 }
 
 .card {
   padding: 16px;
   background: var(--card-gradient);
-  box-shadow:
-    var(--raised-top-highlight),
-    var(--raised-ring),
-    var(--raised-shadow);
+  box-shadow: var(--raised-top-highlight), var(--raised-ring), var(--raised-shadow);
   border-radius: calc(var(--radius) * 1.5);
   display: flex;
   flex-direction: column;
@@ -253,7 +252,8 @@ input[type="range"]:focus-visible {
 select.field {
   height: 44px;
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
     linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
   background-position:
     calc(100% - 18px) 19px,
@@ -318,34 +318,26 @@ input[type="range"] {
 .btn-primary {
   color: var(--primary-foreground);
   background-image: var(--primary-gradient);
-  box-shadow:
-    var(--key-top-highlight),
-    var(--key-bottom-shadow);
+  box-shadow: var(--key-top-highlight), var(--key-bottom-shadow);
 }
 
 .btn-secondary {
   color: var(--secondary-foreground);
   background-image: var(--key-gradient);
-  box-shadow:
-    var(--key-top-highlight),
-    var(--key-bottom-shadow);
+  box-shadow: var(--key-top-highlight), var(--key-bottom-shadow);
 }
 
 .btn-outline {
   color: var(--foreground);
   background-image: var(--outline-gradient);
   border: 1px solid var(--input);
-  box-shadow:
-    var(--key-top-highlight),
-    var(--key-bottom-shadow);
+  box-shadow: var(--key-top-highlight), var(--key-bottom-shadow);
 }
 
 .btn-destructive {
   color: white;
   background-color: var(--destructive);
-  box-shadow:
-    var(--key-top-highlight),
-    var(--key-bottom-shadow);
+  box-shadow: var(--key-top-highlight), var(--key-bottom-shadow);
 }
 
 .btn:hover {

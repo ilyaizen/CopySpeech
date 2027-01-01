@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { WebPlayback } from "../playback/web";
 import type { EnqueueChunk } from "../playback/port";
 import { encodePcm16Base64 } from "../pcm";
@@ -19,7 +19,13 @@ class FakeAudio {
 }
 
 function chunk(readingId: number): EnqueueChunk {
-  return { readingId, seq: 0, pcm16Base64: encodePcm16Base64(new Float32Array(4).fill(0.25)), sampleRate: 24000, text: "Sentence." };
+  return {
+    readingId,
+    seq: 0,
+    pcm16Base64: encodePcm16Base64(new Float32Array(4).fill(0.25)),
+    sampleRate: 24000,
+    text: "Sentence."
+  };
 }
 
 beforeEach(() => {

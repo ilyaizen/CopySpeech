@@ -64,7 +64,10 @@ export class WebPlayback implements PlaybackPort {
   async enqueue(chunk: EnqueueChunk): Promise<void> {
     // Chunks for a reading that was replaced or stopped are dropped. Enqueue never changes the paused state.
     if (chunk.readingId !== this.activeReadingId) return;
-    this.queue.push({ url: pcm16Base64ToWavBlobUrl(chunk.pcm16Base64, chunk.sampleRate), text: chunk.text });
+    this.queue.push({
+      url: pcm16Base64ToWavBlobUrl(chunk.pcm16Base64, chunk.sampleRate),
+      text: chunk.text
+    });
     if (!this.current && !this.paused) this.playNext();
   }
 
@@ -143,9 +146,13 @@ export class WebPlayback implements PlaybackPort {
       .then(() => {
         if (!this.paused) this.emit({ state: "playing", readingId });
       })
-      .catch((error: unknown) => {
+      .catch((cause: unknown) => {
         this.releaseCurrent();
-        this.emit({ state: "error", readingId, message: error instanceof Error ? error.message : String(error) });
+        this.emit({
+          state: "error",
+          readingId,
+          message: cause instanceof Error ? cause.message : String(cause)
+        });
       });
   }
 }

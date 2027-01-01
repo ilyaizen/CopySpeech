@@ -1,4 +1,5 @@
-import { DEFAULT_VOICE_ID, VOICE_IDS } from "./voices";
+import { DEFAULT_VOICE_ID, isVoiceId } from "./voices";
+import { isObjectTag, type ParsedJson } from "./untrusted";
 
 export const SETTINGS_KEY = "copyspeech.mobile.settings.v1";
 export const SPEED_MIN = 0.5;
@@ -26,15 +27,17 @@ export function clampSpeed(value: number): number {
   return Math.round(clamped * 100) / 100;
 }
 
-export function normalizeSettings(raw: unknown): ReadingSettings {
+export function normalizeSettings(raw: ParsedJson): ReadingSettings {
   const settings = defaultSettings();
-  if (raw && typeof raw === "object") {
+  if (isObjectTag(raw)) {
+    // SAFETY: the prototype tag above establishes a plain object; each field read below is checked before use.
     const candidate = raw as Partial<ReadingSettings>;
-    if (typeof candidate.voiceId === "string" && (VOICE_IDS as readonly string[]).includes(candidate.voiceId)) {
+    if (isVoiceId(candidate.voiceId)) {
       settings.voiceId = candidate.voiceId;
     }
-    if (typeof candidate.speed === "number") {
-      settings.speed = clampSpeed(candidate.speed);
+    const speed = candidate.speed;
+    if (speed !== undefined && Number.isFinite(speed)) {
+      settings.speed = clampSpeed(speed);
     }
   }
   return settings;
@@ -42,9 +45,10 @@ export function normalizeSettings(raw: unknown): ReadingSettings {
 
 function browserStorage(): StorageLike | null {
   try {
-    if (typeof localStorage !== "undefined") return localStorage;
+    // An absent global throws ReferenceError here, which the catch turns into null.
+    return localStorage;
   } catch {
-    // Storage can throw in restricted WebView states; fall back to defaults.
+    // Storage can be missing or throw in restricted WebView states; fall back to defaults.
   }
   return null;
 }
@@ -60,7 +64,10 @@ export function loadSettings(storage: StorageLike | null = browserStorage()): Re
   }
 }
 
-export function saveSettings(settings: ReadingSettings, storage: StorageLike | null = browserStorage()): void {
+export function saveSettings(
+  settings: ReadingSettings,
+  storage: StorageLike | null = browserStorage()
+): void {
   if (!storage) return;
   try {
     storage.setItem(SETTINGS_KEY, JSON.stringify(normalizeSettings(settings)));

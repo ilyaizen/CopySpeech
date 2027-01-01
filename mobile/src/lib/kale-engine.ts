@@ -11,7 +11,13 @@ interface KaleStreamChunk {
 
 interface KaleTts {
   sampleRate?: number;
-  listVoices(): Array<{ id: string; name: string; description?: string; accent?: string; label: string }>;
+  listVoices(): Array<{
+    id: string;
+    name: string;
+    description?: string;
+    accent?: string;
+    label: string;
+  }>;
   stream(text: string, options: { voice: string }): AsyncIterable<KaleStreamChunk>;
   preload(voices?: string[] | string): Promise<string[]>;
 }
@@ -24,7 +30,7 @@ interface KaleModule {
   KaleTTS: {
     load(
       model: string,
-      options: { ort: unknown; graph: string; executionProviders: string[] },
+      options: { ort: unknown; graph: string; executionProviders: string[] }
     ): Promise<KaleTts>;
   };
 }
@@ -39,6 +45,7 @@ function assetUrl(path: string, baseUrl: string = document.baseURI): string {
 async function importAsset<T>(path: string): Promise<T> {
   // @vite-ignore keeps these runtime-relative imports out of the bundle: the
   // files resolve against their own URL (kale-tts.mjs imports ../frontend/).
+  // SAFETY: T is the export shape the caller declares for an asset packaged with this app under /kale/ or /ort/, so this is a trusted local module, not network input.
   return (await import(/* @vite-ignore */ assetUrl(path))) as T;
 }
 
@@ -66,7 +73,7 @@ async function createTts(): Promise<KaleTts> {
   const tts = await kale.KaleTTS.load(KALE_MODEL_NAME, {
     ort,
     graph: "int8",
-    executionProviders: ["wasm"],
+    executionProviders: ["wasm"]
   });
   return tts;
 }
@@ -75,11 +82,15 @@ export function createKaleSynthesizer(): Synthesizer {
   return {
     stream(text: string, voiceId: string, signal: CancelSignal): AsyncIterable<AudioChunk> {
       return generate(text, voiceId, signal);
-    },
+    }
   };
 }
 
-async function* generate(text: string, voiceId: string, signal: CancelSignal): AsyncIterable<AudioChunk> {
+async function* generate(
+  text: string,
+  voiceId: string,
+  signal: CancelSignal
+): AsyncIterable<AudioChunk> {
   const tts = await loadKaleTts();
   if (signal.cancelled()) return;
   // Kale normalizes each string synchronously, so a huge selection is fed in bounded blocks
@@ -94,7 +105,7 @@ async function* generate(text: string, voiceId: string, signal: CancelSignal): A
       yield {
         audio: chunk.audio,
         sampleRate: tts.sampleRate ?? KALE_SAMPLE_RATE,
-        text: chunk.text,
+        text: chunk.text
       };
     }
   }

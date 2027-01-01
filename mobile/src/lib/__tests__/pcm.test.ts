@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { base64ToBytes, encodePcm16Base64, float32ToPcm16 } from "../pcm";
 
 function decodeInt16(base64: string): Int16Array {

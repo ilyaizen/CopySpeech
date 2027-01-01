@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   SETTINGS_KEY,
   SPEED_DEFAULT,
@@ -9,7 +9,7 @@ import {
   loadSettings,
   normalizeSettings,
   saveSettings,
-  type StorageLike,
+  type StorageLike
 } from "../settings";
 import { DEFAULT_VOICE_ID, VOICE_IDS } from "../voices";
 
@@ -26,7 +26,10 @@ class MemoryStorage implements StorageLike {
 describe("settings persistence", () => {
   it("defaults to Kenzie at 1.0x", () => {
     expect(defaultSettings()).toEqual({ voiceId: "s057b", speed: 1.0 });
-    expect(loadSettings(new MemoryStorage())).toEqual({ voiceId: DEFAULT_VOICE_ID, speed: SPEED_DEFAULT });
+    expect(loadSettings(new MemoryStorage())).toEqual({
+      voiceId: DEFAULT_VOICE_ID,
+      speed: SPEED_DEFAULT
+    });
     expect(VOICE_IDS).toHaveLength(10);
     expect(DEFAULT_VOICE_ID).toBe("s057b");
   });
@@ -43,8 +46,14 @@ describe("settings persistence", () => {
     expect(clampSpeed(9)).toBe(SPEED_MAX);
     expect(clampSpeed(Number.NaN)).toBe(SPEED_DEFAULT);
     expect(clampSpeed(1.234)).toBe(1.23);
-    expect(normalizeSettings({ voiceId: "nope", speed: 3 })).toEqual({ voiceId: "s057b", speed: 2 });
-    expect(normalizeSettings({ voiceId: "x328", speed: "fast" })).toEqual({ voiceId: "x328", speed: 1 });
+    expect(normalizeSettings({ voiceId: "nope", speed: 3 })).toEqual({
+      voiceId: "s057b",
+      speed: 2
+    });
+    expect(normalizeSettings({ voiceId: "x328", speed: "fast" })).toEqual({
+      voiceId: "x328",
+      speed: 1
+    });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
   });
 
@@ -62,7 +71,7 @@ describe("settings persistence", () => {
       },
       setItem() {
         throw new Error("quota");
-      },
+      }
     };
     expect(loadSettings(throwing)).toEqual(defaultSettings());
     expect(() => saveSettings({ voiceId: "w602", speed: 0.75 }, throwing)).not.toThrow();

@@ -5,7 +5,7 @@
     snapshot,
     onPause,
     onResume,
-    onStop,
+    onStop
   }: {
     snapshot: ReadingSnapshot;
     onPause: () => void;
@@ -24,12 +24,14 @@
             ? "Problem"
             : snapshot.status === "gated"
               ? "Not spoken"
-              : "Idle",
+              : "Idle"
   );
   const canPause = $derived(snapshot.status === "speaking" || snapshot.status === "preparing");
   const canResume = $derived(snapshot.status === "paused");
   const showTransport = $derived(canPause || canResume);
-  const doneLabel = $derived(snapshot.status === "gated" || snapshot.status === "error" ? "Done" : "Stop");
+  const doneLabel = $derived(
+    snapshot.status === "gated" || snapshot.status === "error" ? "Done" : "Stop"
+  );
 </script>
 
 <div class="screen">

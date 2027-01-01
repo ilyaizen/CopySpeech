@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MAX_BLOCK_CHARS, splitTextBlocks } from "../text-blocks";
 
 function expectLosslessAndBounded(text: string, blocks: string[], max: number) {

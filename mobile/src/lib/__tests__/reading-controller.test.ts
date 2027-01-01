@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ReadingController, type ReadingStatus } from "../reading-controller";
 import type {
   AudioChunk,
@@ -6,7 +6,7 @@ import type {
   EnqueueChunk,
   PlaybackPort,
   PlaybackStateEvent,
-  Synthesizer,
+  Synthesizer
 } from "../playback/port";
 import { ENGLISH_ONLY_MESSAGE, EMPTY_MESSAGE } from "../text-gate";
 import { base64ToBytes } from "../pcm";
@@ -130,7 +130,11 @@ class HeldPausePlayback extends FakePlayback {
 function setup(settings = { voiceId: "s057b", speed: 1 }) {
   const synth = new ScriptedSynth();
   const playback = new FakePlayback();
-  const controller = new ReadingController({ synthesizer: synth, playback, getSettings: () => settings });
+  const controller = new ReadingController({
+    synthesizer: synth,
+    playback,
+    getSettings: () => settings
+  });
   const statuses: ReadingStatus[] = [];
   const messages: Array<string | null> = [];
   controller.subscribe((snapshot) => {
@@ -154,13 +158,21 @@ describe("ReadingController", () => {
     expect(playback.speeds).toEqual([1.25]);
     expect(playback.notificationRequests).toBe(1);
     expect(playback.enqueued.map((item) => item.seq)).toEqual([0, 1]);
-    expect(playback.enqueued.map((item) => item.text)).toEqual(["First sentence.", "Second sentence."]);
+    expect(playback.enqueued.map((item) => item.text)).toEqual([
+      "First sentence.",
+      "Second sentence."
+    ]);
     expect(playback.enqueued.map((item) => item.sampleRate)).toEqual([24000, 24000]);
     expect(new Set(playback.enqueued.map((item) => item.readingId)).size).toBe(1);
     expect(base64ToBytes(playback.enqueued[0].pcm16Base64).byteLength).toBe(4);
     expect(playback.finished).toEqual([playback.enqueued[0].readingId]);
     expect(statuses).toEqual(["preparing", "preparing", "preparing"]);
-    expect(controller.snapshot()).toMatchObject({ status: "preparing", enqueued: 2, message: null, text: "  Hello world. Second sentence.  " });
+    expect(controller.snapshot()).toMatchObject({
+      status: "preparing",
+      enqueued: 2,
+      message: null,
+      text: "  Hello world. Second sentence.  "
+    });
 
     const readingId = playback.enqueued[0].readingId;
     playback.emit({ state: "playing", readingId });
@@ -180,7 +192,7 @@ describe("ReadingController", () => {
       status: "gated",
       message: ENGLISH_ONLY_MESSAGE,
       text: "שלום עולם",
-      enqueued: 0,
+      enqueued: 0
     });
   });
 
@@ -300,7 +312,10 @@ describe("ReadingController", () => {
     };
     await controller.start("Some text.");
     expect(synth.calls).toHaveLength(0);
-    expect(controller.snapshot()).toMatchObject({ status: "error", message: "Could not start playback." });
+    expect(controller.snapshot()).toMatchObject({
+      status: "error",
+      message: "Could not start playback."
+    });
   });
 
   it("a Pause pressed while preparing holds when the first sentence arrives", async () => {
@@ -309,7 +324,7 @@ describe("ReadingController", () => {
     const controller = new ReadingController({
       synthesizer: synth,
       playback,
-      getSettings: () => ({ voiceId: "s057b", speed: 1 }),
+      getSettings: () => ({ voiceId: "s057b", speed: 1 })
     });
     const gate = deferred<void>();
     synth.enqueue(async function* () {

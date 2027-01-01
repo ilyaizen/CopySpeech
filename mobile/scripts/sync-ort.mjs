@@ -9,7 +9,11 @@ import { fileURLToPath } from "node:url";
 const MOBILE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(MOBILE_DIR, "node_modules", "onnxruntime-web", "dist");
 const TARGET = join(MOBILE_DIR, "public", "ort");
-const FILES = ["ort.wasm.bundle.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
+const FILES = [
+  "ort.wasm.bundle.min.mjs",
+  "ort-wasm-simd-threaded.mjs",
+  "ort-wasm-simd-threaded.wasm"
+];
 
 await mkdir(TARGET, { recursive: true });
 for (const file of FILES) {

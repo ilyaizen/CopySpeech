@@ -10,7 +10,7 @@
     speed,
     onPlay,
     onVoiceChange,
-    onSpeedChange,
+    onSpeedChange
   }: {
     text?: string;
     voices?: VoiceInfo[];
@@ -23,16 +23,18 @@
 
   const gate = $derived(gateText(text));
   const gateMessage = $derived(
-    text.trim().length > 0 && !gate.ok && gate.reason === "non-latin" ? gate.message : null,
+    text.trim().length > 0 && !gate.ok && gate.reason === "non-latin" ? gate.message : null
   );
   const canPlay = $derived(gate.ok);
   const displaySpeed = $derived(`${speed.toFixed(2).replace(/0$/, "")}×`);
 
   function handleVoice(event: Event) {
+    // SAFETY: handleVoice is only bound to the voice <select>, so currentTarget is that element.
     onVoiceChange((event.currentTarget as HTMLSelectElement).value);
   }
 
   function handleSpeed(event: Event) {
+    // SAFETY: handleSpeed is only bound to the speed <input>, so currentTarget is that element.
     onSpeedChange(Number((event.currentTarget as HTMLInputElement).value));
   }
 </script>
@@ -49,8 +51,7 @@
         bind:value={text}
         placeholder="Paste or type text to read aloud"
         aria-label="Text to read aloud"
-        rows="6"
-      ></textarea>
+        rows="6"></textarea>
       {#if gateMessage}
         <p class="message message-error" role="alert">{gateMessage}</p>
       {/if}

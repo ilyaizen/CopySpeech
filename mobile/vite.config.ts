@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 
 export default defineConfig({
@@ -6,14 +6,14 @@ export default defineConfig({
   build: {
     target: "es2022",
     // Kale and onnxruntime-web live in public/ and load at runtime, not through the bundler.
-    chunkSizeWarningLimit: 1024,
+    chunkSizeWarningLimit: 1024
   },
   server: {
     port: 5180,
-    strictPort: false,
+    strictPort: false
   },
   test: {
     environment: "node",
-    include: ["src/**/__tests__/**/*.test.ts"],
-  },
+    include: ["src/**/__tests__/**/*.test.ts"]
+  }
 });

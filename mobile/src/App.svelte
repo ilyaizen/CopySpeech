@@ -8,7 +8,7 @@
   import { NativePlayback } from "./lib/playback/native";
   import { ReadingController, type ReadingSnapshot } from "./lib/reading-controller";
   import { clampSpeed, loadSettings, saveSettings, type ReadingSettings } from "./lib/settings";
-  import { VOICE_IDS, loadVoices, type VoiceInfo } from "./lib/voices";
+  import { isVoiceId, loadVoices, type VoiceInfo } from "./lib/voices";
 
   const initialSettings = loadSettings();
   let settings = $state<ReadingSettings>(initialSettings);
@@ -20,17 +20,22 @@
     message: null,
     voiceId: initialSettings.voiceId,
     speed: initialSettings.speed,
-    enqueued: 0,
+    enqueued: 0
   });
   let controller: ReadingController | undefined;
 
   function applySystemBars(): void {
     if (!isNativeAndroid()) return;
     const dark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(
+      () => {}
+    );
   }
 
-  async function handleReadingIntent(playback: NativePlayback, ctrl: ReadingController): Promise<void> {
+  async function handleReadingIntent(
+    playback: NativePlayback,
+    ctrl: ReadingController
+  ): Promise<void> {
     const text = await playback.consumePendingText();
     if (!text || text.trim().length === 0) return;
     draft = text;
@@ -42,7 +47,7 @@
     const ctrl = new ReadingController({
       synthesizer: createKaleSynthesizer(),
       playback,
-      getSettings: () => ({ voiceId: settings.voiceId, speed: settings.speed }),
+      getSettings: () => ({ voiceId: settings.voiceId, speed: settings.speed })
     });
     controller = ctrl;
     const unsubscribe = ctrl.subscribe((next) => {
@@ -78,7 +83,7 @@
   });
 
   function updateVoice(voiceId: string): void {
-    const next = VOICE_IDS.includes(voiceId as (typeof VOICE_IDS)[number]) ? voiceId : settings.voiceId;
+    const next = isVoiceId(voiceId) ? voiceId : settings.voiceId;
     settings = { ...settings, voiceId: next };
     saveSettings(settings);
   }

@@ -16,7 +16,11 @@ if (!env.JAVA_HOME && existsSync(fallbackJdk)) {
   env.JAVA_HOME = fallbackJdk;
   env.PATH = `${join(fallbackJdk, "bin")}:${env.PATH ?? ""}`;
 }
-if (!env.ANDROID_HOME && !env.ANDROID_SDK_ROOT && existsSync(join(homedir(), ".local", "share", "android-sdk"))) {
+if (
+  !env.ANDROID_HOME &&
+  !env.ANDROID_SDK_ROOT &&
+  existsSync(join(homedir(), ".local", "share", "android-sdk"))
+) {
   env.ANDROID_HOME = join(homedir(), ".local", "share", "android-sdk");
   env.ANDROID_SDK_ROOT = env.ANDROID_HOME;
 }

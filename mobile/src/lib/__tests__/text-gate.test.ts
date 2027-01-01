@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EMPTY_MESSAGE, ENGLISH_ONLY_MESSAGE, gateText } from "../text-gate";
 
 describe("gateText", () => {
@@ -32,7 +32,11 @@ describe("gateText", () => {
   });
 
   it("refuses text whose non-Latin letters are the majority, even with a Latin word", () => {
-    expect(gateText("שלום עולם של כולם world")).toMatchObject({ ok: false, reason: "non-latin", message: ENGLISH_ONLY_MESSAGE });
+    expect(gateText("שלום עולם של כולם world")).toMatchObject({
+      ok: false,
+      reason: "non-latin",
+      message: ENGLISH_ONLY_MESSAGE
+    });
   });
 
   it("treats empty or whitespace-only text as empty", () => {

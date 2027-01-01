@@ -19,8 +19,14 @@ interface NativePlaybackPlugin {
   stop(): Promise<void>;
   requestNotificationPermission(): Promise<{ granted: boolean }>;
   consumePendingText(): Promise<{ text: string | null }>;
-  addListener(eventName: "stateChanged", listener: (event: NativeStateEvent) => void): Promise<PluginListenerHandle>;
-  addListener(eventName: "readingIntent", listener: (event: { seq?: number }) => void): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "stateChanged",
+    listener: (event: NativeStateEvent) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "readingIntent",
+    listener: (event: { seq?: number }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 export class NativePlayback implements PlaybackPort {
@@ -33,7 +39,7 @@ export class NativePlayback implements PlaybackPort {
       const mapped: PlaybackStateEvent = {
         state: event.state,
         readingId: event.readingId ?? null,
-        message: event.message,
+        message: event.message
       };
       for (const listener of this.listeners) listener(mapped);
     });
