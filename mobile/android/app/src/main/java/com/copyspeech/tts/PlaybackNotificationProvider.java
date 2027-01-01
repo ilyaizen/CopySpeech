@@ -48,15 +48,16 @@ final class PlaybackNotificationProvider implements MediaNotification.Provider {
         CharSequence title = metadata.title != null ? metadata.title : "CopySpeech";
         CharSequence text = metadata.artist != null ? metadata.artist : "Reading aloud";
 
-        PendingIntent toggle = PendingIntent.getService(
+        // Explicit, immutable broadcasts to the non-exported PlaybackControlReceiver.
+        PendingIntent toggle = PendingIntent.getBroadcast(
                 context,
                 1,
-                new Intent(context, PlaybackService.class).setAction(PlaybackService.ACTION_TOGGLE),
+                new Intent(context, PlaybackControlReceiver.class).setAction(PlaybackControlReceiver.ACTION_TOGGLE),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent stop = PendingIntent.getService(
+        PendingIntent stop = PendingIntent.getBroadcast(
                 context,
                 2,
-                new Intent(context, PlaybackService.class).setAction(PlaybackService.ACTION_STOP),
+                new Intent(context, PlaybackControlReceiver.class).setAction(PlaybackControlReceiver.ACTION_STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Action toggleAction = new NotificationCompat.Action.Builder(

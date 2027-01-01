@@ -83,6 +83,11 @@ final class PlaybackRules {
         return true;
     }
 
+    /** A selection without a nonce is not accepted: every legitimate sender (ProcessTextActivity) sends one. */
+    static boolean hasNonce(@Nullable String nonce) {
+        return nonce != null && !nonce.isEmpty();
+    }
+
     /** Adds an accepted nonce to the remembered list, keeping the newest REMEMBERED_NONCES. */
     static String rememberNonce(@Nullable String remembered, String nonce) {
         List<String> kept = new ArrayList<>();
@@ -164,11 +169,16 @@ final class PlaybackRules {
             return true;
         }
 
-        /** Returns true when a hold was up. */
+        /**
+         * Returns true when a hold was up. Also forgets a pending pre-begin refusal: releaseAll only runs on stop paths
+         * (stop, gate rejection, destroy), and the controller behind a stopped selection does not begin it. A new
+         * selection clears the refusal through hold() anyway.
+         */
         boolean releaseAll() {
             boolean wasHeld = held;
             held = false;
             owner = UNCLAIMED;
+            refuseBegin = false;
             return wasHeld;
         }
 

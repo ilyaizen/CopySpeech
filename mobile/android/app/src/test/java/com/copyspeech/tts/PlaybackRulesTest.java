@@ -164,6 +164,22 @@ public class PlaybackRulesTest {
     }
 
     @Test
+    public void releaseAllForgetsARefusalSoALaterPlayIsNotRefused() {
+        PlaybackRules.HoldLedger ledger = new PlaybackRules.HoldLedger();
+        ledger.hold();
+        ledger.cancel(0L);
+        ledger.releaseAll(); // the stop path of the gate rejection
+        assertFalse(ledger.consumeRefusedBegin(1L));
+    }
+
+    @Test
+    public void aSelectionWithoutANonceIsNotAccepted() {
+        assertFalse(PlaybackRules.hasNonce(null));
+        assertFalse(PlaybackRules.hasNonce(""));
+        assertTrue(PlaybackRules.hasNonce("abc"));
+    }
+
+    @Test
     public void cancelWithNothingHeldReportsNone() {
         PlaybackRules.HoldLedger ledger = new PlaybackRules.HoldLedger();
         assertEquals(PlaybackRules.HoldLedger.NONE, ledger.cancel(0L));

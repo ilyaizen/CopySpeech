@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -81,7 +82,7 @@ public class SynthesisHoldService extends Service {
 
     /** True once for a begin that arrives after the user stopped the selection before it began (within the window). */
     static synchronized boolean consumeRefusedBegin() {
-        return LEDGER.consumeRefusedBegin(System.currentTimeMillis());
+        return LEDGER.consumeRefusedBegin(SystemClock.elapsedRealtime());
     }
 
     /** The WebView found no pending selection, so a refusal for one that was discarded can never be needed. */
@@ -187,12 +188,12 @@ public class SynthesisHoldService extends Service {
     private void stopReadingFromNotification() {
         long previous;
         synchronized (SynthesisHoldService.class) {
-            previous = LEDGER.cancel(System.currentTimeMillis());
+            previous = LEDGER.cancel(SystemClock.elapsedRealtime());
             MAIN.removeCallbacks(UNCLAIMED_TIMEOUT);
         }
         Log.i(TAG, "Stop on hold notification: owner=" + previous + " (-1 = not begun yet, -2 = no hold)");
         CopySpeechPlaybackPlugin.discardPendingText();
-        boolean playerStopped = PlaybackService.stopFromHold();
+        boolean playerStopped = PlaybackService.stopFromNotification();
         Log.i(TAG, "PlaybackService stopped in-process: " + playerStopped);
         if (previous >= 0) PlaybackEvents.INSTANCE.emit("idle", previous, null);
         stopHold();

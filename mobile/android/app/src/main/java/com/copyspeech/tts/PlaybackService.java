@@ -53,8 +53,7 @@ public class PlaybackService extends MediaSessionService {
 
     private static final String TAG = "CopySpeechPlayback";
 
-    public static final String ACTION_TOGGLE = "com.copyspeech.tts.action.TOGGLE";
-    public static final String ACTION_STOP = "com.copyspeech.tts.action.STOP";
+
     public static final String ACTION_BIND = "com.copyspeech.tts.action.BIND_LOCAL";
 
     private static final String CHUNK_PREFIX = "speech-";
@@ -104,8 +103,8 @@ public class PlaybackService extends MediaSessionService {
     @Nullable
     private static volatile PlaybackService current;
 
-    /** Stop from the hold notification: calls stop() on the running service. Returns false when none is running. */
-    static boolean stopFromHold() {
+    /** Stop from a notification (ours, or the hold's): calls stop() on the running service. False when none is running. */
+    static boolean stopFromNotification() {
         PlaybackService service = current;
         if (service == null) return false;
         service.stop();
@@ -250,16 +249,8 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
-        String action = intent != null ? intent.getAction() : null;
-        if (ACTION_STOP.equals(action)) {
-            Log.i(TAG, "Stop intent received: active=" + activeReadingId);
-            stop();
-            return START_NOT_STICKY;
-        }
-        if (ACTION_TOGGLE.equals(action)) {
-            toggleFromNotification();
-            return START_STICKY;
-        }
+        // The service is exported for the media session (system UI, Bluetooth, headsets). Our notification actions
+        // go through PlaybackControlReceiver, so no custom start action is handled here.
         return super.onStartCommand(intent, flags, startId);
     }
 
@@ -459,12 +450,14 @@ public class PlaybackService extends MediaSessionService {
         pauseAllPlayersAndStopSelf();
     }
 
-    private void toggleFromNotification() {
-        if (player == null) return;
-        if (player.isPlaying()) {
-            pause();
+    /** Play/pause from the notification, called in-process by PlaybackControlReceiver. No-op when not running. */
+    static void togglePlaybackFromNotification() {
+        PlaybackService service = current;
+        if (service == null || service.player == null) return;
+        if (service.player.isPlaying()) {
+            service.pause();
         } else {
-            resume();
+            service.resume();
         }
     }
 

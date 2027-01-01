@@ -104,13 +104,13 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
      * last activity intent (with its extras), so the nonce of the last one consumed is persisted.
      */
     private boolean acceptNonce(@Nullable String nonce) {
+        // Without a nonce a foreign app could start MainActivity with READ_ALOUD and have arbitrary text read.
+        if (!PlaybackRules.hasNonce(nonce)) return false;
         SharedPreferences prefs = getContext().getSharedPreferences(INTENT_PREFS, Context.MODE_PRIVATE);
         String seen = prefs.getString(KEY_SEEN_NONCES, null);
         if (!PlaybackRules.isNewIntentNonce(seen, nonce)) return false;
-        if (nonce != null) {
-            // commit(), not apply(): the nonce must reach disk before a process death can happen.
-            prefs.edit().putString(KEY_SEEN_NONCES, PlaybackRules.rememberNonce(seen, nonce)).commit();
-        }
+        // commit(), not apply(): the nonce must reach disk before a process death can happen.
+        prefs.edit().putString(KEY_SEEN_NONCES, PlaybackRules.rememberNonce(seen, nonce)).commit();
         return true;
     }
 
