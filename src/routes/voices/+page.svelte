@@ -6,7 +6,7 @@
   import StatusLine from "#lib/components/status-line.svelte";
   import { _ } from "svelte-i18n";
   import { hideSaveBar } from "#lib/stores/save-bar.svelte";
-  import { syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
+  import { serialSave, syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
   import ProfileManager from "#lib/components/engine/profile-manager.svelte";
   import type { AppConfig } from "#lib/types";
 
@@ -36,6 +36,8 @@
     try {
       const config = await invoke<AppConfig>("get_config");
       if (destroyed || seq !== loadSeq) return;
+      // A background reload must not replace edits typed while it was in flight.
+      if (!initial && hasChanges) return;
       localConfig = structuredClone(config);
       originalConfig = structuredClone(config);
     } catch (e) {
@@ -47,7 +49,10 @@
     }
   }
 
-  async function saveConfig() {
+  // Saves run one at a time. An overlapping save that answers late would mark an older copy as saved.
+  const saveConfig = serialSave(persistConfig);
+
+  async function persistConfig() {
     if (!localConfig) return;
     // Snapshot what is sent: edits made while the save is in flight must stay
     // dirty instead of being marked saved.
@@ -68,6 +73,8 @@
   }
 
   $effect(() => {
+    // Same as the settings page: read the config so that every edit re-runs this effect.
+    void JSON.stringify(localConfig);
     syncSaveBarOrAutoSave(
       hasChanges,
       localConfig?.general.experimental_enabled === true &&

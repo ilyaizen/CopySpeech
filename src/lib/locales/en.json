@@ -4,6 +4,7 @@
     "logoAlt": "CopySpeech logo"
   },
   "nav": {
+    "home": "Home",
     "play": "Play",
     "engine": "Engine",
     "settings": "Settings"
@@ -18,6 +19,9 @@
     "navAria": "Main navigation"
   },
   "common": {
+    "saving": "Saving...",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -49,7 +53,8 @@
     "volume": "Volume",
     "toggleTheme": "Toggle theme",
     "tryAgain": "Try again",
-    "moreInfo": "More info"
+    "moreInfo": "More info",
+    "unsavedChanges": "Unsaved changes"
   },
   "settings": {
     "title": "Settings",
@@ -58,13 +63,14 @@
       "history": "History",
       "effects": "Effects",
       "advanced": "Advanced",
-      "misc": "Misc",
+      "misc": "About",
       "playback": "Playback",
       "postProcess": "Post-Process"
     },
     "sections": {
       "general": "General",
       "startup": "Startup",
+      "startupAndCompanion": "Startup & companion",
       "appearance": "Appearance",
       "playback": "Playback",
       "hud": "HUD Overlay",
@@ -100,6 +106,7 @@
       "hud": "Waveform visualization and positioning",
       "about": "Version information and acknowledgments"
     },
+    "loadErrorDescription": "An error occurred while loading your settings.",
     "actions": {
       "save": "Save Changes",
       "cancel": "Cancel",
@@ -310,6 +317,12 @@
       "importTitle": "Import Settings",
       "importDescription": "Paste settings JSON below or upload a file",
       "pastePlaceholder": "Paste settings JSON here...",
+      "pleaseEnterOrUpload": "Please enter or upload settings JSON",
+      "missingKeys": "Invalid settings format. Missing keys: {keys}",
+      "invalidJsonFormat": "Invalid JSON format",
+      "resetButton": "Reset",
+      "importing": "Importing...",
+      "resetDescription": "This will restore all settings to their default values and open the initial setup wizard.",
       "resetTitle": "Reset All Settings?",
       "resetConfirm": "Reset & Restart Setup"
     },
@@ -656,6 +669,11 @@
     "errorNetwork": "Could not reach the engine. Try again.",
     "errorDetails": "Details",
     "errorOpenEngines": "Open Engines",
+    "errorLoadConfig": "Failed to load config: {error}",
+    "errorNotTauri": "Not running in Tauri environment",
+    "errorStillLoading": "Reading settings are still loading.",
+    "errorNoLongerInHistory": "This reading is no longer in history.",
+    "errorTextRestored": "Text restored. {error}",
     "errorDismiss": "Dismiss error"
   },
   "history": {
@@ -697,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "History cleanup completed",
+      "settingsSaved": "Settings saved",
       "settingsCopied": "Settings copied to clipboard",
       "settingsDownloaded": "Settings downloaded",
       "settingsImported": "Settings imported successfully",
@@ -800,6 +819,35 @@
   },
   "profiles": {
     "title": "Voice Profiles",
+    "dialog": {
+      "exportTitle": "Export Profile",
+      "importTitle": "Import Profile",
+      "deleteTitle": "Delete Profile",
+      "copy": "Copy",
+      "download": "Download",
+      "chooseFile": "Choose File",
+      "deleteConfirm": "Delete {name}? This cannot be undone.",
+      "readFailed": "Failed to read file",
+      "pasteOrUpload": "Paste or upload profile JSON",
+      "invalidProfile": "Invalid profile: missing required fields (id, name, engine, voice, speed, pitch, effects)",
+      "invalidJson": "Invalid JSON"
+    },
+    "templates": {
+      "blank": "Custom (blank)",
+      "kitten": "Kitten-style",
+      "piper": "Piper-style",
+      "kokoro": "Kokoro-style",
+      "pocket": "Pocket-style"
+    },
+    "identity": "Identity",
+    "engineAndVoice": "Engine & Voice",
+    "setupCredentials": "Set up engine credentials →",
+    "captionsUnavailable": "Live word captions are unavailable for this engine.",
+    "manualVoice": "Manual Voice",
+    "manualVoiceTooltip": "Override the catalog voice id. Blank = provider default.",
+    "voiceIdTooltip": "Voice id for this engine. Blank = provider default.",
+    "copyName": "{name} copy",
+    "defaultProfileNote": "The Default profile is now a real profile. Duplicate it to create a named profile with independent engine, catalog voice, engine settings, speed, pitch and effect.",
     "sound": "Sound",
     "new": "New",
     "newFromTemplate": "New profile from template",
@@ -862,6 +910,10 @@
     "postProcessUnsupported": "The active template preserves every word and needs a voice model that reads emote tags. A rewrite template like Concise works on any engine."
   },
   "recent": {
+    "stopPlaybackFirst": "Stop playback before deleting readings.",
+    "deletedFromHistory": "Deleted from history",
+    "readingRenamed": "Reading renamed",
+    "textCopied": "Text copied",
     "viewAll": "View all history",
     "allEngines": "All engines",
     "allStatuses": "All statuses",
@@ -872,6 +924,9 @@
     "filterEngineAria": "Filter by engine",
     "filterStatusAria": "Filter by status",
     "selectAllAria": "Select all visible readings",
+    "selectAll": "Select all",
+    "deleteSelected": "Delete selected",
+    "deleteTitle": "{count, plural, one {Delete reading?} other {Delete # readings?}}",
     "restoreTitle": "Restore text, voice and speed",
     "generationFailed": "Generation failed",
     "rename": "Rename",
@@ -907,7 +962,7 @@
       "installFailed": "Failed to install update"
     },
     "status": {
-      "disabled": "Updates disabled",
+      "disabled": "Updates are turned off",
       "downloading": "Downloading {percent}%",
       "installing": "Installing...",
       "preparing": "Preparing...",

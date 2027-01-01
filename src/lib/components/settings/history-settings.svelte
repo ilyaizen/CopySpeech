@@ -1,7 +1,8 @@
 <script lang="ts">
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
   import { Slider } from "#lib/components/ui/slider/index.js";
-  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
+  import { Button } from "#lib/components/ui/button/index.js";
   import {
     AlertDialog,
     AlertDialogAction,
@@ -35,12 +36,12 @@
         label={$_("settings.history.generationsFolder")}
         tooltip={$_("settings.history.generationsFolderDescription")}
       >
-        <input
+        <Input
           id="persistent-dir"
           type="text"
-          class="border-input placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full max-w-64 rounded-md border bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          placeholder={$_("settings.history.generationsFolderPlaceholder")}
+          class="flex h-9 w-full max-w-64"
           bind:value={localConfig.history.persistent_dir}
+          placeholder={$_("settings.history.generationsFolderPlaceholder")}
         />
       </SettingRow>
     </div>
@@ -162,7 +163,7 @@
                     onRunCleanup();
                   }
                 }}
-                class={buttonVariants({ variant: "destructive" })}
+                variant="destructive"
               >
                 {$_("settings.history.cleanupDialog.confirm")}
               </AlertDialogAction>

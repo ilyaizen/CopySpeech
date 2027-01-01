@@ -11,6 +11,7 @@
   import { Copy, Download, Upload, X } from "@lucide/svelte";
   import { InlineStatus } from "#lib/inline-status.svelte";
   import StatusLine from "#lib/components/status-line.svelte";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { invoke } from "#lib/services/tauri";
   import type { VoiceProfile } from "#lib/types";
   import { isValidProfile, normalizeImportedProfile } from "./profile-validation";
@@ -34,6 +35,13 @@
   } = $props();
 
   const open = $derived(mode !== null);
+
+  // The translated sentence is split around a private slot so the profile name
+  // renders as its own escaped text node (never through {@html}).
+  const NAME_SLOT = "\uE000";
+  const deleteParts = $derived(
+    $_("profiles.dialog.deleteConfirm", { values: { name: NAME_SLOT } }).split(NAME_SLOT)
+  );
 
   let exportJson = $state("");
   let importJson = $state("");
@@ -86,7 +94,7 @@
       importError = null;
     };
     reader.onerror = () => {
-      importError = "Failed to read file";
+      importError = $_("profiles.dialog.readFailed");
     };
     reader.readAsText(file);
     input.value = "";
@@ -95,19 +103,18 @@
   function validateAndImport() {
     importError = null;
     if (!importJson.trim()) {
-      importError = "Paste or upload profile JSON";
+      importError = $_("profiles.dialog.pasteOrUpload");
       return;
     }
     try {
       const parsed = JSON.parse(importJson);
       if (!isValidProfile(parsed)) {
-        importError =
-          "Invalid profile: missing required fields (id, name, engine, voice, speed, pitch, effects)";
+        importError = $_("profiles.dialog.invalidProfile");
         return;
       }
       onImport(normalizeImportedProfile(parsed));
     } catch (e) {
-      importError = e instanceof SyntaxError ? "Invalid JSON" : String(e);
+      importError = e instanceof SyntaxError ? $_("profiles.dialog.invalidJson") : String(e);
     }
   }
 </script>
@@ -119,11 +126,11 @@
   >
     <DrawerTitle class="sr-only">
       {#if mode === "export"}
-        Export Profile
+        {$_("profiles.dialog.exportTitle")}
       {:else if mode === "import"}
-        Import Profile
+        {$_("profiles.dialog.importTitle")}
       {:else}
-        Delete Profile
+        {$_("profiles.dialog.deleteTitle")}
       {/if}
     </DrawerTitle>
 
@@ -131,11 +138,11 @@
       <div>
         <h3 class="text-lg font-semibold">
           {#if mode === "export"}
-            Export Profile
+            {$_("profiles.dialog.exportTitle")}
           {:else if mode === "import"}
-            Import Profile
+            {$_("profiles.dialog.importTitle")}
           {:else}
-            Delete Profile
+            {$_("profiles.dialog.deleteTitle")}
           {/if}
         </h3>
         {#if mode === "export" && profile}
@@ -152,21 +159,22 @@
 
     {#if mode === "export"}
       <div class="flex-1 overflow-hidden p-4">
-        <textarea
+        <Textarea
           readonly
-          class="bg-muted/50 border-border focus:ring-ring h-full w-full resize-none rounded-md border p-3 font-mono text-xs focus:ring-2 focus:outline-none"
-          value={exportJson}></textarea>
+          class="bg-muted/50 h-full w-full resize-none font-mono text-xs"
+          value={exportJson}
+        />
       </div>
       <StatusLine status={statusLine} class="px-4 pt-3" />
       <div class="border-border flex shrink-0 justify-end gap-2 border-t p-4">
         <Button variant="outline" onclick={onClose}>{$_("common.close")}</Button>
         <Button variant="outline" onclick={copyToClipboard}>
           <Copy class="me-2" size={16} />
-          Copy
+          {$_("profiles.dialog.copy")}
         </Button>
         <Button onclick={downloadJson} disabled={isDownloading}>
           <Download class="me-2" size={16} />
-          Download
+          {$_("profiles.dialog.download")}
         </Button>
       </div>
     {:else if mode === "import"}
@@ -181,14 +189,15 @@
           />
           <Button variant="outline" class="w-full" onclick={() => fileInput?.click()}>
             <Upload class="me-2" size={16} />
-            Choose File
+            {$_("profiles.dialog.chooseFile")}
           </Button>
         </label>
 
-        <textarea
-          class="bg-background border-border focus:ring-ring h-48 w-full resize-none rounded-md border p-3 font-mono text-xs focus:ring-2 focus:outline-none"
+        <Textarea
+          class="h-48 w-full resize-none font-mono text-xs"
           placeholder={$_("profiles.importPlaceholder")}
-          bind:value={importJson}></textarea>
+          bind:value={importJson}
+        />
 
         {#if importError}
           <div class="text-destructive bg-destructive/10 rounded-md p-3 text-sm">
@@ -200,13 +209,14 @@
         <Button variant="outline" onclick={onClose}>{$_("common.cancel")}</Button>
         <Button onclick={validateAndImport} disabled={!importJson.trim()}>
           <Upload class="me-2" size={16} />
-          Import Profile
+          {$_("profiles.dialog.importTitle")}
         </Button>
       </div>
     {:else if mode === "delete" && profile}
       <div class="flex-1 p-6">
         <p class="text-muted-foreground">
-          Delete <strong class="text-foreground">{profile.name}</strong>? This cannot be undone.
+          {deleteParts[0]}<strong class="text-foreground"><bdi>{profile.name}</bdi></strong
+          >{deleteParts[1]}
         </p>
       </div>
       <div class="border-border flex shrink-0 justify-end gap-2 border-t p-4">

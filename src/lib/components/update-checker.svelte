@@ -40,17 +40,35 @@
   let downloadedBytes = 0;
   let contentLength = 0;
 
-  onMount(async () => {
-    // Load config to check if updates are enabled (Tauri only; browser mode has no backend)
-    if (isTauri) {
-      try {
-        const config = await invoke<AppConfig>("get_config");
-        updateChecksEnabled = config.general.update_checks_enabled ?? true;
-      } catch {
-        // Default to enabled if config load fails
-        updateChecksEnabled = true;
-      }
+  // Reads the saved setting; Tauri only (browser mode has no backend).
+  async function readUpdateChecksEnabled() {
+    try {
+      const config = await invoke<AppConfig>("get_config");
+      updateChecksEnabled = config.general.update_checks_enabled ?? true;
+    } catch {
+      // Default to enabled if config load fails
+      updateChecksEnabled = true;
     }
+  }
+
+  // Settings saves in place, so the footer check re-reads the setting on config-changed.
+  // The Settings copy passes `enabled` from its own form and does not listen.
+  onMount(() => {
+    if (!isTauri || enabled !== undefined) return;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void listen("config-changed", () => void readUpdateChecksEnabled()).then((unlistenConfig) => {
+      if (disposed) unlistenConfig();
+      else stop = unlistenConfig;
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  });
+
+  onMount(async () => {
+    if (isTauri) await readUpdateChecksEnabled();
 
     // Listen for update check events from backend
     if (listenForBackendEvent && isTauri) {

@@ -88,15 +88,20 @@ Auto-save runs only when the experimental switch and the auto-save option are on
 
 ## Reset to defaults
 
-1. The user confirms the reset.
-2. `reset_config` syncs listening, tray, and debug state.
-3. It deletes `config.json`.
-4. It replaces the in-memory config with defaults.
-5. The page reloads its copy.
+1. The user clicks Reset (`settings/import-export-settings.svelte:179`), which opens a drawer. The confirm button (`:310`) calls `handleReset` (`:151-160`).
+2. `handleReset` awaits the page's `resetToDefaults` (`settings-page.svelte:513`, `onReset`), then closes the drawer (`:154`).
+3. `resetToDefaults` calls `reset_config`, which syncs listening, tray, and debug state.
+4. `reset_config` deletes `config.json` (`commands/config.rs:35-43`).
+5. `reset_config` replaces the in-memory config with defaults (`commands/config.rs:54`).
+6. The page fetches its copy again (`loadConfig`, `settings-page.svelte:267`). It then applies the font and language from that copy (`settings-page.svelte:268-270`). The window does not reload.
+7. The page emits `config-changed` (`settings-page.svelte:274`). Every listener re-syncs, including the shell (`+layout.svelte:137`), so the theme, language, and font update at once.
+8. `handleReset` navigates to `/onboarding` (`settings/import-export-settings.svelte:155`). The onboarding page reads `get_onboarding_status` (`routes/onboarding/+page.svelte:90`). Finishing it calls `complete_onboarding` (`:130`) and navigates to `/` (`:139`).
 
 Code: `src-tauri/src/commands/config.rs` (`reset_config`).
 
-`reset_config` does not emit `config-changed`. Other windows keep their old copy until another event arrives.
+`reset_config` does not emit `config-changed`. The page emits it after the command, so the reset reaches the other windows too. The global hotkey is not re-registered: `reset_config` has no hotkey call (`commands/config.rs:17-81`), so the shortcut keeps its current registration until the next register call.
+
+The setup wizard opens at once: step 8 above navigates to `/onboarding` after the reset. Relaunching the app is not needed.
 
 ## Import and export
 

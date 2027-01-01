@@ -17,17 +17,21 @@
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { invoke } from "#lib/services/tauri";
+  import { emit } from "@tauri-apps/api/event";
   import { InlineStatus } from "#lib/inline-status.svelte";
   import StatusLine from "#lib/components/status-line.svelte";
   import type Lenis from "lenis";
   import { getContext, onMount, onDestroy, tick } from "svelte";
   import { _ } from "svelte-i18n";
-  import { hideSaveBar } from "#lib/stores/save-bar.svelte";
-  import { syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
+  import { hideSaveBar, saveBar } from "#lib/stores/save-bar.svelte";
+  import { serialSave, syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
 
   import type { AppConfig, RetriggerMode } from "#lib/types";
   import { isHistoryEffective, isPostProcessEffective } from "#lib/experimental-gates";
   import { applyInterfaceFont } from "#lib/utils/interface-font";
+  import { friendlyHotkeyError } from "#lib/utils/hotkey-error";
+  import { setLocale } from "#lib/i18n";
+  import { resolveLocale } from "#lib/i18n/utils";
 
   const statusLine = new InlineStatus();
 
@@ -189,13 +193,48 @@
     }
   }
 
-  async function saveConfig() {
-    if (!localConfig) return;
+  // The backend re-registers the hotkey, updates the tray, and emits config-changed, which the
+  // layout uses to re-sync appearance and playback. Only frontend state read at startup is set here.
+  // Returns true when a registration failure was shown.
+  async function reportHotkeyError(): Promise<boolean> {
+    const hotkeyError = await invoke<string | null>("get_hotkey_error").catch(() => null);
+    if (hotkeyError) {
+      statusLine.show(
+        "error",
+        $_("toast.error.hotkeyRegistration", {
+          values: { error: friendlyHotkeyError(hotkeyError) }
+        })
+      );
+      return true;
+    }
+    return false;
+  }
+
+  // Saves run one at a time, so an older re-read cannot land after a newer save.
+  const saveConfig = serialSave(persistConfig);
+
+  async function persistConfig() {
+    const draft = localConfig;
+    if (!draft) return;
     try {
-      await invoke("set_config", { newConfig: localConfig });
-      originalConfig = JSON.parse(JSON.stringify(localConfig));
-      applyInterfaceFont(localConfig.general.mono_font_enabled);
-      window.location.reload();
+      const sent = JSON.stringify(draft);
+      await invoke("set_config", { newConfig: draft });
+      // The backend stores a normalized copy (version stamp, stripped .env keys). Adopt that copy so
+      // the form matches disk; replace the form only if the user has not edited since the save began.
+      const stored = await invoke<AppConfig>("get_config").catch(() => null);
+      // Apply what was actually saved, not the live object: the user may have edited since the save began.
+      // When the re-read fails, the snapshot taken before set_config is the saved value.
+      const saved: AppConfig = stored ?? JSON.parse(sent);
+      originalConfig = JSON.parse(JSON.stringify(saved));
+      if (stored && JSON.stringify(localConfig) === sent) {
+        localConfig = JSON.parse(JSON.stringify(stored));
+      }
+      applyInterfaceFont(saved.general.mono_font_enabled);
+      setLocale(resolveLocale(saved.general.locale, navigator.language));
+      // InlineStatus holds one message, so a success written after the hotkey error would hide it.
+      if (!(await reportHotkeyError())) {
+        statusLine.show("success", $_("toast.success.settingsSaved"));
+      }
     } catch (e) {
       console.error("Failed to save config:", e);
       statusLine.show("error", $_("toast.error.saveFailed", { values: { error: String(e) } }));
@@ -208,6 +247,9 @@
   }
 
   $effect(() => {
+    // hasChanges stays true across edits made after a save began, so the effect would not re-run
+    // for them. Reading the config makes every edit re-run it, which restarts the auto-save debounce.
+    void JSON.stringify(localConfig);
     syncSaveBarOrAutoSave(
       hasChanges,
       localConfig?.general.experimental_enabled === true &&
@@ -223,6 +265,13 @@
   async function resetToDefaults() {
     await invoke("reset_config");
     await loadConfig();
+    if (originalConfig) {
+      applyInterfaceFont(originalConfig.general.mono_font_enabled);
+      setLocale(resolveLocale(originalConfig.general.locale, navigator.language));
+    }
+    // reset_config emits no event. Emitting config-changed runs every shell listener
+    // (layout theme/font/playback, header, footer, listening, animations) against the reset config.
+    await emit("config-changed").catch((e) => console.error("Failed to re-sync the shell:", e));
   }
 
   function handleImport(config: AppConfig) {
@@ -241,13 +290,7 @@
   onMount(async () => {
     document.addEventListener("scroll", onDocumentScroll, { capture: true, passive: true });
     await loadConfig();
-    // saveConfig reloads the page, so this also reports a failed re-register.
-    const hotkeyError = await invoke<string | null>("get_hotkey_error").catch(() => null);
-    if (hotkeyError)
-      statusLine.show(
-        "error",
-        $_("toast.error.hotkeyRegistration", { values: { error: hotkeyError } })
-      );
+    await reportHotkeyError();
   });
 
   onDestroy(() => {
@@ -268,19 +311,21 @@
       </div>
     </div>
   {:else if localConfig}
-    <div class="flex min-w-0 flex-col items-stretch gap-4 md:flex-row md:items-start">
+    <div
+      class="mx-auto flex w-full max-w-[56rem] min-w-0 flex-col items-stretch gap-4 md:flex-row md:items-start"
+    >
       <!-- Left sidebar: each entry scrolls to its section -->
       <aside class="min-w-0 shrink-0 self-stretch md:w-36">
         <nav class="sticky top-0">
           <div class="flex flex-wrap gap-1 md:flex-col">
             {#each visibleSections as section (section.id)}
               <button
-                class="side-nav-button settings-nav-button focus-visible:ring-ring flex items-center rounded-md px-2 py-1.5 text-start font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none md:w-full {activeSection ===
+                class="side-nav-button settings-nav-button focus-visible:ring-ring flex items-center rounded-md px-2 py-2 text-start font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none md:w-full {activeSection ===
                 section.id
                   ? 'text-foreground'
                   : 'text-muted-foreground hover:text-foreground'}"
                 aria-controls={section.id}
-                aria-current={activeSection === section.id ? "page" : undefined}
+                aria-current={activeSection === section.id ? "location" : undefined}
                 onclick={() => scrollToSection(section.id)}
               >
                 <span class="side-nav-label">{$_(section.labelKey)}</span>
@@ -291,14 +336,13 @@
       </aside>
 
       <!-- Main content: one card per section, settings grouped inside -->
-      <main class="min-w-0 flex-1 space-y-4 pb-20">
-        <StatusLine status={statusLine} />
+      <div class="min-w-0 flex-1 space-y-4 pb-20">
         <section
           id="general"
           aria-label={$_("settings.tabs.general")}
-          class="settings-card bg-card scroll-mt-4 rounded-lg border"
+          class="settings-card scroll-mt-4"
         >
-          <h2 class="mb-3 text-base font-semibold">{$_("settings.tabs.general")}</h2>
+          <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.general")}</h2>
           <div>
             <div>
               <h3 class="settings-category mb-3">
@@ -344,8 +388,16 @@
                 {/if}
               </div>
             </div>
+          </div>
+        </section>
 
-            <div class="settings-separator border-border my-5 border-t"></div>
+        <!-- Startup and companion get their own card so General stays one task per card -->
+        <section
+          aria-label={$_("settings.sections.startupAndCompanion")}
+          class="settings-card scroll-mt-4"
+        >
+          <h2 class="mb-3 text-lg font-semibold">{$_("settings.sections.startupAndCompanion")}</h2>
+          <div>
             <div>
               <h3 class="settings-category mb-3">
                 {$_("settings.sections.startup")}
@@ -366,9 +418,9 @@
         <section
           id="playback"
           aria-label={$_("settings.tabs.playback")}
-          class="settings-card bg-card scroll-mt-4 rounded-lg border"
+          class="settings-card scroll-mt-4"
         >
-          <h2 class="mb-3 text-base font-semibold">{$_("settings.tabs.playback")}</h2>
+          <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.playback")}</h2>
           <PlaybackSettings bind:localConfig {retriggerModeOptions} />
         </section>
 
@@ -376,9 +428,9 @@
           id="advanced"
           aria-label={$_("settings.tabs.advanced")}
           tabindex="-1"
-          class="settings-card focus-visible:ring-ring bg-card scroll-mt-4 rounded-lg border outline-none focus-visible:ring-2"
+          class="settings-card focus-visible:ring-ring scroll-mt-4 outline-none focus-visible:ring-2"
         >
-          <h2 class="mb-3 text-base font-semibold">{$_("settings.tabs.advanced")}</h2>
+          <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.advanced")}</h2>
           <div>
             <div>
               <h3 class="settings-category mb-3">
@@ -429,9 +481,9 @@
           <section
             id="history"
             aria-label={$_("settings.tabs.history")}
-            class="settings-card bg-card scroll-mt-4 rounded-lg border"
+            class="settings-card scroll-mt-4"
           >
-            <h2 class="mb-3 text-base font-semibold">{$_("settings.tabs.history")}</h2>
+            <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.history")}</h2>
             <HistorySettings bind:localConfig onRunCleanup={handleRunCleanup} />
           </section>
         {/if}
@@ -440,19 +492,15 @@
           <section
             id="postProcess"
             aria-label={$_("settings.tabs.postProcess")}
-            class="settings-card bg-card scroll-mt-4 rounded-lg border"
+            class="settings-card scroll-mt-4"
           >
-            <h2 class="mb-3 text-base font-semibold">{$_("settings.tabs.postProcess")}</h2>
+            <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.postProcess")}</h2>
             <PostProcessSettings bind:localConfig />
           </section>
         {/if}
 
-        <section
-          id="about"
-          aria-label={$_("settings.tabs.misc")}
-          class="settings-card bg-card scroll-mt-4 rounded-lg border"
-        >
-          <h2 class="mb-3 text-base font-semibold">{$_("settings.tabs.misc")}</h2>
+        <section id="about" aria-label={$_("settings.tabs.misc")} class="settings-card scroll-mt-4">
+          <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.misc")}</h2>
           <OtherSettings bind:localConfig showDebugMode={true}>
             <div class="settings-separator border-border my-5 border-t"></div>
             <div>
@@ -467,7 +515,7 @@
             </div>
           </OtherSettings>
         </section>
-      </main>
+      </div>
     </div>
     <About />
   {:else}
@@ -475,10 +523,19 @@
       <div class="mx-auto w-full max-w-sm text-center">
         <h2 class="mb-2 text-xl font-semibold">{$_("toast.error.loadSettings")}</h2>
         <p class="text-muted-foreground mb-4">
-          {errors.load || "An error occurred while loading your settings."}
+          {errors.load || $_("settings.loadErrorDescription")}
         </p>
         <Button onclick={loadConfig}>{$_("settings.actions.tryAgain")}</Button>
       </div>
     </div>
   {/if}
+  <!-- Sticks to the bottom of the scroll container, so it stays in view at any scroll position. -->
+  <div class="sticky bottom-0 z-[60] h-0">
+    <StatusLine
+      status={statusLine}
+      class="border-border bg-card absolute start-4 end-4 rounded-md border px-4 py-2.5 break-words shadow-lg sm:start-auto sm:max-w-sm {saveBar.visible
+        ? 'bottom-[4.0625rem]'
+        : 'bottom-2'}"
+    />
+  </div>
 </div>

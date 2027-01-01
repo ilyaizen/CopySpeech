@@ -4,6 +4,7 @@
     "logoAlt": "הלוגו של CopySpeech"
   },
   "nav": {
+    "home": "בית",
     "play": "הפעל",
     "engine": "מנוע",
     "settings": "הגדרות"
@@ -18,6 +19,9 @@
     "navAria": "ניווט ראשי"
   },
   "common": {
+    "saving": "שומר...",
+    "enabled": "מופעל",
+    "disabled": "מושבת",
     "loading": "טוען...",
     "save": "שמור",
     "cancel": "ביטול",
@@ -49,7 +53,8 @@
     "volume": "עוצמה",
     "toggleTheme": "החלפת ערכת נושא",
     "tryAgain": "נסה שוב",
-    "moreInfo": "מידע נוסף"
+    "moreInfo": "מידע נוסף",
+    "unsavedChanges": "שינויים שלא נשמרו"
   },
   "settings": {
     "title": "הגדרות",
@@ -58,13 +63,14 @@
       "history": "היסטוריה",
       "effects": "אפקטים",
       "advanced": "מתקדם",
-      "misc": "שונות",
+      "misc": "אודות",
       "playback": "השמעה",
       "postProcess": "עיבוד לאחר"
     },
     "sections": {
       "general": "כללי",
       "startup": "הפעלה",
+      "startupAndCompanion": "הפעלה ו-Companion",
       "appearance": "מראה",
       "playback": "השמעה",
       "hud": "שכבת HUD",
@@ -77,7 +83,8 @@
       "effects": "אפקטים",
       "appInfo": "מידע על האפליקציה",
       "importExport": "ייבוא / ייצוא",
-      "audioDelivery": "העברת שמע"
+      "audioDelivery": "העברת שמע",
+      "browserCompanion": "Companion לדפדפן"
     },
     "categories": {
       "general": "כללי",
@@ -99,6 +106,7 @@
       "hud": "הדמיית גלי קול ומיקום",
       "about": "מידע על הגרסה וקרדיטים"
     },
+    "loadErrorDescription": "אירעה שגיאה בטעינת ההגדרות שלך.",
     "actions": {
       "save": "שמור שינויים",
       "cancel": "ביטול",
@@ -309,6 +317,12 @@
       "importTitle": "ייבוא הגדרות",
       "importDescription": "הדבק למטה JSON של הגדרות או העלה קובץ",
       "pastePlaceholder": "הדבק כאן JSON של הגדרות...",
+      "pleaseEnterOrUpload": "הזן או העלה JSON של הגדרות",
+      "missingKeys": "פורמט ההגדרות לא תקין. מפתחות חסרים: {keys}",
+      "invalidJsonFormat": "פורמט JSON לא תקין",
+      "resetButton": "איפוס",
+      "importing": "מייבא...",
+      "resetDescription": "פעולה זו תשחזר את כל ההגדרות לערכי ברירת המחדל ותפתח את אשף ההגדרה הראשונית.",
       "resetTitle": "לאפס את כל ההגדרות?",
       "resetConfirm": "אפס והפעל מחדש את ההגדרה הראשונית"
     },
@@ -595,7 +609,12 @@
     "daemonIdleTimeoutHint": "כבה מנוע מקומי פעיל לאחר פרק הזמן הזה ללא קריאה, כדי לשחרר את הזיכרון. הקריאה הבאה תפעיל אותו מחדש (הפעלה קרה).",
     "installCuda": "התקן זמן ריצה של GPU של NVIDIA",
     "installCudaHint": "הפעל כאשר הפרופיל משתמש בהאצת GPU. התקנה מחדש משנה את זמן הריצה של המנוע.",
-    "installFailed": "ההתקנה נכשלה",
+    "installFailed": "לא ניתן להתקין את {engine}. פרטים נמצאים ביומן ההתקנה.",
+    "uv": {
+      "title": "מנועים מקומיים דורשים את uv",
+      "failedStart": "מתקין uv לא התחיל. בדוק את יומן ההתקנה.",
+      "failedNotFound": "מתקין uv הסתיים, אבל CopySpeech לא מוצא את uv. בדוק את יומן ההתקנה."
+    },
     "saveBeforeTestFailed": "שמור את השינויים לפני הבדיקה.",
     "installConsoleHint": "הפלט של המתקין מוצג בחלון הקונסולה שלו. לחצו על מקש בחלון הזה כדי לסגור אותו.",
     "installDone": "ההתקנה הושלמה",
@@ -607,7 +626,7 @@
     "piperPerVoiceHint": "בחר קולות להורדה (כל אחד הוא דגם נפרד).",
     "uninstall": "הסר התקנה",
     "uninstallDone": "ההתקנה הוסרה",
-    "uninstallFailed": "הסרת ההתקנה נכשלה",
+    "uninstallFailed": "לא ניתן להסיר את ההתקנה של {engine}.",
     "uninstallConfirm": "להסיר את קבצי המנוע והקבצים הבינאריים שלו? הדגמים שהורדו יימחקו. פרופילים שמשתמשים בו יפסיקו לפעול עד להתקנה מחדש.",
     "binaryHint": "מתקין קובץ הרצה משורת פקודה. אין הורדת דגם.",
     "binaryInstalled": "הותקן ומוכן."
@@ -643,7 +662,19 @@
     "nowReadingAria": "קורא כעת",
     "textLabel": "טקסט לקריאה בקול",
     "controlsAria": "פקדי קריאה",
-    "restored": "הטקסט, הקול והמהירות שוחזרו. גובה הצליל והאפקטים משתמשים בפרופיל הנוכחי."
+    "restored": "הטקסט, הקול והמהירות שוחזרו. גובה הצליל והאפקטים משתמשים בפרופיל הנוכחי.",
+    "errorNotInstalled": "מנוע הקול אינו מותקן. הגדר אותו בעמוד המנועים ונסה שוב.",
+    "errorBadKey": "המנוע דחה את מפתח ה-API. בדוק את המפתח בעמוד המנועים ונסה שוב.",
+    "errorTimeout": "המנוע לקח יותר מדי זמן להגיב. נסה שוב.",
+    "errorNetwork": "לא ניתן להגיע למנוע. נסה שוב.",
+    "errorDetails": "פרטים",
+    "errorOpenEngines": "פתח את המנועים",
+    "errorLoadConfig": "לא ניתן לטעון את התצורה: {error}",
+    "errorNotTauri": "לא פועל בסביבת Tauri",
+    "errorStillLoading": "הגדרות ההקראה עדיין נטענות.",
+    "errorNoLongerInHistory": "ההקראה הזו כבר לא נמצאת בהיסטוריה.",
+    "errorTextRestored": "הטקסט שוחזר. {error}",
+    "errorDismiss": "הסתר שגיאה"
   },
   "history": {
     "title": "היסטוריה",
@@ -684,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "ניקוי ההיסטוריה הושלם",
+      "settingsSaved": "ההגדרות נשמרו",
       "settingsCopied": "ההגדרות הועתקו ללוח",
       "settingsDownloaded": "ההגדרות הורדו",
       "settingsImported": "ההגדרות יובאו בהצלחה",
@@ -739,7 +771,34 @@
     "installingEngine": "מתקין את {engine} (פעם אחת)",
     "engineReady": "{engine} מותקן ומוכן.",
     "engineInstallHint": "ההורדה מוצגת כאן. מעדיפים לדלג? Edge-TTS עובד מיד.",
-    "installEngineCta": "התקן את {engine} והתחל"
+    "installEngineCta": "התקן את {engine} והתחל",
+    "companion": {
+      "stepLabel": "שלב 2 מתוך 2",
+      "title": "הקרא בקול כל טקסט שנבחר באינטרנט",
+      "subtitle": "הוסף את CopySpeech Companion להדגשה מילה אחר מילה בדפדפן שלך.",
+      "skipForNow": "דלג בינתיים",
+      "finish": "סיום"
+    }
+  },
+  "companion": {
+    "connectedTitle": "CopySpeech Companion מחובר",
+    "connectedHint": "לחץ על Alt+Shift+T או על הלחצן הימני של העכבר בטקסט שנבחר – הקרא עם CopySpeech.\u200f",
+    "setupAnotherBrowser": "הגדר בדפדפן אחר",
+    "revealFolder": "הצג את התיקייה",
+    "copyFolderPath": "העתק את נתיב התיקייה",
+    "copied": "הועתק",
+    "copyUrl": "העתק את כתובת ההרחבות",
+    "copiedUrl": "{url} הועתק",
+    "chooseBrowser": "בחר דפדפן",
+    "setupInBrowser": "הגדר ב-{browser}",
+    "storeDescription": "התקן את CopySpeech Companion מ-Chrome Web Store כדי לקרוא דפי אינטרנט עם הדגשה חיה.",
+    "installFromStore": "התקן מ-Web Store",
+    "noBrowserDetected": "לא זוהה דפדפן מבוסס Chromium. טען ידנית את תיקיית התוסף בכל דפדפן מבוסס Chromium.\u200f",
+    "step1Prefix": "הדבק",
+    "step1Suffix": "בשורת הכתובת של הדפדפן (הועתק עבורך).",
+    "step2": "הפעל את מצב המפתחים בפינה הימנית העליונה.",
+    "step3": "גרור את תיקיית chrome המודגשת מחלון הקבצים אל לשונית ההרחבות.",
+    "waitingForDrop": "ממתין לשחרור התוסף – מתחבר אוטומטית"
   },
   "effects": {
     "title": "אפקטים קוליים",
@@ -760,7 +819,37 @@
   },
   "profiles": {
     "title": "פרופילי קול",
+    "dialog": {
+      "exportTitle": "ייצוא פרופיל",
+      "importTitle": "ייבוא פרופיל",
+      "deleteTitle": "מחיקת פרופיל",
+      "copy": "העתקה",
+      "download": "הורדה",
+      "chooseFile": "בחר קובץ",
+      "deleteConfirm": "למחוק את {name}? אי אפשר לבטל את הפעולה.",
+      "readFailed": "קריאת הקובץ נכשלה",
+      "pasteOrUpload": "הדבק או העלה JSON של פרופיל",
+      "invalidProfile": "פרופיל לא תקין: חסרים שדות חובה (id, name, engine, voice, speed, pitch, effects)",
+      "invalidJson": "JSON לא תקין"
+    },
+    "templates": {
+      "blank": "מותאם אישית (ריק)",
+      "kitten": "בסגנון Kitten",
+      "piper": "בסגנון Piper",
+      "kokoro": "בסגנון Kokoro",
+      "pocket": "בסגנון Pocket"
+    },
+    "identity": "זהות",
+    "engineAndVoice": "מנוע וקול",
+    "setupCredentials": "הגדר פרטי גישה למנוע ←",
+    "captionsUnavailable": "כתוביות מילה-במילה בזמן אמת אינן זמינות למנוע הזה.",
+    "manualVoice": "קול ידני",
+    "manualVoiceTooltip": "עוקף את מזהה הקול מהקטלוג. ריק = ברירת המחדל של הספק.",
+    "voiceIdTooltip": "מזהה הקול למנוע הזה. ריק = ברירת המחדל של הספק.",
+    "copyName": "{name} (עותק)",
+    "defaultProfileNote": "פרופיל ברירת המחדל הוא כעת פרופיל רגיל. שכפל אותו כדי ליצור פרופיל בעל שם, עם מנוע, קול מהקטלוג, הגדרות מנוע, מהירות, גובה ואפקט משלו.",
     "sound": "סאונד",
+    "new": "חדש",
     "newFromTemplate": "פרופיל חדש מתבנית",
     "activeProfile": "פרופיל פעיל",
     "startFrom": "התחל מ-",
@@ -821,6 +910,10 @@
     "postProcessUnsupported": "התבנית הפעילה שומרת על כל מילה ודורשת מודל קול שקורא תגיות רגש. תבנית שכתוב כמו Concise עובדת עם כל מנוע."
   },
   "recent": {
+    "stopPlaybackFirst": "עצור את ההשמעה לפני מחיקת הקראות.",
+    "deletedFromHistory": "נמחק מההיסטוריה",
+    "readingRenamed": "ההקראה שונתה שמה",
+    "textCopied": "הטקסט הועתק",
     "viewAll": "הצג את כל ההיסטוריה",
     "allEngines": "כל המנועים",
     "allStatuses": "כל הסטטוסים",
@@ -831,6 +924,9 @@
     "filterEngineAria": "סנן לפי מנוע",
     "filterStatusAria": "סנן לפי סטטוס",
     "selectAllAria": "בחר את כל ההקראות הגלויות",
+    "selectAll": "בחר הכל",
+    "deleteSelected": "מחיקת הנבחרים",
+    "deleteTitle": "{count, plural, one {למחוק את ההקראה?} two {למחוק # הקראות?} other {למחוק # הקראות?}}",
     "restoreTitle": "שחזר טקסט, קול ומהירות",
     "generationFailed": "היצירה נכשלה",
     "rename": "שנה שם",

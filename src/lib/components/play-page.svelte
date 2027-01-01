@@ -402,7 +402,7 @@
       lastSavedJson = snapshotConfig()?.json ?? null;
     } catch (e) {
       if (destroyed || seq !== configSeq) return;
-      error = `Failed to load config: ${e}`;
+      error = $_("play.errorLoadConfig", { values: { error: String(e) } });
       if (!config) {
         config = mockConfig;
         lastSavedJson = snapshotConfig()?.json ?? null;
@@ -548,7 +548,7 @@
   // `fresh` skips the saved audio history already holds for this text.
   async function handleGenerate(fresh = false) {
     if (!isTauri) {
-      error = "Not running in Tauri environment";
+      error = $_("play.errorNotTauri");
       return;
     }
     // A settings save that fails must block synthesis: the backend would read
@@ -557,7 +557,7 @@
     try {
       await flushPendingConfigSave();
     } catch (e) {
-      error = `Failed to save settings: ${e}`;
+      error = $_("toast.error.saveFailed", { values: { error: String(e) } });
       return;
     }
     generating = true;
@@ -586,7 +586,7 @@
     lastPlayedContent = null;
     error = null;
     try {
-      if (!config) throw new Error("Reading settings are still loading.");
+      if (!config) throw new Error($_("play.errorStillLoading"));
       const profile = historyProfile(reading.items[0], config.tts.profiles);
       config.tts.profiles = config.tts.profiles.map((p) => (p.id === profile.id ? profile : p));
       config.tts.active_profile_id = profile.id;
@@ -600,7 +600,7 @@
       if (regenerate) await handleGenerate(true);
       else statusLine.show("success", $_("play.restored"));
     } catch (e) {
-      error = `Text restored. ${e}`;
+      error = $_("play.errorTextRestored", { values: { error: String(e) } });
     }
     document.getElementById("reading-text")?.focus();
   }
@@ -614,7 +614,7 @@
       replaceState(window.location.pathname, {});
       const reading = groupHistoryReadings(historyStore.items).find((r) => r.id === readingId);
       if (reading) await restoreReading(reading, params.get("regenerate") === "1");
-      else error = "This reading is no longer in history.";
+      else error = $_("play.errorNoLongerInHistory");
     }
 
     if (isTauri) {
@@ -655,7 +655,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="flex min-w-0 flex-1 flex-col gap-4">
-  <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_14rem]">
+  <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 min-[560px]:grid-cols-[minmax(0,1fr)_14rem]">
     <section aria-labelledby="reader-heading" class="flex min-w-0 flex-col gap-3">
       <h2 id="reader-heading" class="sr-only">{$_("play.readAloud")}</h2>
       {#if caption}
@@ -671,7 +671,7 @@
             animated: captionAnimated,
             resetKey: captionText
           }))}
-          class="border-input bg-card dark:bg-input/30 relative isolate min-h-48 flex-1 overflow-y-auto rounded-md border p-4 text-base leading-relaxed whitespace-pre-wrap shadow-xs"
+          class="border-input bg-well relative isolate min-h-48 flex-1 overflow-y-auto rounded-md border p-4 text-base leading-relaxed whitespace-pre-wrap [box-shadow:var(--well-inset-shadow)]"
         >
           {#each captionWords as word, i (word.offset)}<span
               data-word-offset={word.offset}

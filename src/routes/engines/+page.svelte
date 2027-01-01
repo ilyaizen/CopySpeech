@@ -17,7 +17,7 @@
   import { firstEnvKeyConflict } from "#lib/components/engine/env-keys";
   import type { CredentialTarget } from "#lib/components/engine/engine-meta";
   import { hideSaveBar } from "#lib/stores/save-bar.svelte";
-  import { syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
+  import { serialSave, syncSaveBarOrAutoSave, flushAutoSave } from "#lib/stores/auto-save.svelte";
   import EngineSetup from "#lib/components/engine/engine-setup.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Loader2 } from "@lucide/svelte";
@@ -71,11 +71,16 @@
     return config?.tts[engine];
   }
 
-  async function performSave() {
+  // Saves run one at a time: an older answer that lands last would mark its copy as saved.
+  const performSave = serialSave(persistConfig);
+
+  async function persistConfig() {
     if (!localConfig) return;
+    const sent = JSON.stringify(localConfig);
     try {
       await invoke("set_config", { newConfig: localConfig });
-      originalConfig = JSON.parse(JSON.stringify(localConfig));
+      // Mark only what was sent as saved. An edit made while the save was in flight stays unsaved.
+      originalConfig = JSON.parse(sent);
       statusLine.show("success", $_("engine.saveBar.saveChanges"));
     } catch (e) {
       console.error("Failed to save config:", e);
@@ -115,6 +120,8 @@
   }
 
   $effect(() => {
+    // Same as the settings page: read the config so that every edit re-runs this effect.
+    void JSON.stringify(localConfig);
     syncSaveBarOrAutoSave(
       hasChanges,
       localConfig?.general.experimental_enabled === true &&

@@ -2,7 +2,7 @@
   import { getContext, tick, untrack } from "svelte";
   import type Lenis from "lenis";
   import { _ } from "svelte-i18n";
-  import { Button } from "#lib/components/ui/button/index.js";
+  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -10,6 +10,7 @@
     DropdownMenuItem
   } from "#lib/components/ui/dropdown-menu/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import {
     Collapsible as CollapsibleRoot,
     CollapsibleTrigger,
@@ -176,15 +177,21 @@
   // command/args/voice into the profile; editing never touches the template.
   const LOCAL_TEMPLATES: {
     id: string;
-    label: string;
+    labelKey: string;
     command: string;
     args_template: string[];
     voice: string;
   }[] = [
-    { id: "blank", label: "Custom (blank)", command: "", args_template: [], voice: "" },
+    {
+      id: "blank",
+      labelKey: "profiles.templates.blank",
+      command: "",
+      args_template: [],
+      voice: ""
+    },
     {
       id: "kitten",
-      label: "Kitten-style",
+      labelKey: "profiles.templates.kitten",
       command: "uv",
       args_template: [
         "run",
@@ -205,7 +212,7 @@
     },
     {
       id: "piper",
-      label: "Piper-style",
+      labelKey: "profiles.templates.piper",
       command: "uv",
       args_template: [
         "run",
@@ -224,7 +231,7 @@
     },
     {
       id: "kokoro",
-      label: "Kokoro-style",
+      labelKey: "profiles.templates.kokoro",
       command: "uv",
       args_template: [
         "run",
@@ -243,7 +250,7 @@
     },
     {
       id: "pocket",
-      label: "Pocket-style",
+      labelKey: "profiles.templates.pocket",
       command: "uv",
       args_template: [
         "run",
@@ -352,8 +359,10 @@
     return credentialsResolved[active.engine] === false;
   });
 
+  // Load once per mount. Reading catalog and catalogLoading here would re-run the effect after
+  // every attempt, so an empty or failed answer would repeat the call without end.
   $effect(() => {
-    void loadEngineCatalog();
+    untrack(() => void loadEngineCatalog());
   });
 
   async function loadEngineCatalog() {
@@ -670,7 +679,7 @@
     if (!active) return;
     const copy: VoiceProfile = JSON.parse(JSON.stringify(active));
     copy.id = makeId();
-    copy.name = `${active.name} copy`;
+    copy.name = $_("profiles.copyName", { values: { name: active.name } });
     localConfig.tts.profiles = [...profiles, copy];
     selectProfile(copy.id);
     statusLine.show("success", $_("profiles.toast.duplicated"));
@@ -746,7 +755,7 @@
     <div class="ms-auto flex flex-wrap justify-end gap-1.5 rtl:justify-start">
       <DropdownMenu>
         <DropdownMenuTrigger
-          class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap shadow-xs"
+          class={buttonVariants({ size: "sm" })}
           title={$_("profiles.newFromTemplate")}
         >
           <Plus size={14} />
@@ -797,11 +806,11 @@
   </SettingRow>
 
   {#if active}
-    <section class="settings-card bg-card rounded-lg border">
+    <section class="settings-card">
       <div class="space-y-4">
         <!-- Identity -->
         <section class="settings-separator border-b pb-4">
-          <p class="settings-category mb-2">Identity</p>
+          <p class="settings-category mb-2">{$_("profiles.identity")}</p>
           <SettingRow label={$_("common.name")}>
             <Input bind:value={localConfig.tts.profiles[activeIndex].name} class="w-56" />
           </SettingRow>
@@ -809,7 +818,7 @@
 
         <!-- Engine & Voice -->
         <section class="settings-separator space-y-2 border-b pb-4">
-          <p class="settings-category">Engine & Voice</p>
+          <p class="settings-category">{$_("profiles.engineAndVoice")}</p>
           <SettingRow label={$_("common.engine")}>
             <div class="w-56 space-y-1">
               <Select
@@ -824,13 +833,13 @@
                   class="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline dark:text-amber-400"
                 >
                   <AlertTriangle size={12} />
-                  Set up engine credentials →
+                  {$_("profiles.setupCredentials")}
                 </a>
               {/if}
               {#if activeEngineCatalogEntry && !activeEngineCatalogEntry.supports_captions}
                 <p class="text-muted-foreground inline-flex items-center gap-1 text-xs">
                   <AlertTriangle size={12} />
-                  Live word captions are unavailable for this engine.
+                  {$_("profiles.captionsUnavailable")}
                 </p>
               {/if}
             </div>
@@ -839,7 +848,7 @@
           {#if active.engine === "local"}
             <SettingRow label={$_("profiles.startFrom")} tooltip={$_("profiles.templateTooltip")}>
               <Select
-                options={LOCAL_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
+                options={LOCAL_TEMPLATES.map((t) => ({ value: t.id, label: $_(t.labelKey) }))}
                 value="blank"
                 onchange={(e) => applyLocalTemplate((e.target as HTMLSelectElement).value)}
                 class="w-56"
@@ -864,10 +873,8 @@
           {/if}
 
           <SettingRow
-            label={showPicker ? "Manual Voice" : "Voice"}
-            tooltip={showPicker
-              ? "Override the catalog voice id. Blank = provider default."
-              : "Voice id for this engine. Blank = provider default."}
+            label={showPicker ? $_("profiles.manualVoice") : $_("common.voice")}
+            tooltip={showPicker ? $_("profiles.manualVoiceTooltip") : $_("profiles.voiceIdTooltip")}
           >
             <Input
               value={localConfig.tts.profiles[activeIndex].voice}
@@ -977,7 +984,8 @@
                 rel="noreferrer"
                 class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
               >
-                Docs <ExternalLink size={12} />
+                {$_("engines.docs")}
+                <ExternalLink size={12} />
               </a>
             </div>
 
@@ -995,8 +1003,8 @@
               {:else if option.kind === "boolean"}
                 <Select
                   options={[
-                    { value: "true", label: "Enabled" },
-                    { value: "false", label: "Disabled" }
+                    { value: "true", label: $_("common.enabled") },
+                    { value: "false", label: $_("common.disabled") }
                   ]}
                   value={String(Boolean(optionValue(active, option)))}
                   onchange={(e) =>
@@ -1018,7 +1026,7 @@
                   class="w-56"
                 />
               {:else if option.kind === "textarea"}
-                <textarea
+                <Textarea
                   value={optionInputValue(active, option)}
                   onchange={(e) => {
                     const raw = (e.target as HTMLTextAreaElement).value;
@@ -1031,8 +1039,8 @@
                         : raw;
                     setOptionValue(activeIndex, option.key, value);
                   }}
-                  class="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-20 w-56 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                ></textarea>
+                  class="min-h-20 w-56"
+                />
               {:else}
                 <Input
                   value={optionInputValue(active, option)}
@@ -1079,8 +1087,7 @@
 
         {#if active.id === "default"}
           <p class="text-muted-foreground text-xs">
-            The Default profile is now a real profile. Duplicate it to create a named profile with
-            independent engine, catalog voice, engine settings, speed, pitch and effect.
+            {$_("profiles.defaultProfileNote")}
           </p>
         {/if}
       </div>

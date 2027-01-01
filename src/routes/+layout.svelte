@@ -2,6 +2,7 @@
   import { effectiveEffect } from "#lib/effects-gate";
   import { isHudEffective } from "#lib/experimental-gates.js";
   import { onMount, onDestroy, setContext } from "svelte";
+  import { listen } from "@tauri-apps/api/event";
   import { afterNavigate, goto } from "$app/navigation";
   import Lenis from "lenis";
   import "lenis/dist/lenis.css";
@@ -23,6 +24,7 @@
   import { waitForI18nReady } from "#lib/i18n";
   import { isRtl } from "#lib/i18n/store";
   import { saveBar } from "#lib/stores/save-bar.svelte";
+  import { hasPendingAutoSave } from "#lib/stores/auto-save.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { _ } from "svelte-i18n";
   import { groundParallax } from "#lib/utils/ground-parallax";
@@ -114,6 +116,34 @@
     syncConfig
   });
 
+  // Warn before closing or reloading while settings hold unsaved edits. Saving happens in place
+  // now, but the guard stays quiet while a save is in flight. In auto-save mode the bar stays
+  // hidden, so an edit still inside the debounce is checked directly.
+  onMount(() => {
+    const warnIfUnsaved = (event: BeforeUnloadEvent) => {
+      const barUnsaved = saveBar.visible && !saveBar.isSaving;
+      if (!barUnsaved && !hasPendingAutoSave()) return;
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warnIfUnsaved);
+    return () => window.removeEventListener("beforeunload", warnIfUnsaved);
+  });
+
+  // Settings save in place, so the shell re-syncs when the backend broadcasts a config change.
+  onMount(() => {
+    if (isWeb || isHudWindow || isHud) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void listen("config-changed", () => void syncConfig()).then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  });
+
   onMount(async () => {
     if (isWeb) return;
 
@@ -198,14 +228,14 @@
           <span>CopySpeech</span>
         </a>
         <div class="top-end">
-          <nav class="nav" aria-label="Main navigation">
-            <a href="/" aria-current="page">Home</a>
+          <nav class="nav" aria-label={$_("header.navAria")}>
+            <a href="/" aria-current="page">{$_("nav.home")}</a>
           </nav>
           <button
             class="theme"
             type="button"
             onclick={() => toggleMode()}
-            aria-label="Toggle theme"
+            aria-label={$_("common.toggleTheme")}
           >
             <Sun class="icon sun" />
             <Moon class="icon moon" />
@@ -229,7 +259,7 @@
 
   <TooltipProvider delayDuration={300}>
     <div
-      class="app-shell bg-background grid h-dvh min-w-0 cursor-default overflow-hidden select-none {isOnboarding
+      class="app-shell bg-background grid h-dvh min-w-0 cursor-default grid-cols-[minmax(0,1fr)] overflow-hidden select-none {isOnboarding
         ? 'grid-rows-[minmax(0,1fr)]'
         : 'grid-rows-[auto_minmax(0,1fr)_auto]'}"
       dir={$isRtl ? "rtl" : "ltr"}
@@ -267,6 +297,7 @@
       <div
         class="border-border bg-card fixed end-4 bottom-12 z-[60] flex items-center gap-3 rounded-md border px-4 py-2.5 shadow-lg"
       >
+        <span role="status" class="sr-only">{$_("common.unsavedChanges")}</span>
         <Button
           size="sm"
           variant="ghost"

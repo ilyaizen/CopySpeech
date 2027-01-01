@@ -172,7 +172,7 @@
 
   <UvNotice />
 
-  <div class="settings-card bg-card rounded-lg border">
+  <div class="settings-card">
     <div
       class="inline-flex flex-wrap gap-1 pb-3"
       role="group"

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
+  import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
+  import { Select } from "#lib/components/ui/select/index.js";
   import {
     AlertDialog,
     AlertDialogAction,
@@ -155,14 +156,14 @@
     await runAction(
       targets[0],
       async () => {
-        if (playbackBusy) throw new Error("Stop playback before deleting readings.");
+        if (playbackBusy) throw new Error($_("recent.stopPlaybackFirst"));
         for (const reading of targets) {
           if (reading.batchId) await historyStore.deleteBatch(reading.batchId);
           else await historyStore.deleteItem(reading.items[0].id);
           selectedIds = selectedIds.filter((id) => id !== reading.id);
         }
       },
-      "Deleted from history"
+      $_("recent.deletedFromHistory")
     );
   }
 
@@ -179,7 +180,7 @@
         }
         readingToRename = null;
       },
-      "Reading renamed"
+      $_("recent.readingRenamed")
     );
   }
 
@@ -215,27 +216,27 @@
         bind:value={search}
         class="min-w-40 flex-1"
       />
-      <select
+      <Select
         aria-label={$_("recent.filterEngineAria")}
         bind:value={engineFilter}
-        class="border-input bg-background h-9 max-w-full rounded-md border px-2 text-sm"
-      >
-        <option value="">{$_("recent.allEngines")}</option>
-        {#each engineOptions as engine}
-          <option value={engine}
-            >{engines.find((entry) => entry.engine === engine)?.label ?? engine}</option
-          >
-        {/each}
-      </select>
-      <select
+        options={[
+          { value: "", label: $_("recent.allEngines") },
+          ...engineOptions.map((engine) => ({
+            value: engine,
+            label: engines.find((entry) => entry.engine === engine)?.label ?? engine
+          }))
+        ]}
+        class="max-w-full"
+      />
+      <Select
         aria-label={$_("recent.filterStatusAria")}
         bind:value={statusFilter}
-        class="border-input bg-background h-9 rounded-md border px-2 text-sm"
-      >
-        <option value="">{$_("recent.allStatuses")}</option>
-        <option value="audio">{$_("recent.savedAudio")}</option>
-        <option value="failed">{$_("recent.failed")}</option>
-      </select>
+        options={[
+          { value: "", label: $_("recent.allStatuses") },
+          { value: "audio", label: $_("recent.savedAudio") },
+          { value: "failed", label: $_("recent.failed") }
+        ]}
+      />
     </div>
     {#if readings.length}
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -251,7 +252,7 @@
                 ? readings.map((reading) => reading.id)
                 : [])}
           />
-          Select all
+          {$_("recent.selectAll")}
         </label>
         <Button
           variant="ghost"
@@ -259,7 +260,8 @@
           disabled={!selectedReadings.length || busy || playbackBusy}
           onclick={() => (readingsToDelete = [...selectedReadings])}
         >
-          <Trash2 /> Delete selected ({selectedReadings.length})
+          <Trash2 />
+          {$_("recent.deleteSelected")} ({selectedReadings.length})
         </Button>
       </div>
     {/if}
@@ -372,7 +374,7 @@
                   runAction(
                     reading,
                     () => navigator.clipboard.writeText(reading.text),
-                    "Text copied"
+                    $_("recent.textCopied")
                   )}><Copy />{$_("recent.copyText")}</DropdownMenu.Item
               >
               <DropdownMenu.Item
@@ -443,15 +445,15 @@
   <AlertDialogContent>
     <AlertDialogHeader>
       <AlertDialogTitle
-        >Delete {readingsToDelete.length === 1
-          ? "reading"
-          : `${readingsToDelete.length} readings`}?</AlertDialogTitle
+        >{$_("recent.deleteTitle", {
+          values: { count: readingsToDelete.length }
+        })}</AlertDialogTitle
       >
       <AlertDialogDescription>{$_("recent.deleteSelectedDescription")}</AlertDialogDescription>
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>{$_("history.cancel")}</AlertDialogCancel>
-      <AlertDialogAction class={buttonVariants({ variant: "destructive" })} onclick={confirmDelete}
+      <AlertDialogAction variant="destructive" onclick={confirmDelete}
         >{$_("history.confirmDelete")}</AlertDialogAction
       >
     </AlertDialogFooter>

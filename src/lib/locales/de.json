@@ -4,6 +4,7 @@
     "logoAlt": "CopySpeech-Logo"
   },
   "nav": {
+    "home": "Startseite",
     "play": "Abspielen",
     "engine": "Engine",
     "settings": "Einstellungen"
@@ -18,6 +19,9 @@
     "navAria": "Hauptnavigation"
   },
   "common": {
+    "saving": "Wird gespeichert...",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
     "loading": "Wird geladen...",
     "save": "Speichern",
     "cancel": "Abbrechen",
@@ -49,7 +53,8 @@
     "volume": "Lautstärke",
     "toggleTheme": "Design umschalten",
     "tryAgain": "Erneut versuchen",
-    "moreInfo": "Weitere Informationen"
+    "moreInfo": "Weitere Informationen",
+    "unsavedChanges": "Nicht gespeicherte Änderungen"
   },
   "settings": {
     "title": "Einstellungen",
@@ -58,13 +63,14 @@
       "history": "Verlauf",
       "effects": "Effekte",
       "advanced": "Erweitert",
-      "misc": "Sonstiges",
+      "misc": "Info",
       "playback": "Wiedergabe",
       "postProcess": "Nachbearbeitung"
     },
     "sections": {
       "general": "Allgemein",
       "startup": "Start",
+      "startupAndCompanion": "Start & Companion",
       "appearance": "Darstellung",
       "playback": "Wiedergabe",
       "hud": "HUD-Overlay",
@@ -77,7 +83,8 @@
       "effects": "Effekte",
       "appInfo": "App-Info",
       "importExport": "Import / Export",
-      "audioDelivery": "Audioausgabe"
+      "audioDelivery": "Audioausgabe",
+      "browserCompanion": "Browser-Companion"
     },
     "categories": {
       "general": "Allgemein",
@@ -99,6 +106,7 @@
       "hud": "Wellenform-Anzeige und Positionierung",
       "about": "Versionsinformationen und Danksagungen"
     },
+    "loadErrorDescription": "Beim Laden Ihrer Einstellungen ist ein Fehler aufgetreten.",
     "actions": {
       "save": "Änderungen speichern",
       "cancel": "Abbrechen",
@@ -309,6 +317,12 @@
       "importTitle": "Einstellungen importieren",
       "importDescription": "Einstellungs-JSON unten einfügen oder eine Datei hochladen",
       "pastePlaceholder": "Einstellungs-JSON hier einfügen...",
+      "pleaseEnterOrUpload": "Bitte Einstellungs-JSON eingeben oder hochladen",
+      "missingKeys": "Ungültiges Einstellungsformat. Fehlende Schlüssel: {keys}",
+      "invalidJsonFormat": "Ungültiges JSON-Format",
+      "resetButton": "Zurücksetzen",
+      "importing": "Wird importiert...",
+      "resetDescription": "Damit werden alle Einstellungen auf die Standardwerte zurückgesetzt und der Ersteinrichtungsassistent geöffnet.",
       "resetTitle": "Alle Einstellungen zurücksetzen?",
       "resetConfirm": "Zurücksetzen und Einrichtung neu starten"
     },
@@ -595,7 +609,12 @@
     "daemonIdleTimeoutHint": "Eine residente lokale Engine nach dieser Zeit ohne Vorlesen beenden und ihren Speicher freigeben. Das nächste Vorlesen startet sie neu (~Kaltstart).",
     "installCuda": "NVIDIA-GPU-Laufzeit installieren",
     "installCudaHint": "Aktivieren, wenn das Profil GPU-Beschleunigung nutzt. Eine Neuinstallation ändert die Laufzeit der Engine.",
-    "installFailed": "Installation fehlgeschlagen",
+    "installFailed": "{engine} konnte nicht installiert werden. Das Installationsprotokoll enthält Details.",
+    "uv": {
+      "title": "Für lokale Engines wird uv benötigt",
+      "failedStart": "Der uv-Installer wurde nicht gestartet. Prüfen Sie das Installationsprotokoll.",
+      "failedNotFound": "Der uv-Installer ist abgeschlossen, aber CopySpeech findet uv nicht. Prüfen Sie das Installationsprotokoll."
+    },
     "saveBeforeTestFailed": "Speichern Sie Ihre Änderungen vor dem Test.",
     "installConsoleHint": "Die Installer-Ausgabe steht im Konsolenfenster. Drücke dort eine Taste, um das Fenster zu schließen.",
     "installDone": "Installation abgeschlossen",
@@ -607,7 +626,7 @@
     "piperPerVoiceHint": "Stimmen zum Herunterladen auswählen (jede ist ein eigenes Modell).",
     "uninstall": "Deinstallieren",
     "uninstallDone": "Deinstalliert",
-    "uninstallFailed": "Deinstallation fehlgeschlagen",
+    "uninstallFailed": "{engine} konnte nicht deinstalliert werden.",
     "uninstallConfirm": "Dateien und Binärdateien dieser Engine entfernen? Heruntergeladene Modelle werden gelöscht. Profile, die sie nutzen, funktionieren erst nach einer Neuinstallation wieder.",
     "binaryHint": "Installiert eine Kommandozeilen-Binärdatei. Kein Modell-Download.",
     "binaryInstalled": "Installiert und bereit."
@@ -643,7 +662,19 @@
     "nowReadingAria": "Wird gerade gelesen",
     "textLabel": "Text zum Vorlesen",
     "controlsAria": "Wiedergabesteuerung",
-    "restored": "Text, Stimme und Geschwindigkeit wiederhergestellt. Tonhöhe und Effekte verwenden das aktuelle Profil."
+    "restored": "Text, Stimme und Geschwindigkeit wiederhergestellt. Tonhöhe und Effekte verwenden das aktuelle Profil.",
+    "errorNotInstalled": "Die Sprach-Engine ist nicht installiert. Richten Sie sie auf der Engines-Seite ein und versuchen Sie es erneut.",
+    "errorBadKey": "Die Engine hat den API-Schlüssel abgelehnt. Prüfen Sie ihn auf der Engines-Seite und versuchen Sie es erneut.",
+    "errorTimeout": "Die Engine hat zu lange für die Antwort gebraucht. Versuchen Sie es erneut.",
+    "errorNetwork": "Die Engine ist nicht erreichbar. Versuchen Sie es erneut.",
+    "errorDetails": "Details",
+    "errorOpenEngines": "Engines öffnen",
+    "errorLoadConfig": "Konfiguration konnte nicht geladen werden: {error}",
+    "errorNotTauri": "Nicht in der Tauri-Umgebung ausgeführt",
+    "errorStillLoading": "Die Einstellungen zum Vorlesen werden noch geladen.",
+    "errorNoLongerInHistory": "Diese Lesung ist nicht mehr im Verlauf.",
+    "errorTextRestored": "Text wiederhergestellt. {error}",
+    "errorDismiss": "Fehler ausblenden"
   },
   "history": {
     "title": "Verlauf",
@@ -684,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "Verlaufsbereinigung abgeschlossen",
+      "settingsSaved": "Einstellungen gespeichert",
       "settingsCopied": "Einstellungen in die Zwischenablage kopiert",
       "settingsDownloaded": "Einstellungen heruntergeladen",
       "settingsImported": "Einstellungen erfolgreich importiert",
@@ -739,7 +771,34 @@
     "installingEngine": "{engine} wird installiert (einmalig)",
     "engineReady": "{engine} ist installiert und bereit.",
     "engineInstallHint": "Der Download läuft hier. Lieber überspringen? Edge-TTS ist sofort einsatzbereit.",
-    "installEngineCta": "{engine} installieren und loslegen"
+    "installEngineCta": "{engine} installieren und loslegen",
+    "companion": {
+      "stepLabel": "Schritt 2 von 2",
+      "title": "Jede Webauswahl laut vorlesen",
+      "subtitle": "Fügen Sie CopySpeech Companion hinzu, um Wörter im Browser einzeln hervorzuheben.",
+      "skipForNow": "Vorerst überspringen",
+      "finish": "Fertig"
+    }
+  },
+  "companion": {
+    "connectedTitle": "CopySpeech Companion ist verbunden",
+    "connectedHint": "Drücken Sie Alt+Shift+T oder klicken Sie mit der rechten Maustaste auf markierten Text – Mit CopySpeech vorlesen.",
+    "setupAnotherBrowser": "In einem anderen Browser einrichten",
+    "revealFolder": "Ordner anzeigen",
+    "copyFolderPath": "Ordnerpfad kopieren",
+    "copied": "Kopiert",
+    "copyUrl": "Erweiterungs-URL kopieren",
+    "copiedUrl": "{url} kopiert",
+    "chooseBrowser": "Browser auswählen",
+    "setupInBrowser": "In {browser} einrichten",
+    "storeDescription": "Installieren Sie CopySpeech Companion aus dem Chrome Web Store, um Webseiten mit Live-Hervorhebung vorzulesen.",
+    "installFromStore": "Aus dem Web Store installieren",
+    "noBrowserDetected": "Kein Chromium-Browser erkannt. Laden Sie den Erweiterungsordner manuell in einem beliebigen Chromium-Browser.",
+    "step1Prefix": "Einfügen",
+    "step1Suffix": "in die Adressleiste des Browsers (für Sie kopiert).",
+    "step2": "Aktivieren Sie oben rechts den Entwicklermodus.",
+    "step3": "Ziehen Sie den markierten chrome-Ordner aus Ihrem Dateifenster auf den Tab „Erweiterungen“.",
+    "waitingForDrop": "Warte auf das Ablegen der Erweiterung – verbindet sich automatisch"
   },
   "effects": {
     "title": "Audioeffekte",
@@ -760,7 +819,37 @@
   },
   "profiles": {
     "title": "Stimmprofile",
+    "dialog": {
+      "exportTitle": "Profil exportieren",
+      "importTitle": "Profil importieren",
+      "deleteTitle": "Profil löschen",
+      "copy": "Kopieren",
+      "download": "Herunterladen",
+      "chooseFile": "Datei auswählen",
+      "deleteConfirm": "{name} löschen? Dies kann nicht rückgängig gemacht werden.",
+      "readFailed": "Datei konnte nicht gelesen werden",
+      "pasteOrUpload": "Profil-JSON einfügen oder hochladen",
+      "invalidProfile": "Ungültiges Profil: Pflichtfelder fehlen (id, name, engine, voice, speed, pitch, effects)",
+      "invalidJson": "Ungültiges JSON"
+    },
+    "templates": {
+      "blank": "Benutzerdefiniert (leer)",
+      "kitten": "Kitten-Stil",
+      "piper": "Piper-Stil",
+      "kokoro": "Kokoro-Stil",
+      "pocket": "Pocket-Stil"
+    },
+    "identity": "Identität",
+    "engineAndVoice": "Engine & Stimme",
+    "setupCredentials": "Zugangsdaten der Engine einrichten →",
+    "captionsUnavailable": "Live-Wortuntertitel sind für diese Engine nicht verfügbar.",
+    "manualVoice": "Manuelle Stimme",
+    "manualVoiceTooltip": "Überschreibt die Stimm-ID aus dem Katalog. Leer = Standard des Anbieters.",
+    "voiceIdTooltip": "Stimm-ID für diese Engine. Leer = Standard des Anbieters.",
+    "copyName": "{name} Kopie",
+    "defaultProfileNote": "Das Standardprofil ist jetzt ein echtes Profil. Duplizieren Sie es, um ein benanntes Profil mit eigener Engine, Katalogstimme, Engine-Einstellungen, Geschwindigkeit, Tonhöhe und Effekt zu erstellen.",
     "sound": "Klang",
+    "new": "Neu",
     "newFromTemplate": "Neues Profil aus Vorlage",
     "activeProfile": "Aktives Profil",
     "startFrom": "Starten mit",
@@ -821,6 +910,10 @@
     "postProcessUnsupported": "Die aktive Vorlage bewahrt jedes Wort und braucht ein Stimmmodell, das Emote-Tags liest. Eine Umschreib-Vorlage wie Concise funktioniert mit jeder Engine."
   },
   "recent": {
+    "stopPlaybackFirst": "Wiedergabe vor dem Löschen von Lesungen beenden.",
+    "deletedFromHistory": "Aus dem Verlauf gelöscht",
+    "readingRenamed": "Lesung umbenannt",
+    "textCopied": "Text kopiert",
     "viewAll": "Gesamten Verlauf anzeigen",
     "allEngines": "Alle Engines",
     "allStatuses": "Alle Status",
@@ -831,6 +924,9 @@
     "filterEngineAria": "Nach Engine filtern",
     "filterStatusAria": "Nach Status filtern",
     "selectAllAria": "Alle sichtbaren Lesungen auswählen",
+    "selectAll": "Alle auswählen",
+    "deleteSelected": "Auswahl löschen",
+    "deleteTitle": "{count, plural, one {Lesung löschen?} other {# Lesungen löschen?}}",
     "restoreTitle": "Text, Stimme und Geschwindigkeit wiederherstellen",
     "generationFailed": "Generierung fehlgeschlagen",
     "rename": "Umbenennen",
@@ -866,7 +962,7 @@
       "installFailed": "Update konnte nicht installiert werden"
     },
     "status": {
-      "disabled": "Updates deaktiviert",
+      "disabled": "Updates sind ausgeschaltet",
       "downloading": "Lade herunter {percent} %",
       "installing": "Wird installiert...",
       "preparing": "Wird vorbereitet...",

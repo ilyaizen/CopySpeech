@@ -101,12 +101,16 @@ interface CachedVoiceStore {
 let activeCatalog: EngineCatalogEntry[] = [];
 let cachedVoices: CachedVoiceStore = {};
 let refreshError: string | null = null;
+let catalogError: string | null = null;
 const calls: string[] = [];
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args?: { engine?: string }) => {
     calls.push(cmd);
-    if (cmd === "list_tts_engines") return activeCatalog;
+    if (cmd === "list_tts_engines") {
+      if (catalogError) throw catalogError;
+      return activeCatalog;
+    }
     if (cmd === "get_cached_voices") return cachedVoices;
     if (cmd === "list_tts_voices") {
       if (refreshError) throw refreshError;
@@ -151,6 +155,7 @@ beforeEach(() => {
   activeCatalog = [];
   cachedVoices = {};
   refreshError = null;
+  catalogError = null;
   calls.length = 0;
 });
 
@@ -378,6 +383,40 @@ describe("profile voice selection", () => {
     await waitFor(() => expect(calls).toContain("list_tts_voices"));
     await fireEvent.click(await waitFor(() => view.getByRole("button", { name: /Rachel/ })));
     await waitFor(() => expect(document.body.textContent).toContain("HTTP error: 401"));
+  });
+});
+
+describe("profile-manager delete dialog", () => {
+  it("renders the profile name bold and bidi-isolated inside the delete sentence", async () => {
+    const view = render(ProfileManager, { localConfig: configWith("kokoro", "af_heart", "Heart") });
+    await fireEvent.click(view.getByRole("button", { name: "Delete" }));
+    // The dialog is portaled into the body, outside view.container.
+    const name = await waitFor(() => {
+      const el = [...document.body.querySelectorAll("bdi")].find((b) => b.textContent === "Reader");
+      if (!el) throw new Error("profile name not rendered yet");
+      return el;
+    });
+    expect(name.closest("strong")).not.toBeNull();
+    const sentence = name.closest("p")?.textContent?.replace(/\s+/g, " ").trim();
+    expect(sentence).toBe("Delete Reader? This cannot be undone.");
+  });
+});
+
+describe("profile-manager engine catalog load", () => {
+  // Regression: the load effect read and wrote its own state, so an empty or failed answer
+  // re-ran it without end. In the browser this froze the page; in the app it repeated the IPC call.
+  // Microtask yields only: while the loop runs, a timer never fires, so a setTimeout wait would hang.
+  it("asks for the engine catalog once when the answer is empty", async () => {
+    render(ProfileManager, { localConfig: testConfig() });
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+    expect(calls.filter((cmd) => cmd === "list_tts_engines")).toHaveLength(1);
+  });
+
+  it("asks for the engine catalog once when the call fails", async () => {
+    catalogError = "boom";
+    render(ProfileManager, { localConfig: testConfig() });
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+    expect(calls.filter((cmd) => cmd === "list_tts_engines")).toHaveLength(1);
   });
 });
 

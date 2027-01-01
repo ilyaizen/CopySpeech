@@ -301,7 +301,7 @@
   aria-expanded={open}
   onclick={openSheet}
   class={cn(
-    "border-input bg-background focus-visible:ring-ring inline-flex h-9 w-56 items-center justify-between gap-2 rounded-sm border px-3 text-sm shadow-xs focus-visible:ring-1 focus-visible:outline-none",
+    "border-input bg-well focus-visible:ring-ring inline-flex h-9 w-56 items-center justify-between gap-2 rounded-sm border px-3 text-sm [box-shadow:var(--well-inset-shadow)] focus-visible:ring-1 focus-visible:outline-none",
     open && "ring-ring ring-1"
   )}
 >

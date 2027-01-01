@@ -4,6 +4,7 @@
     "logoAlt": "CopySpeech लोगो"
   },
   "nav": {
+    "home": "होम",
     "play": "चलाएँ",
     "engine": "इंजन",
     "settings": "सेटिंग्स"
@@ -18,6 +19,9 @@
     "navAria": "मुख्य नेविगेशन"
   },
   "common": {
+    "saving": "सेव हो रहा है...",
+    "enabled": "सक्षम",
+    "disabled": "अक्षम",
     "loading": "लोड हो रहा है...",
     "save": "सहेजें",
     "cancel": "रद्द करें",
@@ -49,7 +53,8 @@
     "volume": "वॉल्यूम",
     "toggleTheme": "थीम बदलें",
     "tryAgain": "फिर से कोशिश करें",
-    "moreInfo": "अधिक जानकारी"
+    "moreInfo": "अधिक जानकारी",
+    "unsavedChanges": "बिना सहेजे बदलाव"
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -58,13 +63,14 @@
       "history": "इतिहास",
       "effects": "इफ़ेक्ट",
       "advanced": "उन्नत",
-      "misc": "विविध",
+      "misc": "परिचय",
       "playback": "प्लेबैक",
       "postProcess": "पोस्ट-प्रोसेसिंग"
     },
     "sections": {
       "general": "सामान्य",
       "startup": "स्टार्टअप",
+      "startupAndCompanion": "स्टार्टअप और Companion",
       "appearance": "रूप-रंग",
       "playback": "प्लेबैक",
       "hud": "HUD ओवरले",
@@ -77,7 +83,8 @@
       "effects": "इफ़ेक्ट",
       "appInfo": "ऐप जानकारी",
       "importExport": "आयात / निर्यात",
-      "audioDelivery": "ऑडियो डिलीवरी"
+      "audioDelivery": "ऑडियो डिलीवरी",
+      "browserCompanion": "ब्राउज़र Companion"
     },
     "categories": {
       "general": "सामान्य",
@@ -99,6 +106,7 @@
       "hud": "वेवफ़ॉर्म दृश्य और स्थिति",
       "about": "संस्करण जानकारी और आभार"
     },
+    "loadErrorDescription": "आपकी सेटिंग्स लोड करते समय एक त्रुटि हुई।",
     "actions": {
       "save": "बदलाव सहेजें",
       "cancel": "रद्द करें",
@@ -309,6 +317,12 @@
       "importTitle": "सेटिंग्स आयात करें",
       "importDescription": "नीचे सेटिंग्स JSON चिपकाएँ या फ़ाइल अपलोड करें",
       "pastePlaceholder": "सेटिंग्स JSON यहाँ चिपकाएँ...",
+      "pleaseEnterOrUpload": "सेटिंग्स JSON दर्ज करें या अपलोड करें",
+      "missingKeys": "सेटिंग्स का फ़ॉर्मैट अमान्य है। गायब कुंजियाँ: {keys}",
+      "invalidJsonFormat": "JSON फ़ॉर्मैट अमान्य है",
+      "resetButton": "रीसेट करें",
+      "importing": "इंपोर्ट हो रहा है...",
+      "resetDescription": "इससे सभी सेटिंग्स डिफ़ॉल्ट मानों पर लौट जाएँगी और प्रारंभिक सेटअप विज़ार्ड खुल जाएगा।",
       "resetTitle": "सभी सेटिंग्स रीसेट करें?",
       "resetConfirm": "रीसेट करें और सेटअप फिर से शुरू करें"
     },
@@ -595,7 +609,12 @@
     "daemonIdleTimeoutHint": "इतने समय तक कुछ न पढ़ने पर स्थायी रूप से चल रहे लोकल इंजन को बंद करें और उसकी मेमोरी खाली करें। अगली बार पढ़ने पर यह फिर शुरू होगा (~कोल्ड स्टार्ट)।",
     "installCuda": "NVIDIA GPU रनटाइम इंस्टॉल करें",
     "installCudaHint": "प्रोफ़ाइल GPU त्वरण का उपयोग करे तो इसे चालू करें। दोबारा इंस्टॉल करने से इंजन का रनटाइम बदल जाता है।",
-    "installFailed": "इंस्टॉल विफल",
+    "installFailed": "{engine} इंस्टॉल नहीं हो सका। विवरण इंस्टॉल लॉग में हैं।",
+    "uv": {
+      "title": "लोकल इंजन के लिए uv ज़रूरी है",
+      "failedStart": "uv इंस्टॉलर शुरू नहीं हुआ। इंस्टॉल लॉग देखें।",
+      "failedNotFound": "uv इंस्टॉलर पूरा हो गया, पर CopySpeech uv नहीं ढूँढ सकता। इंस्टॉल लॉग देखें।"
+    },
     "saveBeforeTestFailed": "परखने से पहले अपने बदलाव सहेजें।",
     "installConsoleHint": "इंस्टॉलर का आउटपुट उसकी कंसोल विंडो में है। विंडो बंद करने के लिए उसमें कोई कुंजी दबाएँ।",
     "installDone": "इंस्टॉल पूरा",
@@ -607,7 +626,7 @@
     "piperPerVoiceHint": "डाउनलोड करने के लिए आवाज़ें चुनें (हर आवाज़ एक अलग मॉडल है)।",
     "uninstall": "अनइंस्टॉल करें",
     "uninstallDone": "अनइंस्टॉल हो गया",
-    "uninstallFailed": "अनइंस्टॉल विफल",
+    "uninstallFailed": "{engine} अनइंस्टॉल नहीं हो सका।",
     "uninstallConfirm": "इस इंजन की फ़ाइलें और बाइनरी हटाएँ? डाउनलोड किए गए मॉडल मिटा दिए जाएँगे। इसका उपयोग करने वाली प्रोफ़ाइल दोबारा इंस्टॉल करने तक काम नहीं करेंगी।",
     "binaryHint": "एक कमांड-लाइन बाइनरी इंस्टॉल करता है। कोई मॉडल डाउनलोड नहीं।",
     "binaryInstalled": "इंस्टॉल है और तैयार है।"
@@ -643,7 +662,19 @@
     "nowReadingAria": "अभी पढ़ा जा रहा है",
     "textLabel": "ज़ोर से पढ़े जाने वाला टेक्स्ट",
     "controlsAria": "पढ़ने के नियंत्रण",
-    "restored": "टेक्स्ट, आवाज़ और गति पुनर्स्थापित हुए। पिच और प्रभाव वर्तमान प्रोफ़ाइल का उपयोग करते हैं।"
+    "restored": "टेक्स्ट, आवाज़ और गति पुनर्स्थापित हुए। पिच और प्रभाव वर्तमान प्रोफ़ाइल का उपयोग करते हैं।",
+    "errorNotInstalled": "वॉइस इंजन इंस्टॉल नहीं है। इसे इंजन पेज पर सेट करें, फिर से कोशिश करें।",
+    "errorBadKey": "इंजन ने API कुंजी अस्वीकार कर दी। इंजन पेज पर कुंजी जाँचें, फिर से कोशिश करें।",
+    "errorTimeout": "इंजन को जवाब देने में बहुत समय लगा। फिर से कोशिश करें।",
+    "errorNetwork": "इंजन तक पहुँच नहीं हो सकी। फिर से कोशिश करें।",
+    "errorDetails": "विवरण",
+    "errorOpenEngines": "इंजन खोलें",
+    "errorLoadConfig": "कॉन्फ़िग लोड नहीं हो सका: {error}",
+    "errorNotTauri": "Tauri वातावरण में नहीं चल रहा",
+    "errorStillLoading": "रीडिंग सेटिंग्स अभी लोड हो रही हैं।",
+    "errorNoLongerInHistory": "यह रीडिंग अब इतिहास में नहीं है।",
+    "errorTextRestored": "टेक्स्ट पुनर्स्थापित हुआ। {error}",
+    "errorDismiss": "त्रुटि खारिज करें"
   },
   "history": {
     "title": "इतिहास",
@@ -684,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "इतिहास की सफ़ाई पूरी हुई",
+      "settingsSaved": "सेटिंग्स सहेजी गईं",
       "settingsCopied": "सेटिंग्स क्लिपबोर्ड पर कॉपी हुईं",
       "settingsDownloaded": "सेटिंग्स डाउनलोड हुईं",
       "settingsImported": "सेटिंग्स सफलतापूर्वक आयात हुईं",
@@ -739,7 +771,34 @@
     "installingEngine": "{engine} इंस्टॉल हो रहा है (एक बार)",
     "engineReady": "{engine} इंस्टॉल हो गया है और तैयार है।",
     "engineInstallHint": "डाउनलोड यहीं दिखता है। छोड़ना चाहेंगे? Edge-TTS तुरंत काम करता है।",
-    "installEngineCta": "{engine} इंस्टॉल करें और शुरू करें"
+    "installEngineCta": "{engine} इंस्टॉल करें और शुरू करें",
+    "companion": {
+      "stepLabel": "चरण 2 / 2",
+      "title": "वेब पर चुना गया कोई भी टेक्स्ट ज़ोर से पढ़ें",
+      "subtitle": "अपने ब्राउज़र में शब्द-दर-शब्द हाइलाइटिंग के लिए CopySpeech Companion जोड़ें।",
+      "skipForNow": "अभी छोड़ें",
+      "finish": "समाप्त करें"
+    }
+  },
+  "companion": {
+    "connectedTitle": "CopySpeech Companion कनेक्ट है",
+    "connectedHint": "Alt+Shift+T दबाएँ या चुने हुए टेक्स्ट पर राइट-क्लिक करें – CopySpeech से पढ़ें।",
+    "setupAnotherBrowser": "किसी दूसरे ब्राउज़र में सेट करें",
+    "revealFolder": "फ़ोल्डर दिखाएँ",
+    "copyFolderPath": "फ़ोल्डर पाथ कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "copyUrl": "एक्सटेंशन URL कॉपी करें",
+    "copiedUrl": "{url} कॉपी हो गया",
+    "chooseBrowser": "ब्राउज़र चुनें",
+    "setupInBrowser": "{browser} में सेट करें",
+    "storeDescription": "लाइव हाइलाइटिंग के साथ वेब पेज पढ़ने के लिए Chrome Web Store से CopySpeech Companion इंस्टॉल करें।",
+    "installFromStore": "Web Store से इंस्टॉल करें",
+    "noBrowserDetected": "कोई Chromium ब्राउज़र नहीं मिला। किसी भी Chromium ब्राउज़र में एक्सटेंशन फ़ोल्डर मैन्युअली लोड करें।",
+    "step1Prefix": "पेस्ट करें",
+    "step1Suffix": "ब्राउज़र के एड्रेस बार में (आपके लिए कॉपी किया गया)।",
+    "step2": "ऊपर दाएँ कोने में डेवलपर मोड चालू करें।",
+    "step3": "फ़ाइल विंडो से हाइलाइट किए गए chrome फ़ोल्डर को एक्सटेंशन टैब पर खींचें।",
+    "waitingForDrop": "एक्सटेंशन छोड़े जाने का इंतज़ार – अपने आप कनेक्ट होगा"
   },
   "effects": {
     "title": "ऑडियो इफ़ेक्ट",
@@ -760,7 +819,37 @@
   },
   "profiles": {
     "title": "आवाज़ प्रोफ़ाइल",
+    "dialog": {
+      "exportTitle": "प्रोफ़ाइल निर्यात करें",
+      "importTitle": "प्रोफ़ाइल आयात करें",
+      "deleteTitle": "प्रोफ़ाइल हटाएँ",
+      "copy": "कॉपी करें",
+      "download": "डाउनलोड करें",
+      "chooseFile": "फ़ाइल चुनें",
+      "deleteConfirm": "{name} हटाएँ? यह वापस नहीं लिया जा सकता।",
+      "readFailed": "फ़ाइल नहीं पढ़ी जा सकी",
+      "pasteOrUpload": "प्रोफ़ाइल JSON पेस्ट करें या अपलोड करें",
+      "invalidProfile": "अमान्य प्रोफ़ाइल: आवश्यक फ़ील्ड गायब हैं (id, name, engine, voice, speed, pitch, effects)",
+      "invalidJson": "अमान्य JSON"
+    },
+    "templates": {
+      "blank": "कस्टम (खाली)",
+      "kitten": "Kitten-शैली",
+      "piper": "Piper-शैली",
+      "kokoro": "Kokoro-शैली",
+      "pocket": "Pocket-शैली"
+    },
+    "identity": "पहचान",
+    "engineAndVoice": "इंजन और आवाज़",
+    "setupCredentials": "इंजन क्रेडेंशियल सेट करें →",
+    "captionsUnavailable": "इस इंजन के लिए लाइव शब्द कैप्शन उपलब्ध नहीं हैं।",
+    "manualVoice": "मैनुअल आवाज़",
+    "manualVoiceTooltip": "कैटलॉग की आवाज़ आईडी बदलता है। खाली = प्रदाता का डिफ़ॉल्ट।",
+    "voiceIdTooltip": "इस इंजन के लिए आवाज़ आईडी। खाली = प्रदाता का डिफ़ॉल्ट।",
+    "copyName": "{name} कॉपी",
+    "defaultProfileNote": "डिफ़ॉल्ट प्रोफ़ाइल अब एक असली प्रोफ़ाइल है। इसे डुप्लिकेट करके एक नामित प्रोफ़ाइल बनाएँ, जिसका इंजन, कैटलॉग आवाज़, इंजन सेटिंग्स, गति, पिच और प्रभाव अलग हो।",
     "sound": "ध्वनि",
+    "new": "नया",
     "newFromTemplate": "टेम्पलेट से नई प्रोफ़ाइल",
     "activeProfile": "सक्रिय प्रोफ़ाइल",
     "startFrom": "इससे शुरू करें",
@@ -821,6 +910,10 @@
     "postProcessUnsupported": "सक्रिय टेम्पलेट हर शब्द सुरक्षित रखता है और इसे भाव-टैग पढ़ने वाले वॉइस मॉडल की आवश्यकता है। Concise जैसा पुनर्लेखन टेम्पलेट किसी भी इंजन पर काम करता है।"
   },
   "recent": {
+    "stopPlaybackFirst": "रीडिंग हटाने से पहले प्लेबैक रोकें।",
+    "deletedFromHistory": "इतिहास से हटाया गया",
+    "readingRenamed": "रीडिंग का नाम बदला गया",
+    "textCopied": "टेक्स्ट कॉपी हुआ",
     "viewAll": "पूरा इतिहास देखें",
     "allEngines": "सभी इंजन",
     "allStatuses": "सभी स्थितियाँ",
@@ -831,6 +924,9 @@
     "filterEngineAria": "इंजन के अनुसार फ़िल्टर करें",
     "filterStatusAria": "स्थिति के अनुसार फ़िल्टर करें",
     "selectAllAria": "दिखाई देने वाली सभी रीडिंग चुनें",
+    "selectAll": "सभी चुनें",
+    "deleteSelected": "चुने हुए हटाएं",
+    "deleteTitle": "{count, plural, one {# रीडिंग हटाएं?} other {# रीडिंग हटाएं?}}",
     "restoreTitle": "टेक्स्ट, आवाज़ और गति पुनर्स्थापित करें",
     "generationFailed": "निर्माण विफल रहा",
     "rename": "नाम बदलें",

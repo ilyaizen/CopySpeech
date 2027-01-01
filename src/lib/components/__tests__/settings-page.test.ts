@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vite-plus/test";
-import { cleanup, fireEvent, render, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { tick } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
-import { waitForI18nReady } from "#lib/i18n";
+import { listen } from "@tauri-apps/api/event";
+import { setLocale, waitForI18nReady } from "#lib/i18n";
 import { testConfig } from "#lib/test-fixtures/app-config";
 import { saveBar } from "#lib/stores/save-bar.svelte";
 import { AUTO_SAVE_DEBOUNCE_MS } from "#lib/stores/auto-save.svelte";
@@ -16,6 +17,7 @@ import * as externalLink from "#lib/utils/external-link";
 
 let config: AppConfig;
 let saved: AppConfig[];
+let hotkeyError: string | null;
 let intersect: IntersectionObserverCallback;
 const scrollIntoView = vi.fn();
 
@@ -29,12 +31,16 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => motion);
   config = testConfig();
   saved = [];
+  hotkeyError = null;
   mockIPC(
     (cmd, payload) => {
       if (cmd === "get_config") return structuredClone(config);
+      if (cmd === "get_hotkey_error") return hotkeyError;
       if (cmd === "set_config") {
         // SAFETY: this test backend only receives Settings' typed set_config payload.
         saved.push(JSON.parse(JSON.stringify((payload as { newConfig: AppConfig }).newConfig)));
+        // The real backend persists what it received, so later reads return it.
+        config = JSON.parse(JSON.stringify(saved.at(-1)));
       }
       if (cmd === "reset_config") config = testConfig();
       return null;
@@ -108,9 +114,9 @@ it("uses the shared app scroller for sidebar navigation and keeps cloned provide
     context: new Map([["app-lenis", () => ({ scrollTo, dimensions: { resize } })]])
   });
   const nav = await view.findByRole("navigation");
-  const misc = within(nav).getByRole("button", { name: "Misc" });
+  const misc = within(nav).getByRole("button", { name: "About" });
   await fireEvent.click(misc);
-  expect(misc.getAttribute("aria-current")).toBe("page");
+  expect(misc.getAttribute("aria-current")).toBe("location");
   expect(resize).toHaveBeenCalled();
   expect(scrollTo).toHaveBeenCalledWith(view.container.querySelector("#about"));
   expect(scrollIntoView).not.toHaveBeenCalled();
@@ -132,12 +138,176 @@ it("keeps the interface font unchanged until Save, then applies it", async () =>
   expect(document.documentElement.classList.contains("interface-mono")).toBe(true);
 });
 
+it("keeps a hotkey registration failure visible after Save", async () => {
+  hotkeyError = "Failed to register shortcut 'Win+Shift+A': taken by another app";
+  const view = await mountSettings();
+  await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
+  await saveBar.onSave?.();
+  await tick();
+  expect(saved.length).toBe(1);
+  // Without the fix, "Settings saved" replaces the error in the one-message status line.
+  expect(view.queryByText("Settings saved")).toBeNull();
+  expect(view.getByText(/Hotkey registration failed/)).toBeTruthy();
+});
+
+it("renders the save status outside the scrolled settings column", async () => {
+  hotkeyError = "Failed to register shortcut 'Win+Shift+A': taken by another app";
+  const view = await mountSettings();
+  await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
+  await saveBar.onSave?.();
+  await tick();
+  const message = view.getByText(/Hotkey registration failed/);
+  expect(message.getAttribute("role")).toBe("alert");
+  // Inside the column the message would scroll away with the content. Sticky placement is a
+  // layout property jsdom does not compute, so only the DOM location is asserted here.
+  expect(view.container.querySelector("#general")?.contains(message)).toBe(false);
+});
+
+it("shows the shortcut and the reason for a hotkey failure without the Rust debug dump", async () => {
+  hotkeyError =
+    "Failed to register shortcut 'Ctrl+Shift+G': HotKey already registered: HotKey { mods: Modifiers(CONTROL | SHIFT), key: KeyG, id: 34078745 }";
+  const view = await mountSettings();
+  const message = await waitFor(() => view.getByText(/Hotkey registration failed/));
+  expect(message.textContent).toBe(
+    "Hotkey registration failed: Failed to register shortcut 'Ctrl+Shift+G': HotKey already registered"
+  );
+});
+
+it("shows Settings saved when the hotkey registered", async () => {
+  hotkeyError = null;
+  const view = await mountSettings();
+  await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
+  await saveBar.onSave?.();
+  await tick();
+  expect(view.getByText("Settings saved")).toBeTruthy();
+});
+
+it("sends the backend's stored copy on the next Save, not the copy it first sent", async () => {
+  const view = await mountSettings();
+  mockIPC(
+    (cmd, payload) => {
+      if (cmd === "get_config") return structuredClone(config);
+      if (cmd === "get_hotkey_error") return null;
+      if (cmd === "set_config") {
+        // SAFETY: this test backend only receives Settings' typed set_config payload.
+        const sent = (payload as { newConfig: AppConfig }).newConfig;
+        saved.push(JSON.parse(JSON.stringify(sent)));
+        // The backend normalizes fields, so the stored copy can differ from what was sent.
+        const last = saved.at(-1);
+        if (!last) throw new Error("set_config was not recorded");
+        config = { ...structuredClone(last), hotkey: { ...last.hotkey, shortcut: "Ctrl+Alt+Z" } };
+      }
+      return null;
+    },
+    { shouldMockEvents: true }
+  );
+  const mono = view.getByRole("switch", { name: "Mono font" });
+  await fireEvent.click(mono);
+  await saveBar.onSave?.();
+  await fireEvent.click(mono);
+  await saveBar.onSave?.();
+  // Without adopting the stored copy, the second Save would still carry the shortcut that was sent.
+  expect(saved.length).toBe(2);
+  expect(saved.at(-1)?.hotkey.shortcut).toBe("Ctrl+Alt+Z");
+});
+
+it("applies the font that was saved, not an edit made while Save was in flight", async () => {
+  const view = await mountSettings();
+  const mono = view.getByRole("switch", { name: "Mono font" });
+  let editDuringSave = true;
+  mockIPC(
+    (cmd, payload) => {
+      if (cmd === "get_config") return structuredClone(config);
+      if (cmd === "get_hotkey_error") return null;
+      if (cmd === "set_config") {
+        // SAFETY: this test backend only receives Settings' typed set_config payload.
+        const sent = (payload as { newConfig: AppConfig }).newConfig;
+        saved.push(JSON.parse(JSON.stringify(sent)));
+        config = JSON.parse(JSON.stringify(sent));
+        // The user flips the font back while the backend is still saving.
+        if (editDuringSave) {
+          editDuringSave = false;
+          void fireEvent.click(mono);
+        }
+      }
+      return null;
+    },
+    { shouldMockEvents: true }
+  );
+  await fireEvent.click(mono);
+  await saveBar.onSave?.();
+  expect(saved.at(-1)?.general.mono_font_enabled).toBe(true);
+  expect(document.documentElement.classList.contains("interface-mono")).toBe(true);
+});
+
+it("keeps an edit unsaved when the re-read after Save fails", async () => {
+  const view = await mountSettings();
+  const mono = view.getByRole("switch", { name: "Mono font" });
+  let rereadFails = false;
+  let editDuringSave = true;
+  mockIPC(
+    (cmd, payload) => {
+      if (cmd === "get_config") {
+        if (rereadFails) throw new Error("get_config failed");
+        return structuredClone(config);
+      }
+      if (cmd === "get_hotkey_error") return null;
+      if (cmd === "set_config") {
+        // SAFETY: this test backend only receives Settings' typed set_config payload.
+        const sent = (payload as { newConfig: AppConfig }).newConfig;
+        saved.push(JSON.parse(JSON.stringify(sent)));
+        config = JSON.parse(JSON.stringify(sent));
+        rereadFails = true;
+        // The user flips the font back while the backend is still saving.
+        if (editDuringSave) {
+          editDuringSave = false;
+          void fireEvent.click(mono);
+        }
+      }
+      return null;
+    },
+    { shouldMockEvents: true }
+  );
+  await fireEvent.click(mono);
+  await saveBar.onSave?.();
+  await tick();
+  expect(saved.at(-1)?.general.mono_font_enabled).toBe(true);
+  // The edit (font off) was never sent, so it must still count as unsaved.
+  expect(saveBar.visible).toBe(true);
+  await saveBar.onSave?.();
+  expect(saved.at(-1)?.general.mono_font_enabled).toBe(false);
+});
+
+it("emits config-changed and applies the locale after Reset to defaults", async () => {
+  // Every shell listener (layout, header, footer, stores) subscribes to config-changed.
+  const shellListener = vi.fn();
+  const unlisten = await listen("config-changed", shellListener);
+  try {
+    const view = render(SettingsPage);
+    await view.findByRole("navigation");
+    await fireEvent.click(view.getByRole("button", { name: "Reset" }));
+    // Find the English labels first: switching the locale is asynchronous, so querying after it races.
+    const confirm = await view.findByRole("button", { name: "Reset & Restart Setup" });
+    setLocale("he");
+    await fireEvent.click(confirm);
+    await waitFor(() => expect(shellListener).toHaveBeenCalled());
+    // The default config is English; the page must apply it without a reload.
+    expect(document.documentElement.lang).toBe("en");
+  } finally {
+    unlisten();
+    // Later tests share the i18n store, so restore English even when this test fails.
+    setLocale("en");
+  }
+});
+
 it("scrolls instantly from the sidebar when reduced motion is enabled", async () => {
   const motion = new EventTarget();
   Object.defineProperty(motion, "matches", { value: true });
   vi.stubGlobal("matchMedia", () => motion);
   const view = await mountSettings();
-  await fireEvent.click(within(view.getByRole("navigation")).getByRole("button", { name: "Misc" }));
+  await fireEvent.click(
+    within(view.getByRole("navigation")).getByRole("button", { name: "About" })
+  );
   expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
 });
 
@@ -171,7 +341,7 @@ it("gates experimental features and detail sections while preserving legacy pref
     "General",
     "Playback",
     "Advanced",
-    "Misc"
+    "About"
   ]);
   expect(view.container.querySelector("#advanced #playback-streaming")).not.toBeNull();
   expect(view.container.querySelector("#history")).toBeNull();
@@ -195,7 +365,9 @@ it("gates experimental features and detail sections while preserving legacy pref
   await fireEvent.click(view.container.querySelector("#history-enabled")!);
   await tick();
   expect(nav.queryByRole("button", { name: "History" })).toBeNull();
-  expect(nav.getByRole("button", { name: "Advanced" }).getAttribute("aria-current")).toBe("page");
+  expect(nav.getByRole("button", { name: "Advanced" }).getAttribute("aria-current")).toBe(
+    "location"
+  );
   expect(document.activeElement?.id).toBe("advanced");
 
   await fireEvent.click(experimental);
@@ -296,7 +468,8 @@ it("auto-saves only when Experimental is enabled and keeps legacy opt-in prefere
 
 it("activates the short final section at the bottom of the layout scroll container", async () => {
   const view = await mountSettings();
-  const scroller = view.getByRole("main");
+  // The app's scroller is the layout <main>; the page itself no longer renders a second one.
+  const scroller = view.container;
   scroller.style.overflowY = "auto";
   Object.defineProperties(scroller, {
     scrollHeight: { configurable: true, value: 1200 },
@@ -304,8 +477,8 @@ it("activates the short final section at the bottom of the layout scroll contain
     scrollTop: { configurable: true, writable: true, value: 800 }
   });
   await fireEvent.scroll(scroller);
-  const misc = within(view.getByRole("navigation")).getByRole("button", { name: "Misc" });
-  expect(misc.getAttribute("aria-current")).toBe("page");
+  const misc = within(view.getByRole("navigation")).getByRole("button", { name: "About" });
+  expect(misc.getAttribute("aria-current")).toBe("location");
   // SAFETY: only isIntersecting and target are read by this observer callback.
   intersect(
     [
@@ -317,5 +490,25 @@ it("activates the short final section at the bottom of the layout scroll contain
     {} as IntersectionObserver
   );
   await tick();
-  expect(misc.getAttribute("aria-current")).toBe("page");
+  expect(misc.getAttribute("aria-current")).toBe("location");
+});
+
+it("saves in place without reloading the window", async () => {
+  const original = Object.getOwnPropertyDescriptor(window, "location");
+  const reload = vi.fn();
+  // jsdom makes location.reload non-configurable, so the whole location object is swapped out.
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { href: window.location.href, pathname: window.location.pathname, reload }
+  });
+  try {
+    const view = await mountSettings();
+    await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
+    await saveBar.onSave?.();
+    await tick();
+    expect(saved.length).toBe(1);
+    expect(reload).not.toHaveBeenCalled();
+  } finally {
+    if (original) Object.defineProperty(window, "location", original);
+  }
 });

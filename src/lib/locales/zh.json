@@ -4,6 +4,7 @@
     "logoAlt": "CopySpeech 徽标"
   },
   "nav": {
+    "home": "首页",
     "play": "播放",
     "engine": "引擎",
     "settings": "设置"
@@ -18,6 +19,9 @@
     "navAria": "主导航"
   },
   "common": {
+    "saving": "正在保存...",
+    "enabled": "已启用",
+    "disabled": "已禁用",
     "loading": "加载中...",
     "save": "保存",
     "cancel": "取消",
@@ -49,7 +53,8 @@
     "volume": "音量",
     "toggleTheme": "切换主题",
     "tryAgain": "重试",
-    "moreInfo": "更多信息"
+    "moreInfo": "更多信息",
+    "unsavedChanges": "未保存的更改"
   },
   "settings": {
     "title": "设置",
@@ -58,13 +63,14 @@
       "history": "历史记录",
       "effects": "效果",
       "advanced": "高级",
-      "misc": "其他",
+      "misc": "关于",
       "playback": "播放",
       "postProcess": "后处理"
     },
     "sections": {
       "general": "常规",
       "startup": "启动",
+      "startupAndCompanion": "启动与 Companion",
       "appearance": "外观",
       "playback": "播放",
       "hud": "HUD 浮层",
@@ -77,7 +83,8 @@
       "effects": "效果",
       "appInfo": "应用信息",
       "importExport": "导入 / 导出",
-      "audioDelivery": "音频传输"
+      "audioDelivery": "音频传输",
+      "browserCompanion": "浏览器 Companion"
     },
     "categories": {
       "general": "常规",
@@ -99,6 +106,7 @@
       "hud": "波形显示与位置",
       "about": "版本信息与致谢"
     },
+    "loadErrorDescription": "加载设置时出错。",
     "actions": {
       "save": "保存更改",
       "cancel": "取消",
@@ -309,6 +317,12 @@
       "importTitle": "导入设置",
       "importDescription": "在下方粘贴设置 JSON，或上传文件",
       "pastePlaceholder": "在此粘贴设置 JSON...",
+      "pleaseEnterOrUpload": "请输入或上传设置 JSON",
+      "missingKeys": "设置格式无效。缺少键：{keys}",
+      "invalidJsonFormat": "JSON 格式无效",
+      "resetButton": "重置",
+      "importing": "正在导入...",
+      "resetDescription": "这将把所有设置恢复为默认值，并打开初始设置向导。",
       "resetTitle": "重置所有设置？",
       "resetConfirm": "重置并重新开始设置"
     },
@@ -595,7 +609,12 @@
     "daemonIdleTimeoutHint": "常驻的本地引擎在这段时间内没有朗读时将关闭以释放内存。下次朗读会重新启动它（约为冷启动时间）。",
     "installCuda": "安装 NVIDIA GPU 运行时",
     "installCudaHint": "当配置文件使用 GPU 加速时启用。重新安装会更改引擎的运行时。",
-    "installFailed": "安装失败",
+    "installFailed": "无法安装 {engine}。安装日志中有详细信息。",
+    "uv": {
+      "title": "本地引擎需要 uv",
+      "failedStart": "uv 安装程序未能启动。请查看安装日志。",
+      "failedNotFound": "uv 安装程序已完成，但 CopySpeech 找不到 uv。请查看安装日志。"
+    },
     "saveBeforeTestFailed": "请先保存更改再测试。",
     "installConsoleHint": "安装程序的输出显示在其控制台窗口中。在该窗口中按任意键即可关闭它。",
     "installDone": "安装完成",
@@ -607,7 +626,7 @@
     "piperPerVoiceHint": "选择要下载的语音（每个语音都是独立的模型）。",
     "uninstall": "卸载",
     "uninstallDone": "已卸载",
-    "uninstallFailed": "卸载失败",
+    "uninstallFailed": "无法卸载 {engine}。",
     "uninstallConfirm": "删除此引擎的文件和程序？已下载的模型将被删除。使用该引擎的配置文件在重新安装前将无法工作。",
     "binaryHint": "安装一个命令行程序。无需下载模型。",
     "binaryInstalled": "已安装，可以使用。"
@@ -643,7 +662,19 @@
     "nowReadingAria": "正在朗读",
     "textLabel": "要朗读的文本",
     "controlsAria": "朗读控制",
-    "restored": "已恢复文本、语音和速度。音调和效果使用当前配置文件。"
+    "restored": "已恢复文本、语音和速度。音调和效果使用当前配置文件。",
+    "errorNotInstalled": "语音引擎未安装。请在“引擎”页面中设置，然后重试。",
+    "errorBadKey": "引擎拒绝了 API 密钥。请在“引擎”页面检查密钥，然后重试。",
+    "errorTimeout": "引擎响应时间过长。请重试。",
+    "errorNetwork": "无法连接到引擎。请重试。",
+    "errorDetails": "详情",
+    "errorOpenEngines": "打开引擎",
+    "errorLoadConfig": "无法加载配置：{error}",
+    "errorNotTauri": "未在 Tauri 环境中运行",
+    "errorStillLoading": "朗读设置仍在加载中。",
+    "errorNoLongerInHistory": "此朗读已不在历史记录中。",
+    "errorTextRestored": "文本已恢复。{error}",
+    "errorDismiss": "关闭错误提示"
   },
   "history": {
     "title": "历史记录",
@@ -684,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "历史记录清理完成",
+      "settingsSaved": "设置已保存",
       "settingsCopied": "设置已复制到剪贴板",
       "settingsDownloaded": "设置已下载",
       "settingsImported": "设置导入成功",
@@ -739,7 +771,34 @@
     "installingEngine": "正在安装 {engine}（仅一次）",
     "engineReady": "{engine} 已安装并就绪。",
     "engineInstallHint": "下载进度会在这里显示。想跳过？Edge-TTS 立即可用。",
-    "installEngineCta": "安装 {engine} 并开始使用"
+    "installEngineCta": "安装 {engine} 并开始使用",
+    "companion": {
+      "stepLabel": "第 2 步，共 2 步",
+      "title": "朗读网页上的任意选中文字",
+      "subtitle": "添加 CopySpeech Companion，即可在浏览器中逐词高亮。",
+      "skipForNow": "暂时跳过",
+      "finish": "完成"
+    }
+  },
+  "companion": {
+    "connectedTitle": "CopySpeech Companion 已连接",
+    "connectedHint": "按 Alt+Shift+T 或右键单击选中的文字 – 使用 CopySpeech 朗读。",
+    "setupAnotherBrowser": "在其他浏览器中设置",
+    "revealFolder": "显示文件夹",
+    "copyFolderPath": "复制文件夹路径",
+    "copied": "已复制",
+    "copyUrl": "复制扩展程序网址",
+    "copiedUrl": "已复制 {url}",
+    "chooseBrowser": "选择浏览器",
+    "setupInBrowser": "在 {browser} 中设置",
+    "storeDescription": "从 Chrome Web Store 安装 CopySpeech Companion，即可实时高亮朗读网页。",
+    "installFromStore": "从 Web Store 安装",
+    "noBrowserDetected": "未检测到基于 Chromium 的浏览器。请在任意 Chromium 浏览器中手动加载扩展程序文件夹。",
+    "step1Prefix": "粘贴",
+    "step1Suffix": "到浏览器地址栏（已为你复制）。",
+    "step2": "在右上角开启开发者模式。",
+    "step3": "将高亮的 chrome 文件夹从文件窗口拖到扩展程序页面。",
+    "waitingForDrop": "等待拖放扩展程序 – 将自动连接"
   },
   "effects": {
     "title": "音频效果",
@@ -760,7 +819,37 @@
   },
   "profiles": {
     "title": "语音配置文件",
+    "dialog": {
+      "exportTitle": "导出配置文件",
+      "importTitle": "导入配置文件",
+      "deleteTitle": "删除配置文件",
+      "copy": "复制",
+      "download": "下载",
+      "chooseFile": "选择文件",
+      "deleteConfirm": "删除 {name}？此操作无法撤销。",
+      "readFailed": "无法读取文件",
+      "pasteOrUpload": "粘贴或上传配置文件 JSON",
+      "invalidProfile": "配置文件无效：缺少必填字段（id、name、engine、voice、speed、pitch、effects）",
+      "invalidJson": "JSON 无效"
+    },
+    "templates": {
+      "blank": "自定义（空白）",
+      "kitten": "Kitten 风格",
+      "piper": "Piper 风格",
+      "kokoro": "Kokoro 风格",
+      "pocket": "Pocket 风格"
+    },
+    "identity": "身份",
+    "engineAndVoice": "引擎与语音",
+    "setupCredentials": "设置引擎凭据 →",
+    "captionsUnavailable": "此引擎不支持实时逐词字幕。",
+    "manualVoice": "手动语音",
+    "manualVoiceTooltip": "覆盖目录中的语音 ID。留空 = 服务商默认值。",
+    "voiceIdTooltip": "此引擎的语音 ID。留空 = 服务商默认值。",
+    "copyName": "{name} 副本",
+    "defaultProfileNote": "默认配置文件现在是一个普通配置文件。复制它即可创建一个命名配置文件，并独立设置其引擎、目录语音、引擎设置、语速、音调和效果。",
     "sound": "声音",
+    "new": "新建",
     "newFromTemplate": "从模板新建配置文件",
     "activeProfile": "当前配置文件",
     "startFrom": "起始于",
@@ -821,6 +910,10 @@
     "postProcessUnsupported": "当前模板保留每个单词，需要能读取情绪标签的语音模型。像 Concise 这样的改写模板适用于任何引擎。"
   },
   "recent": {
+    "stopPlaybackFirst": "删除朗读前请先停止播放。",
+    "deletedFromHistory": "已从历史记录中删除",
+    "readingRenamed": "朗读已重命名",
+    "textCopied": "文本已复制",
     "viewAll": "查看全部历史记录",
     "allEngines": "所有引擎",
     "allStatuses": "所有状态",
@@ -831,6 +924,9 @@
     "filterEngineAria": "按引擎筛选",
     "filterStatusAria": "按状态筛选",
     "selectAllAria": "选择所有可见的朗读记录",
+    "selectAll": "全选",
+    "deleteSelected": "删除所选",
+    "deleteTitle": "{count, plural, other {删除 # 条朗读记录？}}",
     "restoreTitle": "恢复文本、语音和速度",
     "generationFailed": "生成失败",
     "rename": "重命名",
@@ -866,7 +962,7 @@
       "installFailed": "安装更新失败"
     },
     "status": {
-      "disabled": "已禁用更新",
+      "disabled": "更新已关闭",
       "downloading": "正在下载 {percent}%",
       "installing": "正在安装...",
       "preparing": "准备中...",

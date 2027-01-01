@@ -15,6 +15,7 @@
   } from "#lib/components/ui/drawer/index.js";
   import { Upload, Download, RotateCcw, Copy, X } from "@lucide/svelte";
   import { _ } from "svelte-i18n";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
 
   const exportStatus = new InlineStatus();
   const importStatus = new InlineStatus();
@@ -91,7 +92,7 @@
       importError = null;
     };
     reader.onerror = () => {
-      importError = "Failed to read file";
+      importError = $_("profiles.dialog.readFailed");
     };
     reader.readAsText(file);
     input.value = "";
@@ -99,7 +100,7 @@
 
   async function validateAndImport() {
     if (!importJson.trim()) {
-      importError = "Please enter or upload settings JSON";
+      importError = $_("settings.importExport.pleaseEnterOrUpload");
       return;
     }
 
@@ -125,7 +126,9 @@
       const missingKeys = requiredKeys.filter((key) => !(key in parsed));
 
       if (missingKeys.length > 0) {
-        throw new Error(`Invalid settings format. Missing keys: ${missingKeys.join(", ")}`);
+        throw new Error(
+          $_("settings.importExport.missingKeys", { values: { keys: missingKeys.join(", ") } })
+        );
       }
 
       // Validate with backend
@@ -136,7 +139,7 @@
       importStatus.show("success", $_("toast.success.settingsImported"));
     } catch (e) {
       if (e instanceof SyntaxError) {
-        importError = "Invalid JSON format";
+        importError = $_("settings.importExport.invalidJsonFormat");
       } else {
         importError = e instanceof Error ? e.message : String(e);
       }
@@ -167,15 +170,15 @@
   <div class="flex gap-2">
     <Button variant="outline" size="sm" onclick={openExportDialog}>
       <Upload class="me-1.5" size={14} />
-      Export
+      {$_("common.export")}
     </Button>
     <Button variant="outline" size="sm" onclick={openImportDialog}>
       <Download class="me-1.5" size={14} />
-      Import
+      {$_("common.import")}
     </Button>
     <Button variant="destructive" size="sm" onclick={() => (showResetDialog = true)}>
       <RotateCcw class="me-1.5" size={14} />
-      Reset
+      {$_("settings.importExport.resetButton")}
     </Button>
   </div>
 </SettingRow>
@@ -201,10 +204,11 @@
     </header>
 
     <div class="flex-1 overflow-hidden p-4">
-      <textarea
+      <Textarea
         readonly
-        class="bg-muted/50 border-border focus:ring-ring h-full w-full resize-none rounded-md border p-3 font-mono text-xs focus:ring-2 focus:outline-none"
-        value={exportJson}></textarea>
+        class="bg-muted/50 h-full w-full resize-none font-mono text-xs"
+        value={exportJson}
+      />
     </div>
 
     <StatusLine status={exportStatus} class="px-4 pt-3" />
@@ -214,11 +218,11 @@
       >
       <Button variant="outline" onclick={copyToClipboard}>
         <Copy class="me-2" size={16} />
-        Copy
+        {$_("profiles.dialog.copy")}
       </Button>
       <Button onclick={downloadJson} disabled={isDownloading}>
         <Download class="me-2" size={16} />
-        Download
+        {$_("profiles.dialog.download")}
       </Button>
     </div>
   </DrawerContent>
@@ -255,14 +259,15 @@
         />
         <Button variant="outline" class="w-full" onclick={() => fileInput?.click()}>
           <Upload class="me-2" size={16} />
-          Choose File
+          {$_("profiles.dialog.chooseFile")}
         </Button>
       </label>
 
-      <textarea
-        class="bg-background border-border focus:ring-ring h-48 w-full resize-none rounded-md border p-3 font-mono text-xs focus:ring-2 focus:outline-none"
+      <Textarea
+        class="h-48 w-full resize-none font-mono text-xs"
         placeholder={$_("settings.importExport.pastePlaceholder")}
-        bind:value={importJson}></textarea>
+        bind:value={importJson}
+      />
 
       {#if importError}
         <div class="text-destructive bg-destructive/10 rounded-md p-3 text-sm">
@@ -277,10 +282,10 @@
       >
       <Button onclick={validateAndImport} disabled={isImporting || !importJson.trim()}>
         {#if isImporting}
-          Importing...
+          {$_("settings.importExport.importing")}
         {:else}
           <Download class="me-2" size={16} />
-          Import Settings
+          {$_("settings.importExport.importTitle")}
         {/if}
       </Button>
     </div>
@@ -294,8 +299,8 @@
     <div class="px-8 pt-4">
       <h3 class="mb-2 text-lg font-semibold">{$_("settings.importExport.resetTitle")}</h3>
       <p class="text-muted-foreground mb-6">
-        This will restore all settings to their default values and open the initial setup wizard.
-        This action cannot be undone.
+        {$_("settings.importExport.resetDescription")}
+        {$_("settings.history.cleanupDialog.cannotUndo")}
       </p>
       <StatusLine status={resetStatus} class="mb-4" />
       <div class="flex justify-end gap-2">

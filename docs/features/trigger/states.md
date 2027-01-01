@@ -89,7 +89,7 @@ stateDiagram-v2
 
 ### Findings
 
-- Runtime and saved values can disagree. The tray and Quick settings change only the flag (`commands/config.rs:447`, `tray.rs:241`). The Settings switch shows the saved value (`settings-page.svelte:320`). A later Settings save compares with the saved value, so the flag stays as it was. Result: the Settings switch can show On while listening is Off. > Inferred: intent unknown. See README open questions.
+- Runtime and saved values can disagree. The tray and Quick settings change only the flag (`commands/config.rs:447`, `tray.rs:241`). The Settings switch shows the saved value (`settings-page.svelte:366`). A later Settings save compares with the saved value, so the flag stays as it was. Result: the Settings switch can show On while listening is Off. > Inferred: intent unknown. See README open questions.
 - The configuration doc says the Play page writes `trigger.listen_enabled` (`docs/operations/config.md:117`). No Play page code writes it. Play page autosave sends the whole config, but it does not change this field. Stale claim, reported for [configuration](../../operations/config.md).
 
 ## Hotkey registration
@@ -128,10 +128,10 @@ A press reaches the speech path only when `effective_hotkey().enabled` is true a
 ### Findings
 
 - `reset_config` does not call the hotkey code. The shortcut stays registered with the OS until restart (`commands/config.rs:17-81`). The press handler still ignores presses (`hotkey.rs:32`). > Inferred: the OS keeps the key combination reserved. Not tested.
-- Wayland skip returns Ok, so no error is recorded (`hotkey.rs:76-84`, `hotkey.rs:register`). Settings shows no toast (`settings-page.svelte:243-248`). The hotkey shows as enabled and never fires from the app. The skip log tells the user to bind the key in the compositor.
-- A shortcut that the OS refuses is recorded as an error. Settings shows it once on load (`settings-page.svelte:243-248`). No retry runs until the next register call.
+- Wayland skip returns Ok, so no error is recorded (`hotkey.rs:76-84`, `hotkey.rs:register`). Settings shows no error (`settings-page.svelte:199-211`). The hotkey shows as enabled and never fires from the app. The skip log tells the user to bind the key in the compositor.
+- A shortcut that the OS refuses is recorded as an error. Settings shows it on load (`settings-page.svelte:293`) and after each save (`settings-page.svelte:235`). No retry runs until the next register call.
 - Capture accepts any key that is not a modifier (`hotkey-capture.svelte`, `handleKeyDown`). The parser rejects names it does not map (`hotkey.rs:parse_hotkey`). Then `set_config` fails with "Validation failed" (`commands/config.rs:240-243`). > Inferred: some keys fail this way. Not tested.
-- Quick settings shows the hotkey switch only while the hotkey is enabled (`quick-settings.svelte:104`). A user can turn it off there but cannot turn it on. > Inferred: intent unknown.
+- Quick settings shows the hotkey switch only while the hotkey is enabled (`quick-settings.svelte:97`). A user can turn it off there but cannot turn it on. > Inferred: intent unknown.
 - The Settings page has an error branch for `errors.hotkey` (`settings/hotkey-settings.svelte:42`). No code sets `errors.hotkey`. The branch is dead code.
 
 ## Linux clipboard transport

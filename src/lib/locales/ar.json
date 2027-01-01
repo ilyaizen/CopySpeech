@@ -4,6 +4,7 @@
     "logoAlt": "شعار CopySpeech"
   },
   "nav": {
+    "home": "الرئيسية",
     "play": "تشغيل",
     "engine": "المحرك",
     "settings": "الإعدادات"
@@ -18,6 +19,9 @@
     "navAria": "التنقل الرئيسي"
   },
   "common": {
+    "saving": "جارٍ الحفظ...",
+    "enabled": "مفعّل",
+    "disabled": "معطّل",
     "loading": "جارٍ التحميل...",
     "save": "حفظ",
     "cancel": "إلغاء",
@@ -49,7 +53,8 @@
     "volume": "مستوى الصوت",
     "toggleTheme": "تبديل المظهر",
     "tryAgain": "حاول مرة أخرى",
-    "moreInfo": "مزيد من المعلومات"
+    "moreInfo": "مزيد من المعلومات",
+    "unsavedChanges": "تغييرات غير محفوظة"
   },
   "settings": {
     "title": "الإعدادات",
@@ -58,13 +63,14 @@
       "history": "السجل",
       "effects": "المؤثرات",
       "advanced": "متقدم",
-      "misc": "متفرقات",
+      "misc": "حول",
       "playback": "التشغيل",
       "postProcess": "المعالجة اللاحقة"
     },
     "sections": {
       "general": "عام",
       "startup": "بدء التشغيل",
+      "startupAndCompanion": "بدء التشغيل و Companion",
       "appearance": "المظهر",
       "playback": "التشغيل",
       "hud": "طبقة HUD",
@@ -77,7 +83,8 @@
       "effects": "المؤثرات",
       "appInfo": "معلومات التطبيق",
       "importExport": "استيراد / تصدير",
-      "audioDelivery": "تسليم الصوت"
+      "audioDelivery": "تسليم الصوت",
+      "browserCompanion": "Companion للمتصفح"
     },
     "categories": {
       "general": "عام",
@@ -99,6 +106,7 @@
       "hud": "عرض الموجة الصوتية وموضعها",
       "about": "معلومات الإصدار والشكر"
     },
+    "loadErrorDescription": "حدث خطأ أثناء تحميل إعداداتك.",
     "actions": {
       "save": "حفظ التغييرات",
       "cancel": "إلغاء",
@@ -309,6 +317,12 @@
       "importTitle": "استيراد الإعدادات",
       "importDescription": "الصق JSON الإعدادات أدناه أو ارفع ملفاً",
       "pastePlaceholder": "الصق JSON الإعدادات هنا...",
+      "pleaseEnterOrUpload": "أدخل JSON الإعدادات أو ارفعه",
+      "missingKeys": "تنسيق الإعدادات غير صالح. مفاتيح مفقودة: {keys}",
+      "invalidJsonFormat": "تنسيق JSON غير صالح",
+      "resetButton": "إعادة تعيين",
+      "importing": "جارٍ الاستيراد...",
+      "resetDescription": "سيعيد هذا جميع الإعدادات إلى قيمها الافتراضية ويفتح معالج الإعداد الأولي.",
       "resetTitle": "إعادة تعيين كل الإعدادات؟",
       "resetConfirm": "إعادة التعيين وإعادة بدء الإعداد"
     },
@@ -595,7 +609,12 @@
     "daemonIdleTimeoutHint": "إيقاف المحرك المحلي المقيم بعد هذه المدة دون قراءة لتحرير ذاكرته. القراءة التالية تعيد تشغيله (~بدء بارد).",
     "installCuda": "تثبيت بيئة تشغيل NVIDIA GPU",
     "installCudaHint": "فعّل هذا عندما يستخدم ملف التعريف تسريع GPU. تؤدي إعادة التثبيت إلى تغيير بيئة تشغيل المحرك.",
-    "installFailed": "فشل التثبيت",
+    "installFailed": "تعذّر تثبيت {engine}. تفاصيل ذلك موجودة في سجل التثبيت.",
+    "uv": {
+      "title": "المحركات المحلية تحتاج إلى uv",
+      "failedStart": "لم يبدأ مثبّت uv. تحقّق من سجل التثبيت.",
+      "failedNotFound": "انتهى مثبّت uv، لكن CopySpeech لا يستطيع العثور على uv. تحقّق من سجل التثبيت."
+    },
     "saveBeforeTestFailed": "احفظ تغييراتك قبل الاختبار.",
     "installConsoleHint": "يظهر خرج المثبّت في نافذة وحدة التحكم الخاصة به. اضغط أي مفتاح في تلك النافذة لإغلاقها.",
     "installDone": "اكتمل التثبيت",
@@ -607,7 +626,7 @@
     "piperPerVoiceHint": "اختر الأصوات المراد تنزيلها (كل صوت نموذج منفصل).",
     "uninstall": "إلغاء التثبيت",
     "uninstallDone": "تم إلغاء التثبيت",
-    "uninstallFailed": "فشل إلغاء التثبيت",
+    "uninstallFailed": "تعذّر إلغاء تثبيت {engine}.",
     "uninstallConfirm": "إزالة ملفات هذا المحرك وملفاته التنفيذية؟ ستُحذف النماذج المنزَّلة. ستتوقف ملفات التعريف التي تستخدمه عن العمل حتى تعيد تثبيته.",
     "binaryHint": "يثبّت ملفًا تنفيذيًا لسطر الأوامر. دون تنزيل نموذج.",
     "binaryInstalled": "مثبّت وجاهز."
@@ -643,7 +662,19 @@
     "nowReadingAria": "يُقرأ الآن",
     "textLabel": "النص المراد قراءته بصوت عالٍ",
     "controlsAria": "عناصر التحكم في القراءة",
-    "restored": "تمت استعادة النص والصوت والسرعة. تستخدم درجة الصوت والتأثيرات الملف الشخصي الحالي."
+    "restored": "تمت استعادة النص والصوت والسرعة. تستخدم درجة الصوت والتأثيرات الملف الشخصي الحالي.",
+    "errorNotInstalled": "محرك الصوت غير مثبّت. ثبّته من صفحة المحركات ثم حاول مجدداً.",
+    "errorBadKey": "رفض المحرك مفتاح API. تحقّق منه في صفحة المحركات ثم حاول مجدداً.",
+    "errorTimeout": "استغرق المحرك وقتاً طويلاً للرد. حاول مجدداً.",
+    "errorNetwork": "تعذّر الوصول إلى المحرك. حاول مجدداً.",
+    "errorDetails": "التفاصيل",
+    "errorOpenEngines": "فتح المحركات",
+    "errorLoadConfig": "تعذّر تحميل الإعدادات: {error}",
+    "errorNotTauri": "لا يعمل داخل بيئة Tauri",
+    "errorStillLoading": "ما زالت إعدادات القراءة قيد التحميل.",
+    "errorNoLongerInHistory": "لم تعد هذه القراءة موجودة في السجل.",
+    "errorTextRestored": "تمت استعادة النص. {error}",
+    "errorDismiss": "تجاهل الخطأ"
   },
   "history": {
     "title": "السجل",
@@ -684,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "اكتمل تنظيف السجل",
+      "settingsSaved": "تم حفظ الإعدادات",
       "settingsCopied": "تم نسخ الإعدادات إلى الحافظة",
       "settingsDownloaded": "تم تنزيل الإعدادات",
       "settingsImported": "تم استيراد الإعدادات بنجاح",
@@ -739,7 +771,34 @@
     "installingEngine": "جارٍ تثبيت {engine} (مرة واحدة)",
     "engineReady": "تم تثبيت {engine} وهو جاهز.",
     "engineInstallHint": "يظهر التنزيل هنا. تفضّل التخطي؟ Edge-TTS يعمل فوراً.",
-    "installEngineCta": "ثبّت {engine} وابدأ"
+    "installEngineCta": "ثبّت {engine} وابدأ",
+    "companion": {
+      "stepLabel": "الخطوة 2 من 2",
+      "title": "اقرأ بصوت عالٍ أي نص محدّد على الويب",
+      "subtitle": "أضف CopySpeech Companion لتمييز الكلمات واحدة تلو الأخرى في متصفحك.",
+      "skipForNow": "تخطٍّ الآن",
+      "finish": "إنهاء"
+    }
+  },
+  "companion": {
+    "connectedTitle": "تم توصيل CopySpeech Companion",
+    "connectedHint": "اضغط Alt+Shift+T أو انقر بالزر الأيمن على النص المحدد – اقرأ باستخدام CopySpeech.\u200f",
+    "setupAnotherBrowser": "إعداد في متصفح آخر",
+    "revealFolder": "إظهار المجلد",
+    "copyFolderPath": "نسخ مسار المجلد",
+    "copied": "تم النسخ",
+    "copyUrl": "نسخ عنوان الإضافات",
+    "copiedUrl": "تم نسخ {url}",
+    "chooseBrowser": "اختيار المتصفح",
+    "setupInBrowser": "إعداد في {browser}",
+    "storeDescription": "ثبّت CopySpeech Companion من Chrome Web Store لقراءة صفحات الويب مع التمييز الحي.",
+    "installFromStore": "التثبيت من Web Store",
+    "noBrowserDetected": "لم يُعثر على متصفح يعتمد Chromium. حمّل مجلد الإضافة يدوياً في أي متصفح يعتمد Chromium.\u200f",
+    "step1Prefix": "الصق",
+    "step1Suffix": "في شريط عناوين المتصفح (تم نسخه لك).",
+    "step2": "فعّل وضع المطوّر من الزاوية العلوية اليمنى.",
+    "step3": "اسحب مجلد chrome المميّز من نافذة الملفات إلى علامة تبويب الإضافات.",
+    "waitingForDrop": "في انتظار إسقاط الإضافة – يتصل تلقائياً"
   },
   "effects": {
     "title": "المؤثرات الصوتية",
@@ -760,7 +819,37 @@
   },
   "profiles": {
     "title": "ملفات تعريف الصوت",
+    "dialog": {
+      "exportTitle": "تصدير الملف الشخصي",
+      "importTitle": "استيراد الملف الشخصي",
+      "deleteTitle": "حذف الملف الشخصي",
+      "copy": "نسخ",
+      "download": "تنزيل",
+      "chooseFile": "اختيار ملف",
+      "deleteConfirm": "حذف {name}؟ لا يمكن التراجع عن هذا.",
+      "readFailed": "تعذّرت قراءة الملف",
+      "pasteOrUpload": "الصق JSON للملف الشخصي أو ارفعه",
+      "invalidProfile": "ملف شخصي غير صالح: حقول مطلوبة مفقودة (id, name, engine, voice, speed, pitch, effects)",
+      "invalidJson": "JSON غير صالح"
+    },
+    "templates": {
+      "blank": "مخصّص (فارغ)",
+      "kitten": "بنمط Kitten",
+      "piper": "بنمط Piper",
+      "kokoro": "بنمط Kokoro",
+      "pocket": "بنمط Pocket"
+    },
+    "identity": "الهوية",
+    "engineAndVoice": "المحرك والصوت",
+    "setupCredentials": "إعداد بيانات اعتماد المحرك ←",
+    "captionsUnavailable": "تسميات الكلمات الحية غير متاحة لهذا المحرك.",
+    "manualVoice": "الصوت اليدوي",
+    "manualVoiceTooltip": "يتجاوز معرّف الصوت من الكتالوج. الفارغ = الافتراضي لدى المزوّد.",
+    "voiceIdTooltip": "معرّف الصوت لهذا المحرك. الفارغ = الافتراضي لدى المزوّد.",
+    "copyName": "{name} (نسخة)",
+    "defaultProfileNote": "أصبح الملف الشخصي الافتراضي ملفاً حقيقياً. كرّره لإنشاء ملف شخصي مسمّى بمحرك وصوت من الكتالوج وإعدادات محرك وسرعة وطبقة صوت وتأثير مستقلة.",
     "sound": "الصوت",
+    "new": "جديد",
     "newFromTemplate": "ملف تعريف جديد من قالب",
     "activeProfile": "الملف النشط",
     "startFrom": "ابدأ من",
@@ -821,6 +910,10 @@
     "postProcessUnsupported": "يحافظ القالب النشط على كل كلمة ويحتاج إلى نموذج صوت يقرأ الوسوم التعبيرية. قالب إعادة الصياغة مثل Concise يعمل مع أي محرك."
   },
   "recent": {
+    "stopPlaybackFirst": "أوقف التشغيل قبل حذف القراءات.",
+    "deletedFromHistory": "تم الحذف من السجل",
+    "readingRenamed": "تمت إعادة تسمية القراءة",
+    "textCopied": "تم نسخ النص",
     "viewAll": "عرض السجل كاملاً",
     "allEngines": "كل المحركات",
     "allStatuses": "كل الحالات",
@@ -831,6 +924,9 @@
     "filterEngineAria": "التصفية حسب المحرك",
     "filterStatusAria": "التصفية حسب الحالة",
     "selectAllAria": "تحديد كل القراءات المرئية",
+    "selectAll": "تحديد الكل",
+    "deleteSelected": "حذف المحدد",
+    "deleteTitle": "{count, plural, zero {حذف # قراءات؟} one {حذف القراءة؟} two {حذف القراءتين؟} few {حذف # قراءات؟} many {حذف # قراءة؟} other {حذف # قراءة؟}}",
     "restoreTitle": "استعادة النص والصوت والسرعة",
     "generationFailed": "فشل الإنشاء",
     "rename": "إعادة التسمية",
@@ -866,7 +962,7 @@
       "installFailed": "فشل تثبيت التحديث"
     },
     "status": {
-      "disabled": "التحديثات معطلة",
+      "disabled": "التحديثات متوقفة",
       "downloading": "جارٍ التنزيل {percent}%",
       "installing": "جارٍ التثبيت...",
       "preparing": "جارٍ التحضير...",

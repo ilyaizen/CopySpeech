@@ -56,6 +56,25 @@ export function syncSaveBarOrAutoSave(
   }, AUTO_SAVE_DEBOUNCE_MS);
 }
 
+/**
+ * Wrap a save so that calls run one after another. A later call starts only after the earlier one has
+ * finished, so an older answer cannot land last and mark its copy as saved. Each call resolves or
+ * rejects with its own result.
+ */
+export function serialSave(save: () => Promise<void>): () => Promise<void> {
+  let queue: Promise<void> = Promise.resolve();
+  return () => {
+    const run = queue.then(save);
+    queue = run.catch(() => {});
+    return run;
+  };
+}
+
+/** True while an edit is waiting out the debounce and has not been sent yet. */
+export function hasPendingAutoSave(): boolean {
+  return autoSaveTimer !== null;
+}
+
 /** Flush any pending auto-save immediately (e.g. on component destroy). */
 export function flushAutoSave() {
   if (autoSaveTimer === null) return;

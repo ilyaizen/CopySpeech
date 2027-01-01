@@ -4,6 +4,7 @@
     "logoAlt": "Logotipo de CopySpeech"
   },
   "nav": {
+    "home": "Inicio",
     "play": "Reproducir",
     "engine": "Motor",
     "settings": "Configuración"
@@ -18,6 +19,9 @@
     "navAria": "Navegación principal"
   },
   "common": {
+    "saving": "Guardando...",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
     "loading": "Cargando...",
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -49,7 +53,8 @@
     "volume": "Volumen",
     "toggleTheme": "Cambiar tema",
     "tryAgain": "Intentar de nuevo",
-    "moreInfo": "Más información"
+    "moreInfo": "Más información",
+    "unsavedChanges": "Cambios sin guardar"
   },
   "settings": {
     "title": "Configuración",
@@ -58,13 +63,14 @@
       "history": "Historial",
       "effects": "Efectos",
       "advanced": "Avanzado",
-      "misc": "Varios",
+      "misc": "Acerca de",
       "playback": "Reproducción",
       "postProcess": "Posprocesamiento"
     },
     "sections": {
       "general": "General",
       "startup": "Inicio",
+      "startupAndCompanion": "Inicio y Companion",
       "appearance": "Apariencia",
       "playback": "Reproducción",
       "hud": "Superposición HUD",
@@ -77,7 +83,8 @@
       "effects": "Efectos",
       "appInfo": "Información de la aplicación",
       "importExport": "Importar / Exportar",
-      "audioDelivery": "Entrega de audio"
+      "audioDelivery": "Entrega de audio",
+      "browserCompanion": "Companion del navegador"
     },
     "categories": {
       "general": "General",
@@ -99,6 +106,7 @@
       "hud": "Visualización de la forma de onda y posición",
       "about": "Información de versión y reconocimientos"
     },
+    "loadErrorDescription": "Se produjo un error al cargar tus ajustes.",
     "actions": {
       "save": "Guardar cambios",
       "cancel": "Cancelar",
@@ -309,6 +317,12 @@
       "importTitle": "Importar configuración",
       "importDescription": "Pega el JSON de configuración abajo o sube un archivo",
       "pastePlaceholder": "Pega aquí el JSON de configuración...",
+      "pleaseEnterOrUpload": "Introduce o sube el JSON de ajustes",
+      "missingKeys": "Formato de ajustes no válido. Faltan claves: {keys}",
+      "invalidJsonFormat": "Formato JSON no válido",
+      "resetButton": "Restablecer",
+      "importing": "Importando...",
+      "resetDescription": "Esto restablecerá todos los ajustes a sus valores predeterminados y abrirá el asistente de configuración inicial.",
       "resetTitle": "¿Restablecer toda la configuración?",
       "resetConfirm": "Restablecer y reiniciar la configuración inicial"
     },
@@ -595,7 +609,12 @@
     "daemonIdleTimeoutHint": "Apaga un motor local residente tras este tiempo sin lecturas para liberar su memoria. La siguiente lectura lo reinicia (~arranque en frío).",
     "installCuda": "Instalar el entorno de ejecución de GPU NVIDIA",
     "installCudaHint": "Actívalo cuando el perfil use aceleración GPU. Reinstalar cambia el entorno de ejecución del motor.",
-    "installFailed": "La instalación falló",
+    "installFailed": "No se pudo instalar {engine}. El registro de instalación tiene los detalles.",
+    "uv": {
+      "title": "Los motores locales necesitan uv",
+      "failedStart": "El instalador de uv no se inició. Revisa el registro de instalación.",
+      "failedNotFound": "El instalador de uv terminó, pero CopySpeech no encuentra uv. Revisa el registro de instalación."
+    },
     "saveBeforeTestFailed": "Guarda los cambios antes de probar.",
     "installConsoleHint": "La salida del instalador está en su ventana de consola. Pulsa una tecla allí para cerrar la ventana.",
     "installDone": "Instalación completada",
@@ -607,7 +626,7 @@
     "piperPerVoiceHint": "Selecciona las voces que quieres descargar (cada una es un modelo distinto).",
     "uninstall": "Desinstalar",
     "uninstallDone": "Desinstalado",
-    "uninstallFailed": "La desinstalación falló",
+    "uninstallFailed": "No se pudo desinstalar {engine}.",
     "uninstallConfirm": "¿Eliminar los archivos y binarios de este motor? Los modelos descargados se borrarán. Los perfiles que lo usan dejarán de funcionar hasta que lo reinstales.",
     "binaryHint": "Instala un binario de línea de comandos. No descarga modelos.",
     "binaryInstalled": "Instalado y listo."
@@ -643,7 +662,19 @@
     "nowReadingAria": "Leyendo ahora",
     "textLabel": "Texto para leer en voz alta",
     "controlsAria": "Controles de lectura",
-    "restored": "Texto, voz y velocidad restaurados. El tono y los efectos usan el perfil actual."
+    "restored": "Texto, voz y velocidad restaurados. El tono y los efectos usan el perfil actual.",
+    "errorNotInstalled": "El motor de voz no está instalado. Configúralo en la página de Motores y vuelve a intentarlo.",
+    "errorBadKey": "El motor rechazó la clave de API. Revísala en la página de Motores y vuelve a intentarlo.",
+    "errorTimeout": "El motor tardó demasiado en responder. Inténtalo de nuevo.",
+    "errorNetwork": "No se pudo conectar con el motor. Inténtalo de nuevo.",
+    "errorDetails": "Detalles",
+    "errorOpenEngines": "Abrir Motores",
+    "errorLoadConfig": "No se pudo cargar la configuración: {error}",
+    "errorNotTauri": "No se ejecuta en el entorno de Tauri",
+    "errorStillLoading": "Los ajustes de lectura aún se están cargando.",
+    "errorNoLongerInHistory": "Esta lectura ya no está en el historial.",
+    "errorTextRestored": "Texto restaurado. {error}",
+    "errorDismiss": "Descartar error"
   },
   "history": {
     "title": "Historial",
@@ -684,6 +715,7 @@
   "toast": {
     "success": {
       "historyCleanup": "Limpieza del historial completada",
+      "settingsSaved": "Ajustes guardados",
       "settingsCopied": "Ajustes copiados al portapapeles",
       "settingsDownloaded": "Ajustes descargados",
       "settingsImported": "Ajustes importados correctamente",
@@ -739,7 +771,34 @@
     "installingEngine": "Instalando {engine} (una vez)",
     "engineReady": "{engine} está instalado y listo.",
     "engineInstallHint": "La descarga se muestra aquí. ¿Prefieres saltarla? Edge-TTS funciona al instante.",
-    "installEngineCta": "Instalar {engine} y empezar"
+    "installEngineCta": "Instalar {engine} y empezar",
+    "companion": {
+      "stepLabel": "Paso 2 de 2",
+      "title": "Lee en voz alta cualquier selección de la web",
+      "subtitle": "Añade CopySpeech Companion para resaltar palabra por palabra en tu navegador.",
+      "skipForNow": "Omitir por ahora",
+      "finish": "Terminar"
+    }
+  },
+  "companion": {
+    "connectedTitle": "CopySpeech Companion está conectado",
+    "connectedHint": "Pulsa Alt+Shift+T o haz clic derecho en el texto seleccionado – Leer con CopySpeech.",
+    "setupAnotherBrowser": "Configurar en otro navegador",
+    "revealFolder": "Mostrar carpeta",
+    "copyFolderPath": "Copiar ruta de la carpeta",
+    "copied": "Copiado",
+    "copyUrl": "Copiar URL de extensiones",
+    "copiedUrl": "{url} copiado",
+    "chooseBrowser": "Elegir navegador",
+    "setupInBrowser": "Configurar en {browser}",
+    "storeDescription": "Instala CopySpeech Companion desde Chrome Web Store para leer páginas web con resaltado en vivo.",
+    "installFromStore": "Instalar desde Web Store",
+    "noBrowserDetected": "No se detectó ningún navegador Chromium. Carga la carpeta de la extensión manualmente en cualquier navegador Chromium.",
+    "step1Prefix": "Pega",
+    "step1Suffix": "en la barra de direcciones del navegador (ya copiado para ti).",
+    "step2": "Activa el modo de desarrollador en la esquina superior derecha.",
+    "step3": "Arrastra la carpeta chrome resaltada desde la ventana de archivos a la pestaña de extensiones.",
+    "waitingForDrop": "Esperando a que se suelte la extensión – se conecta automáticamente"
   },
   "effects": {
     "title": "Efectos de audio",
@@ -760,7 +819,37 @@
   },
   "profiles": {
     "title": "Perfiles de voz",
+    "dialog": {
+      "exportTitle": "Exportar perfil",
+      "importTitle": "Importar perfil",
+      "deleteTitle": "Eliminar perfil",
+      "copy": "Copiar",
+      "download": "Descargar",
+      "chooseFile": "Elegir archivo",
+      "deleteConfirm": "¿Eliminar {name}? No se puede deshacer.",
+      "readFailed": "No se pudo leer el archivo",
+      "pasteOrUpload": "Pega o sube el JSON del perfil",
+      "invalidProfile": "Perfil no válido: faltan campos obligatorios (id, name, engine, voice, speed, pitch, effects)",
+      "invalidJson": "JSON no válido"
+    },
+    "templates": {
+      "blank": "Personalizado (vacío)",
+      "kitten": "Estilo Kitten",
+      "piper": "Estilo Piper",
+      "kokoro": "Estilo Kokoro",
+      "pocket": "Estilo Pocket"
+    },
+    "identity": "Identidad",
+    "engineAndVoice": "Motor y voz",
+    "setupCredentials": "Configurar credenciales del motor →",
+    "captionsUnavailable": "Los subtítulos de palabras en vivo no están disponibles para este motor.",
+    "manualVoice": "Voz manual",
+    "manualVoiceTooltip": "Sustituye el ID de voz del catálogo. Vacío = predeterminado del proveedor.",
+    "voiceIdTooltip": "ID de voz para este motor. Vacío = predeterminado del proveedor.",
+    "copyName": "{name} (copia)",
+    "defaultProfileNote": "El perfil predeterminado ahora es un perfil normal. Duplícalo para crear un perfil con nombre, con su propio motor, voz del catálogo, ajustes del motor, velocidad, tono y efecto.",
     "sound": "Sonido",
+    "new": "Nuevo",
     "newFromTemplate": "Nuevo perfil desde plantilla",
     "activeProfile": "Perfil activo",
     "startFrom": "Empezar desde",
@@ -821,6 +910,10 @@
     "postProcessUnsupported": "La plantilla activa conserva cada palabra y necesita un modelo de voz que lea etiquetas de emoción. Una plantilla de reescritura como Concise funciona con cualquier motor."
   },
   "recent": {
+    "stopPlaybackFirst": "Detén la reproducción antes de eliminar lecturas.",
+    "deletedFromHistory": "Eliminado del historial",
+    "readingRenamed": "Lectura renombrada",
+    "textCopied": "Texto copiado",
     "viewAll": "Ver todo el historial",
     "allEngines": "Todos los motores",
     "allStatuses": "Todos los estados",
@@ -831,6 +924,9 @@
     "filterEngineAria": "Filtrar por motor",
     "filterStatusAria": "Filtrar por estado",
     "selectAllAria": "Seleccionar todas las lecturas visibles",
+    "selectAll": "Seleccionar todo",
+    "deleteSelected": "Eliminar selección",
+    "deleteTitle": "{count, plural, one {¿Eliminar lectura?} other {¿Eliminar # lecturas?}}",
     "restoreTitle": "Restaurar texto, voz y velocidad",
     "generationFailed": "Error al generar",
     "rename": "Renombrar",
@@ -866,7 +962,7 @@
       "installFailed": "Error al instalar la actualización"
     },
     "status": {
-      "disabled": "Actualizaciones desactivadas",
+      "disabled": "Las actualizaciones están desactivadas",
       "downloading": "Descargando {percent} %",
       "installing": "Instalando...",
       "preparing": "Preparando...",

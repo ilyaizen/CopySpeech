@@ -170,16 +170,16 @@ sequenceDiagram
         R->>GS: register(shortcut)
         R->>E: record None
     end
-    opt Settings page loads
+    opt Settings page loads or saves
         UI->>E: get_hotkey_error
         E-->>UI: error text or none
-        UI->>UI: show toast when error exists
+        UI->>UI: show error in the status line when one exists
     end
 ```
 
 Notes:
 
-- `set_config` logs a failed re-register and returns Ok (`commands/config.rs:371-373`). The Settings page reloads after a save, then reads the error (`settings-page.svelte:243`).
+- `set_config` logs a failed re-register and returns Ok (`commands/config.rs:371-373`). The Settings page does not reload after a save. It reads the error after the save (`settings-page.svelte:235`) and again on load (`settings-page.svelte:293`).
 - No retry runs. The next register call is the only retry.
 - `reset_config` does not call this flow (`commands/config.rs:17-81`). See [states](states.md).
 

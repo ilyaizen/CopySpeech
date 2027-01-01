@@ -7,6 +7,7 @@
   import { SettingRow } from "#lib/components/ui/setting-row/index.js";
   import InfoTooltip from "#lib/components/ui/info-tooltip.svelte";
   import { Switch } from "#lib/components/ui/switch/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { invoke } from "@tauri-apps/api/core";
   import { InlineStatus } from "#lib/inline-status.svelte";
   import StatusLine from "#lib/components/status-line.svelte";
@@ -344,11 +345,12 @@
             >
             <InfoTooltip text={$_("settings.postProcess.promptHelp")} />
           </div>
-          <textarea
+          <Textarea
             id="post-process-prompt"
-            rows="10"
-            class="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 font-mono text-xs focus-visible:ring-1 focus-visible:outline-none"
-            bind:value={currentTemplate.prompt}></textarea>
+            rows={10}
+            class="font-mono text-xs"
+            bind:value={currentTemplate.prompt}
+          />
         </div>
       {/if}
     </div>

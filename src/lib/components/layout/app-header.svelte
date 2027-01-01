@@ -83,7 +83,7 @@
 </script>
 
 <header class="app-surface border-border z-50 border-b" data-testid="app-header">
-  <div class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+  <div class="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6">
     <div class="flex items-center gap-3">
       <a href={page.url.pathname === "/" ? undefined : "/"} class="flex items-center gap-3">
         <img src="/app-logo.png" alt={$_("app.logoAlt")} class="h-10 w-10" />

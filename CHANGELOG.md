@@ -15,11 +15,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tactile interface restyle** – Buttons, fields, dialogs, tabs, sliders, switches, and settings cards now share a tactile material system: soft vertical gradients, a hairline top highlight, deeper shadows, inset field wells, and a 6px radius, in both light and dark themes. The teal accent and existing fonts are unchanged.
 - **Playback icons** – The play, pause, stop, replay, and skip buttons use outline-style Hugeicons glyphs.
+- **Saving stays on the page** – Save no longer reloads the window. A "Settings saved" message appears at the bottom of the window and stays in view while you scroll. If the hotkey could not be registered, that error shows in the same place instead of the success message.
+- **Settings layout** – Section headings are larger, the settings column is centred with a maximum width of 56rem, Startup and companion settings have their own card, and the last section is named About (it was Misc).
+- **Header navigation** – The navigation sits beside the app name instead of at the far end of the header.
+- **Play page quick settings** – The quick settings sit beside the reader from 560px wide. They used to move beside it only from 768px.
 
 ### Fixed
 
 - **Settings controls have names** – Switches, fields, and selects in a settings row are named by the row's label, and each info button names its setting. Before, those controls had no accessible name and every info button was called "More info".
+- **History delete confirmation is red** – The confirm button in the history delete and cleanup dialogs now uses the destructive style. It was drawn in the primary colour.
 - **Destructive red** – The light-theme red is darker, so destructive text and buttons now meet the 4.5:1 contrast minimum, which they did not before. Dark-theme destructive buttons and menu highlights are adjusted too.
+- **Untranslated strings** – English text still shown in History (messages and delete dialogs), Voice Profiles (export, import, and delete dialogs), Settings import and export, Play page errors, and the browser companion card now comes from the translation files. Every language catalog now has every key.
+- **Reset applies at once** – Reset to defaults now applies the theme, language, and interface font immediately. Before, they kept their old values after a reset.
+- **Long voice profile names** – A long voice profile name no longer pushes the right-hand side of the app past the window edge.
+- **Voice profile auto-save keeps every edit** – An edit made while an auto-save is running is saved instead of dropped, and a background reload no longer overwrites an edit in progress.
+- **Hotkey error message** – When the shortcut cannot be registered, Settings shows the shortcut and the reason without the internal debug text that followed them.
+- **Profiles engine list** – The Profiles page no longer asks for the engine list again and again when that request fails or returns nothing.
 
 ## [0.4.4] - 2026-12-30
 
