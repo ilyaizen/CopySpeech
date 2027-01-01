@@ -93,7 +93,7 @@ Start a reading from the current clipboard text.
 _Avoid_: read clipboard
 
 **Trigger source**:
-The origin of a reading: double-copy, global hotkey, or browser companion.
+The origin of a reading: double-copy, global hotkey, browser companion, or the **Read aloud action** on Android.
 _Avoid_: trigger type
 
 **Trigger tag**:
@@ -216,8 +216,28 @@ _Avoid_: update feed
 The Chrome ID that the native host manifest allows to connect. Pinned by the extension's `key` field.
 _Avoid_: add-on ID
 
-## Open questions
+### Android
+
+**Android app**:
+The on-device Android build of CopySpeech: a **Read aloud action** in the selection toolbar plus a **Launcher screen**, with Kale as its only **local engine**. It has no **double-copy**, hotkeys, **HUD**, effects, **cloud engines**, or **Profile** entries.
+_Avoid_: Android port, mobile companion
+
+**Read aloud action**:
+The entry in Android's **selection toolbar** that opens the Android app and starts a **reading** of the selected text.
+_Avoid_: selection action, select menu item
+
+**Selection toolbar**:
+Android's text selection menu in other apps, where the **Read aloud action** is offered.
+_Avoid_: select menu, selection menu
+
+**Launcher screen**:
+The Android app's own screen: a paste or type box, the voice picker, the speed control, and Play. The launcher icon opens it.
+_Avoid_: home screen, main page
+
+**Reading screen**:
+The Android screen for the active **reading**: the text, Pause or Resume, and Stop.
+_Avoid_: player screen, now-playing
 
 ## Open questions
 
-- The **Qwen** entry cites ADR-0003, but no ADR files exist in the repository. Record the decision with `adr`, or drop the reference. (owner: TBD)
+- The **Qwen** entry cites ADR-0003, but `docs/adr/` holds only `0001-android-companion.md`. Record the decision with `adr`, or drop the reference. (owner: TBD)
