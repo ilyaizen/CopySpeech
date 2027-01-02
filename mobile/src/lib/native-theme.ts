@@ -1,10 +1,11 @@
-// Paints the window behind the Android status and navigation bars with the app background.
-// In the Android WebView `registerPlugin` resolves to ThemePlugin.java.
+// Paints the window behind the Android status and navigation bars with the app background
+// and sets the bar icon colour to match. In the Android WebView `registerPlugin` resolves to
+// ThemePlugin.java.
 import { registerPlugin } from "@capacitor/core";
 import { isNativeAndroid } from "./playback/index";
 
 export interface NativeThemePlugin {
-  setBackground(options: { color: string }): Promise<void>;
+  setTheme(options: { color: string; dark: boolean }): Promise<void>;
 }
 
 const NativeTheme = registerPlugin<NativeThemePlugin>("CopySpeechTheme");
@@ -35,10 +36,10 @@ export function backgroundHex(doc: Document): string | null {
   return toHexColor(red, green, blue);
 }
 
-/** Sends the current background colour to the window. Does nothing outside the Android app. */
-export async function syncNativeBackground(doc: Document): Promise<void> {
+/** Sends the resolved theme's background and icon colour to the window. Does nothing outside the Android app. */
+export async function syncNativeTheme(doc: Document, dark: boolean): Promise<void> {
   if (!isNativeAndroid()) return;
   const color = backgroundHex(doc);
   if (!color) return;
-  await NativeTheme.setBackground({ color }).catch(() => {});
+  await NativeTheme.setTheme({ color, dark }).catch(() => {});
 }

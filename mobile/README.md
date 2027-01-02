@@ -28,7 +28,9 @@ JS API, and onnxruntime-web are all packaged in the APK.
 - `src/` – Svelte 5 app: `LauncherScreen.svelte`, `ReadingScreen.svelte`,
   `lib/components/SettingsScreen.svelte` (theme, text size, captions, About),
   `lib/text-gate.ts`, `lib/settings.ts`, `lib/theme.ts` (resolves and applies the
-  light or dark theme), `lib/reading-controller.ts`,
+  light or dark theme), `lib/native-theme.ts` (sends the theme background and icon
+  colour to `ThemePlugin.java`, which paints the strips behind the Android system
+  bars), `lib/reading-controller.ts`,
   `lib/captions.ts` (estimated word timing for the live highlight),
   `lib/kale-engine.ts`, `lib/playback/` (native bridge + browser dev fallback).
 - `scripts/fetch-kale.mjs` – downloads Kale TTS assets pinned to one

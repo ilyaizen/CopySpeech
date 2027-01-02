@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { SystemBars, SystemBarsStyle } from "@capacitor/core";
   import LauncherScreen from "./lib/components/LauncherScreen.svelte";
   import ReadingScreen from "./lib/components/ReadingScreen.svelte";
   import SettingsScreen from "./lib/components/SettingsScreen.svelte";
   import { createKaleSynthesizer, loadKaleTts } from "./lib/kale-engine";
-  import { createPlayback, isNativeAndroid } from "./lib/playback/index";
+  import { createPlayback } from "./lib/playback/index";
   import { NativePlayback } from "./lib/playback/native";
   import { ReadingController, type ReadingSnapshot } from "./lib/reading-controller";
   import {
@@ -16,8 +15,8 @@
     type TextScale,
     type ThemePreference
   } from "./lib/settings";
-  import { syncNativeBackground } from "./lib/native-theme";
-  import { applyTheme, resolveTheme, systemPrefersDark } from "./lib/theme";
+  import { syncNativeTheme } from "./lib/native-theme";
+  import { applyTheme, systemPrefersDark } from "./lib/theme";
   import { isVoiceId, loadVoices, type VoiceInfo } from "./lib/voices";
 
   /** The idle screens: the launcher, or the settings opened from it. */
@@ -29,7 +28,6 @@
   let draft = $state("");
   let view = $state<IdleView>("launcher");
   let systemDark = $state(systemPrefersDark());
-  const resolvedTheme = $derived(resolveTheme(settings.theme, systemDark));
   let snapshot = $state<ReadingSnapshot>({
     status: "idle",
     text: "",
@@ -41,25 +39,15 @@
   });
   let controller: ReadingController | undefined;
 
-  // The theme and text size are set on the root element; the status bar icons follow the resolved theme.
+  // The theme and text size are set on the root element; the window strips and the bar icons
+  // behind the system bars follow the resolved theme through the native ThemePlugin.
   $effect(() => {
-    applyTheme(document, settings.theme, systemDark);
-    // The window behind the system bars follows the app theme, not the system theme.
-    void syncNativeBackground(document);
+    const resolved = applyTheme(document, settings.theme, systemDark);
+    void syncNativeTheme(document, resolved === "dark");
   });
   $effect(() => {
     document.documentElement.dataset.textScale = settings.textScale;
   });
-  $effect(() => {
-    applySystemBars(resolvedTheme === "dark");
-  });
-
-  function applySystemBars(dark: boolean): void {
-    if (!isNativeAndroid()) return;
-    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(
-      () => {}
-    );
-  }
 
   async function handleReadingIntent(
     playback: NativePlayback,

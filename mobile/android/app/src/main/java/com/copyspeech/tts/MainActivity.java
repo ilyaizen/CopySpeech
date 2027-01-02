@@ -1,5 +1,6 @@
 package com.copyspeech.tts;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 
 import androidx.activity.OnBackPressedCallback;
@@ -13,6 +14,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CopySpeechPlaybackPlugin.class);
         registerPlugin(ThemePlugin.class);
         super.onCreate(savedInstanceState);
+        // SystemBars posts its device-theme style while the plugins load; repaint after it runs.
+        getWindow().getDecorView().post(() -> ThemePlugin.restore(this));
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -42,5 +45,12 @@ public class MainActivity extends BridgeActivity {
                 getOnBackPressedDispatcher().onBackPressed();
             }
         });
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // SystemBars re-applies the device theme on configuration changes; restore the app theme.
+        ThemePlugin.restore(this);
     }
 }

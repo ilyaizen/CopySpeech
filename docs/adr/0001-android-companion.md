@@ -14,6 +14,7 @@ Consequences:
 
 - No INTERNET permission and no ACCESS_NETWORK_STATE. The app contains no network code.
 - Voice and speed are stored only on the device, with the settings screen's Theme (System, Light or Dark), reading text size (Small, Medium, Large or Extra large) and live captions on or off. Nothing is sent over the network.
+- The strips behind the Android status and navigation bars and the bar icons follow the app theme, even when it differs from the device theme: `ThemePlugin` paints the window decor background and sets the icon style, remembers the resolved theme, and `MainActivity` re-applies it after configuration changes, because Capacitor's `SystemBars` plugin resets both to the device theme there.
 - Hardware Back: on the settings screen it returns to the launcher (the WebView answers first through `window.__copyspeechHandleBack`); on the launcher it leaves the app as before; while a reading is active it moves the app to the background and the reading continues.
 - Kale's JS API fixes synthesis speed at 1.0. Speed is applied by the player (`setPlaybackSpeed`), which keeps pitch.
 - Synthesis is eager: sentences are synthesized ahead of playback and each chunk file is deleted after it plays.
