@@ -7,7 +7,7 @@ import android.os.Bundle;
 import java.util.UUID;
 
 /**
- * Entry point for the selection toolbar's "Read aloud" action
+ * Entry point for the selection toolbar's "CopySpeech" action
  * (ACTION_PROCESS_TEXT). Forwards the selected text to MainActivity as a
  * reading intent and closes immediately.
  */

@@ -223,11 +223,11 @@ The on-device Android build of CopySpeech: a **Read aloud action** in the select
 _Avoid_: Android port, mobile companion
 
 **Read aloud action**:
-The entry in Android's **selection toolbar** that opens the Android app and starts a **reading** of the selected text.
+The entry in Android's **selection toolbar** that opens the Android app and starts a **reading** of the selected text. The selection-toolbar entry is named **CopySpeech**.
 _Avoid_: selection action, select menu item
 
 **Selection toolbar**:
-Android's text selection menu in other apps, where the **Read aloud action** is offered.
+Android's text selection menu in other apps, where the **Read aloud action** (named **CopySpeech**) is offered.
 _Avoid_: select menu, selection menu
 
 **Launcher screen**:

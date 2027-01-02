@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Run the Android Gradle wrapper with the host JDK when JAVA_HOME is not set.
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +23,11 @@ if (
 ) {
   env.ANDROID_HOME = join(homedir(), ".local", "share", "android-sdk");
   env.ANDROID_SDK_ROOT = env.ANDROID_HOME;
+}
+
+if (args.some((arg) => arg === "assembleDebug" || arg.endsWith(":assembleDebug"))) {
+  const apk = join(ANDROID_DIR, "app", "build", "outputs", "apk", "debug", "app-debug.apk");
+  if (existsSync(apk)) rmSync(apk, { force: true });
 }
 
 const wrapper = process.platform === "win32" ? "gradlew.bat" : "./gradlew";

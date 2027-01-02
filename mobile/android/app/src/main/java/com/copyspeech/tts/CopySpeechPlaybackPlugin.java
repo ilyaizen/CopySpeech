@@ -32,7 +32,7 @@ import java.util.Queue;
 /**
  * Capacitor bridge between the WebView and the native playback service:
  * queues synthesized PCM16 chunks into Media3, reports playback state, and
- * delivers text from the "Read aloud" selection action (ACTION_PROCESS_TEXT).
+ * delivers text from the "CopySpeech" selection action (ACTION_PROCESS_TEXT).
  */
 @CapacitorPlugin(
         name = "CopySpeechPlayback",

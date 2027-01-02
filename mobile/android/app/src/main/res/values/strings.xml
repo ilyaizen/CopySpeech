@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">CopySpeech</string>
     <string name="title_activity_main">CopySpeech</string>
-    <string name="process_text_label">Read aloud</string>
+    <string name="process_text_label">CopySpeech</string>
     <string name="package_name">com.copyspeech.tts</string>
     <string name="custom_url_scheme">com.copyspeech.tts</string>
 </resources>
