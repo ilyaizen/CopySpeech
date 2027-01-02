@@ -151,18 +151,18 @@ const DYNAMIC = new Map<string, () => string[]>([
         .map((k) => `engine.kind.${k}`)
   ],
   [
-    "src/lib/components/settings/sanitization-settings.svelte::`settings.sanitization.${toggle.labelKey}`",
+    "src/lib/components/settings/advanced-settings.svelte::`settings.sanitization.${toggle.labelKey}`",
     () =>
       captures(
-        "src/lib/components/settings/sanitization-settings.svelte",
+        "src/lib/components/settings/advanced-settings.svelte",
         /labelKey: "([^"]+)"/g
       )().map((k) => `settings.sanitization.${k}`)
   ],
   [
-    "src/lib/components/settings/sanitization-settings.svelte::`settings.sanitization.${toggle.tooltipKey}`",
+    "src/lib/components/settings/advanced-settings.svelte::`settings.sanitization.${toggle.tooltipKey}`",
     () =>
       captures(
-        "src/lib/components/settings/sanitization-settings.svelte",
+        "src/lib/components/settings/advanced-settings.svelte",
         /tooltipKey: "([^"]+)"/g
       )().map((k) => `settings.sanitization.${k}`)
   ],

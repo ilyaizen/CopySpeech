@@ -135,7 +135,7 @@
       "minimizeToTray": "Cerrar a la bandeja",
       "minimizeToTrayTooltip": "Mantener CopySpeech en ejecución en la bandeja al cerrar la ventana. Si se desactiva, cerrar la ventana cierra la aplicación.",
       "experimental": "Funciones experimentales",
-      "experimentalDescription": "Desactivar esto pausa el Historial, el Posprocesamiento y los Efectos, pero conserva sus ajustes y las lecturas guardadas. El historial ocupa espacio en disco; el posprocesamiento puede aumentar el uso de red y la demora. Volver a activarlo restaura las opciones guardadas.",
+      "experimentalDescription": "Desactivar esto pausa el Historial, el Posprocesamiento y los Efectos, pero conserva sus ajustes y las lecturas guardadas. Los demás ajustes de esta sección siguen funcionando; aquí solo se ocultan. El historial ocupa espacio en disco; el posprocesamiento puede aumentar el uso de red y la demora. Volver a activarlo restaura las opciones guardadas.",
       "profileEffects": "Los efectos se configuran por perfil de voz en Voces."
     },
     "playback": {

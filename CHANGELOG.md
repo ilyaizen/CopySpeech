@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Settings layout** – Section headings are larger, the settings column is centred with a maximum width of 56rem, Startup and companion settings have their own card, and the last section is named About (it was Misc).
 - **Header navigation** – The navigation sits beside the app name instead of at the far end of the header.
 - **Play page quick settings** – The quick settings sit beside the reader from 560px wide. They used to move beside it only from 768px.
+- **Alpha settings in one place** – Animate Captions, Mono font, Browser Companion, Other Apps' Volume, Stream Audio, Strip Markdown Syntax, and Expand Visual Shorthand now sit under Experimental Features (Alpha) in Advanced. The Alpha switch only shows or hides them; they keep working when it is off. The Startup card (was Startup & companion) and the Audio Delivery group no longer hold them, and the Alpha tooltip says so.
+- **Experimental settings stay out of sight** – In Advanced, the Experimental Features (Alpha) section is hidden until you click the info button beside Sanitization seven times in a row; seven more clicks hide it again, and the unlock is remembered across reloads. A config that already has Experimental on still hides the section until it is unlocked.
 
 ### Fixed
 

@@ -135,7 +135,7 @@
       "minimizeToTray": "Close to Tray",
       "minimizeToTrayTooltip": "Keep CopySpeech running in the tray when the window closes. Off, closing the window quits the app.",
       "experimental": "Experimental Features",
-      "experimentalDescription": "Turning this off pauses Auto-Save, History, Post-process, and Effects but keeps their settings and saved readings. History uses disk space; post-processing can add network use and delay. Turning it back on restores saved choices.",
+      "experimentalDescription": "Turning this off pauses Auto-Save, History, Post-process, and Effects but keeps their settings and saved readings. The other settings in this section keep working and are only hidden here. History uses disk space; post-processing can add network use and delay. Turning it back on restores saved choices.",
       "profileEffects": "Effects are configured per voice profile in Voices."
     },
     "playback": {

@@ -135,7 +135,7 @@
       "minimizeToTray": "Fermer dans la zone de notification",
       "minimizeToTrayTooltip": "Laisser CopySpeech fonctionner dans la zone de notification à la fermeture de la fenêtre. Si désactivé, fermer la fenêtre quitte l’application.",
       "experimental": "Fonctions expérimentales",
-      "experimentalDescription": "Désactiver cette option met en pause l'Historique, le Post-traitement et les Effets, mais conserve leurs réglages et les lectures enregistrées. L'historique utilise de l'espace disque ; le post-traitement peut ajouter du trafic réseau et du délai. La réactiver rétablit vos choix enregistrés.",
+      "experimentalDescription": "Désactiver cette option met en pause l'Historique, le Post-traitement et les Effets, mais conserve leurs réglages et les lectures enregistrées. Les autres réglages de cette section continuent de fonctionner ; ils sont seulement masqués ici. L'historique utilise de l'espace disque ; le post-traitement peut ajouter du trafic réseau et du délai. La réactiver rétablit vos choix enregistrés.",
       "profileEffects": "Les effets sont configurés par profil vocal dans Voix."
     },
     "playback": {

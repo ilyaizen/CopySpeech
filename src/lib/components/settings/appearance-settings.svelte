@@ -84,28 +84,4 @@
       }}
     />
   </SettingRow>
-
-  {#if localConfig.general.animations_enabled && !reducedMotion}
-    <SettingRow
-      label={$_("settings.playback.captionAnimation")}
-      tooltip={$_("settings.playback.captionAnimationDescription")}
-    >
-      <Switch
-        id="caption-animation"
-        aria-label={$_("settings.playback.captionAnimation")}
-        bind:checked={localConfig.playback.caption_animation}
-      />
-    </SettingRow>
-  {/if}
-
-  <SettingRow
-    label={$_("settings.appearance.monoFont")}
-    tooltip={$_("settings.appearance.monoFontTooltip")}
-  >
-    <Switch
-      id="mono-font"
-      aria-label={$_("settings.appearance.monoFont")}
-      bind:checked={localConfig.general.mono_font_enabled}
-    />
-  </SettingRow>
 </div>

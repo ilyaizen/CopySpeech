@@ -10,6 +10,7 @@ import { setLocale, waitForI18nReady } from "#lib/i18n";
 import { testConfig } from "#lib/test-fixtures/app-config";
 import { saveBar } from "#lib/stores/save-bar.svelte";
 import { AUTO_SAVE_DEBOUNCE_MS } from "#lib/stores/auto-save.svelte";
+import { experimentalReveal } from "#lib/stores/experimental-reveal.svelte";
 import type { AppConfig } from "#lib/types";
 import SettingsPage from "../settings-page.svelte";
 import { tauriService } from "#lib/services/tauri";
@@ -79,12 +80,19 @@ afterEach(() => {
   vi.useRealTimers();
   scrollIntoView.mockClear();
   document.documentElement.classList.remove("interface-mono");
+  experimentalReveal.reset();
+  localStorage.removeItem("copyspeech-experimental-unlocked");
 });
 
 async function mountSettings() {
   const view = render(SettingsPage);
   await view.findByRole("navigation");
   return view;
+}
+
+async function unlockExperimental(view: Awaited<ReturnType<typeof mountSettings>>) {
+  const info = view.getByRole("button", { name: "Sanitization, More info" });
+  for (let click = 0; click < 7; click += 1) await fireEvent.click(info);
 }
 
 it("shows System alongside explicit languages and saves both separately", async () => {
@@ -129,7 +137,9 @@ it("uses the shared app scroller for sidebar navigation and keeps cloned provide
 });
 
 it("keeps the interface font unchanged until Save, then applies it", async () => {
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   const mono = view.getByRole("switch", { name: "Mono font" });
   await fireEvent.click(mono);
   expect(document.documentElement.classList.contains("interface-mono")).toBe(false);
@@ -140,7 +150,9 @@ it("keeps the interface font unchanged until Save, then applies it", async () =>
 
 it("keeps a hotkey registration failure visible after Save", async () => {
   hotkeyError = "Failed to register shortcut 'Win+Shift+A': taken by another app";
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
   await saveBar.onSave?.();
   await tick();
@@ -152,7 +164,9 @@ it("keeps a hotkey registration failure visible after Save", async () => {
 
 it("renders the save status outside the scrolled settings column", async () => {
   hotkeyError = "Failed to register shortcut 'Win+Shift+A': taken by another app";
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
   await saveBar.onSave?.();
   await tick();
@@ -175,7 +189,9 @@ it("shows the shortcut and the reason for a hotkey failure without the Rust debu
 
 it("shows Settings saved when the hotkey registered", async () => {
   hotkeyError = null;
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
   await saveBar.onSave?.();
   await tick();
@@ -183,7 +199,9 @@ it("shows Settings saved when the hotkey registered", async () => {
 });
 
 it("sends the backend's stored copy on the next Save, not the copy it first sent", async () => {
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   mockIPC(
     (cmd, payload) => {
       if (cmd === "get_config") return structuredClone(config);
@@ -212,7 +230,9 @@ it("sends the backend's stored copy on the next Save, not the copy it first sent
 });
 
 it("applies the font that was saved, not an edit made while Save was in flight", async () => {
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   const mono = view.getByRole("switch", { name: "Mono font" });
   let editDuringSave = true;
   mockIPC(
@@ -241,7 +261,9 @@ it("applies the font that was saved, not an edit made while Save was in flight",
 });
 
 it("keeps an edit unsaved when the re-read after Save fails", async () => {
+  config.general.experimental_enabled = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   const mono = view.getByRole("switch", { name: "Mono font" });
   let rereadFails = false;
   let editDuringSave = true;
@@ -343,13 +365,21 @@ it("gates experimental features and detail sections while preserving legacy pref
     "Advanced",
     "About"
   ]);
-  expect(view.container.querySelector("#advanced #playback-streaming")).not.toBeNull();
+  expect(view.container.querySelector("#advanced #playback-streaming")).toBeNull();
+  expect(view.container.querySelector("#advanced #mono-font")).toBeNull();
+  expect(view.container.querySelector("#advanced #caption-animation")).toBeNull();
+  expect(view.container.querySelector("#advanced #duck-level")).toBeNull();
+  expect(view.container.querySelector("#advanced #markdown-enabled")).toBeNull();
+  expect(view.container.querySelector("#advanced #tts-normalization-enabled")).toBeNull();
   expect(view.container.querySelector("#history")).toBeNull();
   expect(view.container.querySelector("#postProcess")).toBeNull();
   expect(view.container.querySelector("#hud-enabled")).toBeNull();
   expect(view.container.querySelector("#hotkey-enabled")).toBeNull();
   expect(view.container.querySelector("#auto-save-profiles")).toBeNull();
 
+  expect(view.queryByRole("switch", { name: "Experimental Features (Alpha)" })).toBeNull();
+  const info = view.getByRole("button", { name: "Sanitization, More info" });
+  for (let click = 0; click < 7; click += 1) await fireEvent.click(info);
   const experimental = view.getByRole("switch", { name: "Experimental Features (Alpha)" });
   await fireEvent.click(experimental);
   const hotkey = view.container.querySelector("#hotkey-enabled")!;
@@ -358,6 +388,15 @@ it("gates experimental features and detail sections while preserving legacy pref
   expect(view.container.querySelectorAll("#history-enabled")).toHaveLength(1);
   expect(view.container.querySelectorAll("#post-process-enabled")).toHaveLength(1);
   expect(view.container.querySelector("#hud-position")).not.toBeNull();
+  const advanced = view.container.querySelector("#advanced");
+  if (!(advanced instanceof HTMLElement)) throw new Error("Advanced section missing");
+  expect(advanced.querySelector("#playback-streaming")).not.toBeNull();
+  expect(advanced.querySelector("#mono-font")).not.toBeNull();
+  expect(advanced.querySelector("#caption-animation")).not.toBeNull();
+  expect(advanced.querySelector("#duck-level")).not.toBeNull();
+  expect(advanced.querySelector("#markdown-enabled")).not.toBeNull();
+  expect(advanced.querySelector("#tts-normalization-enabled")).not.toBeNull();
+  expect(within(advanced).getByRole("heading", { name: "Browser Companion" })).toBeTruthy();
   expect(view.container.querySelector("#history")).not.toBeNull();
   expect(view.container.querySelector("#postProcess textarea")).not.toBeNull();
 
@@ -377,49 +416,53 @@ it("gates experimental features and detail sections while preserving legacy pref
   expect(view.container.querySelector("#postProcess")).not.toBeNull();
 });
 
-it("shows Duck in Playback on Windows and Linux and hides it on macOS without clearing its preference", async () => {
+it("keeps the Duck toggle in Playback on Windows and Linux and moves the duck level into Alpha", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
   config.general.experimental_enabled = false;
   config.playback.duck.enabled = true;
   const winView = await mountSettings();
   expect(winView.container.querySelector("#playback #playback-duck")).not.toBeNull();
-  expect(winView.container.querySelector("#playback #duck-level")).not.toBeNull();
+  expect(winView.container.querySelector("#duck-level")).toBeNull();
   expect(winView.container.querySelector("#advanced #playback-duck")).toBeNull();
   winView.unmount();
 
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
   const linuxView = await mountSettings();
   expect(linuxView.container.querySelector("#playback #playback-duck")).not.toBeNull();
-  expect(linuxView.container.querySelector("#playback #duck-level")).not.toBeNull();
+  expect(linuxView.container.querySelector("#duck-level")).toBeNull();
   linuxView.unmount();
 
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh)");
+  config.general.experimental_enabled = true;
   const macView = await mountSettings();
+  await unlockExperimental(macView);
   expect(macView.container.querySelector("#playback-duck")).toBeNull();
+  expect(macView.container.querySelector("#advanced #duck-level")).not.toBeNull();
   await fireEvent.click(macView.container.querySelector("#playback-streaming")!);
   await saveBar.onSave?.();
   expect(saved[0].playback.duck.enabled).toBe(true);
 });
 
-it("shows Animate Captions in Appearance only while Animations is on", async () => {
+it("shows Animate Captions in the Alpha block, not in Appearance, independent of Animations", async () => {
+  config.general.experimental_enabled = true;
   config.playback.caption_animation = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   const captions = view.getByRole("switch", { name: "Animate Captions" });
-  const general = view.container.querySelector("#general");
-  if (!(general instanceof HTMLElement)) throw new Error("General section missing");
-  expect(general.contains(captions)).toBe(true);
-  expect(view.container.querySelector("#playback #caption-animation")).toBeNull();
-  const animations = view.getByRole("switch", { name: "Animations" });
-  await fireEvent.click(animations);
-  expect(view.queryByRole("switch", { name: "Animate Captions" })).toBeNull();
-  await fireEvent.click(animations);
+  const advanced = view.container.querySelector("#advanced");
+  if (!(advanced instanceof HTMLElement)) throw new Error("Advanced section missing");
+  expect(advanced.contains(captions)).toBe(true);
+  expect(view.container.querySelector("#general #caption-animation")).toBeNull();
+  await fireEvent.click(view.getByRole("switch", { name: "Animations" }));
   expect(view.getByRole("switch", { name: "Animate Captions" })).toBeTruthy();
 });
 
-it("places the Mono font toggle below the animation toggles", async () => {
+it("places the Mono font toggle below Animate Captions in the Alpha block", async () => {
+  config.general.experimental_enabled = true;
   config.general.animations_enabled = true;
   config.playback.caption_animation = true;
   const view = await mountSettings();
+  await unlockExperimental(view);
   const captions = view.getByRole("switch", { name: "Animate Captions" });
   const mono = view.getByRole("switch", { name: "Mono font" });
   expect(captions.compareDocumentPosition(mono) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -450,16 +493,18 @@ it("auto-saves only when Experimental is enabled and keeps legacy opt-in prefere
   const view = await mountSettings();
   vi.useFakeTimers();
 
-  await fireEvent.click(view.container.querySelector("#playback-streaming")!);
+  await fireEvent.click(view.container.querySelector("#animations")!);
   await vi.advanceTimersByTimeAsync(AUTO_SAVE_DEBOUNCE_MS);
   expect(saved).toHaveLength(0);
   expect(saveBar.visible).toBe(true);
 
+  const info = view.getByRole("button", { name: "Sanitization, More info" });
+  for (let click = 0; click < 7; click += 1) await fireEvent.click(info);
   await fireEvent.click(view.container.querySelector("#experimental-enabled")!);
   expect(saveBar.visible).toBe(false);
   await vi.advanceTimersByTimeAsync(AUTO_SAVE_DEBOUNCE_MS);
   expect(saved).toHaveLength(1);
-  expect(saved[0].playback.streaming_enabled).toBe(false);
+  expect(saved[0].general.animations_enabled).toBe(false);
   expect(saved[0].general.experimental_enabled).toBe(true);
   expect(saved[0].history.enabled).toBe(true);
   expect(saved[0].post_process.enabled).toBe(true);
@@ -502,7 +547,9 @@ it("saves in place without reloading the window", async () => {
     value: { href: window.location.href, pathname: window.location.pathname, reload }
   });
   try {
+    config.general.experimental_enabled = true;
     const view = await mountSettings();
+    await unlockExperimental(view);
     await fireEvent.click(view.getByRole("switch", { name: "Mono font" }));
     await saveBar.onSave?.();
     await tick();
@@ -511,4 +558,32 @@ it("saves in place without reloading the window", async () => {
   } finally {
     if (original) Object.defineProperty(window, "location", original);
   }
+});
+
+it("reveals the Experimental section on the seventh Sanitization info click and hides it after seven more", async () => {
+  const view = await mountSettings();
+  const info = view.getByRole("button", { name: "Sanitization, More info" });
+  for (let click = 0; click < 6; click += 1) await fireEvent.click(info);
+  expect(view.container.querySelector("#experimental-enabled")).toBeNull();
+  await fireEvent.click(info);
+  expect(view.container.querySelector("#experimental-enabled")?.getAttribute("aria-checked")).toBe(
+    "false"
+  );
+  expect(localStorage.getItem("copyspeech-experimental-unlocked")).toBe("true");
+  for (let click = 0; click < 7; click += 1) await fireEvent.click(info);
+  expect(view.container.querySelector("#experimental-enabled")).toBeNull();
+  expect(localStorage.getItem("copyspeech-experimental-unlocked")).toBeNull();
+});
+
+it("hides the Experimental section when Alpha is on in the config but not unlocked", async () => {
+  config.general.experimental_enabled = true;
+  const view = await mountSettings();
+  expect(view.container.querySelector("#experimental-enabled")).toBeNull();
+  expect(view.queryByRole("switch", { name: "Mono font" })).toBeNull();
+  const info = view.getByRole("button", { name: "Sanitization, More info" });
+  for (let click = 0; click < 7; click += 1) await fireEvent.click(info);
+  expect(view.container.querySelector("#experimental-enabled")?.getAttribute("aria-checked")).toBe(
+    "true"
+  );
+  expect(view.queryByRole("switch", { name: "Mono font" })).not.toBeNull();
 });

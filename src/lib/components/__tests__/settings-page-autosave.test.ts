@@ -9,6 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { setLocale, waitForI18nReady } from "#lib/i18n";
 import { testConfig } from "#lib/test-fixtures/app-config";
 import { AUTO_SAVE_DEBOUNCE_MS, syncSaveBarOrAutoSave } from "#lib/stores/auto-save.svelte";
+import { experimentalReveal } from "#lib/stores/experimental-reveal.svelte";
 import type { AppConfig } from "#lib/types";
 import SettingsPage from "../settings-page.svelte";
 import { tauriService } from "#lib/services/tauri";
@@ -72,12 +73,19 @@ afterEach(() => {
   );
   scrollIntoView.mockClear();
   document.documentElement.classList.remove("interface-mono");
+  experimentalReveal.reset();
+  localStorage.removeItem("copyspeech-experimental-unlocked");
 });
 
 async function mountSettings() {
   const view = render(SettingsPage);
   await view.findByRole("navigation");
   return view;
+}
+
+async function unlockExperimental(view: Awaited<ReturnType<typeof mountSettings>>) {
+  const info = view.getByRole("button", { name: "Sanitization, More info" });
+  for (let click = 0; click < 7; click += 1) await fireEvent.click(info);
 }
 
 // Pins the stored locale and navigator language before mount, so the save path does not change the
@@ -132,6 +140,7 @@ it("saves an edit made while an auto-save is in flight", async () => {
   config.general.auto_save_profiles = true;
   await pinLocale();
   const view = await mountSettings();
+  await unlockExperimental(view);
   const mono = view.getByRole("switch", { name: "Mono font" });
   const streaming = view.container.querySelector<HTMLElement>("#playback-streaming")!;
   vi.useFakeTimers();
@@ -153,6 +162,7 @@ it("does not start a second auto-save until the first save's re-read has finishe
   config.general.auto_save_profiles = true;
   await pinLocale();
   const view = await mountSettings();
+  await unlockExperimental(view);
   const mono = view.getByRole("switch", { name: "Mono font" });
   const streaming = view.container.querySelector<HTMLElement>("#playback-streaming")!;
   vi.useFakeTimers();

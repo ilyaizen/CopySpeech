@@ -67,26 +67,5 @@
         bind:checked={localConfig.playback.duck.enabled}
       />
     </SettingRow>
-    {#if localConfig.playback.duck.enabled}
-      <SettingRow
-        label={$_("settings.playback.duckLevel")}
-        tooltip={$_("settings.playback.duckLevelDescription")}
-      >
-        <div class="flex items-center gap-3">
-          <span class="text-muted-foreground w-10 text-end text-sm tabular-nums"
-            >{localConfig.playback.duck.level_percent}%</span
-          >
-          <Slider
-            id="duck-level"
-            aria-label={$_("settings.playback.duckLevel")}
-            min={0}
-            max={100}
-            step={5}
-            bind:value={localConfig.playback.duck.level_percent}
-            class="w-32"
-          />
-        </div>
-      </SettingRow>
-    {/if}
   {/if}
 </div>

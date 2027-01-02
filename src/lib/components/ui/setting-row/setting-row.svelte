@@ -12,10 +12,12 @@
   let {
     label,
     tooltip,
+    onInfoClick,
     children
   }: {
     label: string;
     tooltip?: string;
+    onInfoClick?: () => void;
     children: Snippet;
   } = $props();
 
@@ -28,7 +30,7 @@
   <div class="flex min-w-0 items-center gap-1.5">
     <Label id={labelId}>{label}</Label>
     {#if tooltip}
-      <InfoTooltip text={tooltip} {label} />
+      <InfoTooltip text={tooltip} {label} onTriggerClick={onInfoClick} />
     {/if}
   </div>
   <div

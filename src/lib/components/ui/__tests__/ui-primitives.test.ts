@@ -78,4 +78,11 @@ describe("InfoTooltip", () => {
     render(InfoTooltip, { text: "Explains the setting" });
     expect(screen.getByRole("button").getAttribute("aria-label")).toBe("More info");
   });
+
+  it("calls onTriggerClick when the trigger is clicked", async () => {
+    const onTriggerClick = vi.fn();
+    render(InfoTooltip, { text: "Explains the setting", onTriggerClick });
+    await fireEvent.click(screen.getByRole("button"));
+    expect(onTriggerClick).toHaveBeenCalledTimes(1);
+  });
 });

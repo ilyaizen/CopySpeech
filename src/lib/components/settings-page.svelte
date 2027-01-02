@@ -1,7 +1,6 @@
 <script lang="ts">
   import GeneralSettings from "#lib/components/settings/general-settings.svelte";
   import AppearanceSettings from "#lib/components/settings/appearance-settings.svelte";
-  import CompanionInstallerCard from "#lib/components/companion-installer-card.svelte";
   import PlaybackSettings from "#lib/components/settings/playback-settings.svelte";
   import AdvancedSettings from "#lib/components/settings/advanced-settings.svelte";
   import PaginationSettings from "#lib/components/settings/pagination-settings.svelte";
@@ -391,28 +390,10 @@
           </div>
         </section>
 
-        <!-- Startup and companion get their own card so General stays one task per card -->
-        <section
-          aria-label={$_("settings.sections.startupAndCompanion")}
-          class="settings-card scroll-mt-4"
-        >
-          <h2 class="mb-3 text-lg font-semibold">{$_("settings.sections.startupAndCompanion")}</h2>
-          <div>
-            <div>
-              <h3 class="settings-category mb-3">
-                {$_("settings.sections.startup")}
-              </h3>
-              <GeneralSettings bind:localConfig />
-            </div>
-
-            <div class="settings-separator border-border my-5 border-t"></div>
-            <div>
-              <h3 class="settings-category mb-3">
-                {$_("settings.sections.browserCompanion")}
-              </h3>
-              <CompanionInstallerCard compact />
-            </div>
-          </div>
+        <!-- Startup keeps its own card so General stays one task per card -->
+        <section aria-label={$_("settings.sections.startup")} class="settings-card scroll-mt-4">
+          <h2 class="mb-3 text-lg font-semibold">{$_("settings.sections.startup")}</h2>
+          <GeneralSettings bind:localConfig />
         </section>
 
         <section
@@ -432,23 +413,6 @@
         >
           <h2 class="mb-3 text-lg font-semibold">{$_("settings.tabs.advanced")}</h2>
           <div>
-            <div>
-              <h3 class="settings-category mb-3">
-                {$_("settings.sections.audioDelivery")}
-              </h3>
-              <SettingRow
-                label={$_("settings.playback.streaming")}
-                tooltip={$_("settings.playback.streamingDescription")}
-              >
-                <Switch
-                  id="playback-streaming"
-                  aria-label={$_("settings.playback.streaming")}
-                  bind:checked={localConfig.playback.streaming_enabled}
-                />
-              </SettingRow>
-            </div>
-
-            <div class="settings-separator border-border my-5 border-t"></div>
             <div>
               <h3 class="settings-category mb-3">
                 {$_("settings.sections.pagination")}

@@ -19,6 +19,7 @@ sources:
   - src/lib/components/settings/post-process-settings.svelte
   - src/lib/components/settings/post-process-templates.ts
   - src/lib/components/settings/sanitization-settings.svelte
+  - src/lib/components/settings/advanced-settings.svelte
   - src/lib/components/settings/pagination-settings.svelte
 verified: deb7653
 status: current

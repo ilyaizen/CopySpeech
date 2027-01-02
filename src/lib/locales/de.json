@@ -135,7 +135,7 @@
       "minimizeToTray": "Beim Schließen im Infobereich behalten",
       "minimizeToTrayTooltip": "CopySpeech beim Schließen des Fensters im Infobereich weiterlaufen lassen. Ausgeschaltet wird die Anwendung beim Schließen beendet.",
       "experimental": "Experimentelle Funktionen",
-      "experimentalDescription": "Das Ausschalten pausiert Verlauf, Nachbearbeitung und Effekte, behält jedoch deren Einstellungen und gespeicherte Lesungen bei. Der Verlauf belegt Speicherplatz; die Nachbearbeitung kann Netzwerknutzung und Verzögerungen verursachen. Das erneute Einschalten stellt die gespeicherten Optionen wieder her.",
+      "experimentalDescription": "Das Ausschalten pausiert Verlauf, Nachbearbeitung und Effekte, behält jedoch deren Einstellungen und gespeicherte Lesungen bei. Die übrigen Einstellungen in diesem Bereich funktionieren weiter und werden hier nur ausgeblendet. Der Verlauf belegt Speicherplatz; die Nachbearbeitung kann Netzwerknutzung und Verzögerungen verursachen. Das erneute Einschalten stellt die gespeicherten Optionen wieder her.",
       "profileEffects": "Effekte werden pro Stimmprofil unter Stimmen konfiguriert."
     },
     "playback": {
