@@ -13,7 +13,8 @@ Considered options:
 Consequences:
 
 - No INTERNET permission and no ACCESS_NETWORK_STATE. The app contains no network code.
-- Voice and speed are stored only on the device.
+- Voice and speed are stored only on the device, with the settings screen's Theme (System, Light or Dark), reading text size (Small, Medium, Large or Extra large) and live captions on or off. Nothing is sent over the network.
+- Hardware Back: on the settings screen it returns to the launcher (the WebView answers first through `window.__copyspeechHandleBack`); on the launcher it leaves the app as before; while a reading is active it moves the app to the background and the reading continues.
 - Kale's JS API fixes synthesis speed at 1.0. Speed is applied by the player (`setPlaybackSpeed`), which keeps pitch.
 - Synthesis is eager: sentences are synthesized ahead of playback and each chunk file is deleted after it plays.
 - Live word captions on the reading screen: the word being spoken is highlighted. Kale returns no word timings, so the timing is an estimate: each sentence's audio duration is shared across its words by letter count. Text that Kale normalizes (numbers, abbreviations, terms) is not matched word by word; its time is spread over the raw words between the neighbouring matches. The highlight is driven by the native player's content position (`progressChanged`), so it holds on pause, resumes, is independent of speed, and clears on stop.

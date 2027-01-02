@@ -5,8 +5,12 @@ with Kale TTS. Entry points:
 
 - **CopySpeech** in Android's text selection toolbar (`ACTION_PROCESS_TEXT`,
   `text/plain`): opens the app and starts speaking the selected text at once.
-- **Launcher screen**: paste or type text, pick one of Kale's 10 voices (default
-  Kenzie), set speed (0.5–2.0×, default 1.0×), Play or Stop.
+- **Launcher screen**: paste or type text (Clear empties the box), pick one of Kale's 10
+  voices (default Kenzie), set speed (0.5–2.0×, default 1.0×), Play or Stop.
+- **Settings** (Settings button on the launcher): Theme (System, Light or Dark; System
+  follows the device), reading text size (Small, Medium, Large, Extra large), and live
+  captions on or off. An About section says that Kale runs on the device with no
+  internet access. Hardware Back closes the settings screen and returns to the launcher.
 
 The reading continues from the notification when you leave the app. One reading
 runs at a time; a new selection replaces the current one. Kale speaks English only: text with no Latin letters shows "Kale speaks English only."
@@ -22,7 +26,9 @@ JS API, and onnxruntime-web are all packaged in the APK.
 ## Layout
 
 - `src/` – Svelte 5 app: `LauncherScreen.svelte`, `ReadingScreen.svelte`,
-  `lib/text-gate.ts`, `lib/settings.ts`, `lib/reading-controller.ts`,
+  `lib/components/SettingsScreen.svelte` (theme, text size, captions, About),
+  `lib/text-gate.ts`, `lib/settings.ts`, `lib/theme.ts` (resolves and applies the
+  light or dark theme), `lib/reading-controller.ts`,
   `lib/captions.ts` (estimated word timing for the live highlight),
   `lib/kale-engine.ts`, `lib/playback/` (native bridge + browser dev fallback).
 - `scripts/fetch-kale.mjs` – downloads Kale TTS assets pinned to one

@@ -231,8 +231,12 @@ Android's text selection menu in other apps, where the **Read aloud action** (na
 _Avoid_: select menu, selection menu
 
 **Launcher screen**:
-The Android app's own screen: a paste or type box, the voice picker, the speed control, and Play. The launcher icon opens it.
+The Android app's own screen: a paste or type box (with a Clear button while it holds text), the voice picker, the speed control, Play, and a Settings button in the header. The launcher icon opens it.
 _Avoid_: home screen, main page
+
+**Settings screen**:
+The Android screen opened from the **Launcher screen**'s Settings button. It holds Appearance (Theme System, Light or Dark; reading text size in four steps), Reading (live captions on or off) and About. Each change is saved at once on the device. Hardware Back returns to the **Launcher screen**.
+_Avoid_: preferences, options
 
 **Reading screen**:
 The Android screen for the active **reading**: the text with the word being spoken highlighted, Pause or Resume, and Stop.

@@ -7,9 +7,25 @@ export const SPEED_MAX = 2.0;
 export const SPEED_DEFAULT = 1.0;
 export const SPEED_STEP = 0.05;
 
+/** The theme choices. "system" follows the device's light or dark setting. */
+export const THEME_PREFERENCES = ["system", "light", "dark"] as const;
+export type ThemePreference = (typeof THEME_PREFERENCES)[number];
+export const THEME_DEFAULT: ThemePreference = "system";
+
+/** Reading text sizes, smallest to largest. */
+export const TEXT_SCALES = ["small", "medium", "large", "xlarge"] as const;
+export type TextScale = (typeof TEXT_SCALES)[number];
+export const TEXT_SCALE_DEFAULT: TextScale = "medium";
+
+export const CAPTIONS_DEFAULT = true;
+
 export interface ReadingSettings {
   voiceId: string;
   speed: number;
+  theme: ThemePreference;
+  textScale: TextScale;
+  /** Highlights the word being spoken while a reading plays. */
+  captions: boolean;
 }
 
 export interface StorageLike {
@@ -17,8 +33,25 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
+const THEME_SET: ReadonlySet<string> = new Set(THEME_PREFERENCES);
+const TEXT_SCALE_SET: ReadonlySet<string> = new Set(TEXT_SCALES);
+
+export function isThemePreference(value: string | undefined): value is ThemePreference {
+  return value !== undefined && THEME_SET.has(value);
+}
+
+export function isTextScale(value: string | undefined): value is TextScale {
+  return value !== undefined && TEXT_SCALE_SET.has(value);
+}
+
 export function defaultSettings(): ReadingSettings {
-  return { voiceId: DEFAULT_VOICE_ID, speed: SPEED_DEFAULT };
+  return {
+    voiceId: DEFAULT_VOICE_ID,
+    speed: SPEED_DEFAULT,
+    theme: THEME_DEFAULT,
+    textScale: TEXT_SCALE_DEFAULT,
+    captions: CAPTIONS_DEFAULT
+  };
 }
 
 export function clampSpeed(value: number): number {
@@ -38,6 +71,15 @@ export function normalizeSettings(raw: ParsedJson): ReadingSettings {
     const speed = candidate.speed;
     if (speed !== undefined && Number.isFinite(speed)) {
       settings.speed = clampSpeed(speed);
+    }
+    if (isThemePreference(candidate.theme)) {
+      settings.theme = candidate.theme;
+    }
+    if (isTextScale(candidate.textScale)) {
+      settings.textScale = candidate.textScale;
+    }
+    if (candidate.captions === true || candidate.captions === false) {
+      settings.captions = candidate.captions;
     }
   }
   return settings;

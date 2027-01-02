@@ -31,6 +31,8 @@ function sameRange(a: CaptionRange | null, b: CaptionRange | null): boolean {
 export interface ReadingSettingsSnapshot {
   voiceId: string;
   speed: number;
+  /** Live word captions. Read at the start of each reading; absent means on. */
+  captions?: boolean;
 }
 
 export interface ReadingSnapshot {
@@ -79,6 +81,8 @@ export class ReadingController {
   /** The sentence and position the player last reported, while a reading is active. */
   private progress: { seq: number; positionMs: number; playing: boolean } | null = null;
   private caption: CaptionRange | null = null;
+  /** Whether the current reading builds captions; set from the settings at each start. */
+  private captionsOn = true;
   private readonly listeners = new Set<(snapshot: ReadingSnapshot) => void>();
   private readonly unsubscribePlayback: () => void;
   private readonly unsubscribeProgress: () => void;
@@ -139,7 +143,7 @@ export class ReadingController {
   /** Moves the highlight on playback progress. Pause holds it: the player reports the same position. */
   private onPlaybackProgress(event: PlaybackProgressEvent): void {
     if (event.readingId === null || event.readingId !== this.readingId) return;
-    if (!ACTIVE_STATUSES.has(this.status)) return;
+    if (!ACTIVE_STATUSES.has(this.status) || !this.captionsOn) return;
     this.progress = { seq: event.seq, positionMs: event.positionMs, playing: event.playing };
     const next = this.activeCaption();
     if (sameRange(next, this.caption)) return;
@@ -174,6 +178,7 @@ export class ReadingController {
     const settings = this.deps.getSettings();
     this.voiceId = settings.voiceId;
     this.speed = settings.speed;
+    this.captionsOn = settings.captions ?? true;
 
     const gate = gateText(rawText);
     if (!gate.ok) {
@@ -213,12 +218,14 @@ export class ReadingController {
       )) {
         if (token !== this.runToken) break;
         // Recorded before the player can report this sentence, so its progress always finds it.
-        this.captionChunks.push({
-          seq,
-          text: chunk.text ?? "",
-          durationMs: chunkDurationMs(chunk.audio.length, chunk.sampleRate)
-        });
-        this.captionTrack = null;
+        if (this.captionsOn) {
+          this.captionChunks.push({
+            seq,
+            text: chunk.text ?? "",
+            durationMs: chunkDurationMs(chunk.audio.length, chunk.sampleRate)
+          });
+          this.captionTrack = null;
+        }
         await this.safe(() =>
           this.deps.playback.enqueue({
             readingId,

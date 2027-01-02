@@ -10,7 +10,8 @@
     speed,
     onPlay,
     onVoiceChange,
-    onSpeedChange
+    onSpeedChange,
+    onOpenSettings
   }: {
     text?: string;
     voices?: VoiceInfo[];
@@ -19,6 +20,7 @@
     onPlay: () => void;
     onVoiceChange: (voiceId: string) => void;
     onSpeedChange: (speed: number) => void;
+    onOpenSettings: () => void;
   } = $props();
 
   const gate = $derived(gateText(text));
@@ -42,6 +44,9 @@
 <div class="screen">
   <header class="app-header">
     <span class="app-brand"><span class="app-mark" aria-hidden="true"></span>CopySpeech</span>
+    <button class="btn btn-secondary" aria-label="Settings" onclick={onOpenSettings}
+      >Settings</button
+    >
   </header>
 
   <div class="screen-body">
@@ -52,6 +57,11 @@
         placeholder="Paste or type text to read aloud"
         aria-label="Text to read aloud"
         rows="6"></textarea>
+      {#if text.length > 0}
+        <div class="row">
+          <button class="btn btn-outline btn-compact" onclick={() => (text = "")}>Clear</button>
+        </div>
+      {/if}
       {#if gateMessage}
         <p class="message message-error" role="alert">{gateMessage}</p>
       {/if}

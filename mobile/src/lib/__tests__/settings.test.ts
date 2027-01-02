@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  CAPTIONS_DEFAULT,
   SETTINGS_KEY,
   SPEED_DEFAULT,
   SPEED_MAX,
   SPEED_MIN,
+  TEXT_SCALE_DEFAULT,
+  THEME_DEFAULT,
   clampSpeed,
   defaultSettings,
+  isTextScale,
+  isThemePreference,
   loadSettings,
   normalizeSettings,
   saveSettings,
@@ -24,21 +29,65 @@ class MemoryStorage implements StorageLike {
 }
 
 describe("settings persistence", () => {
-  it("defaults to Kenzie at 1.0x", () => {
-    expect(defaultSettings()).toEqual({ voiceId: "s057b", speed: 1.0 });
+  it("defaults to Kenzie at 1.0x, system theme, medium text and captions on", () => {
+    expect(defaultSettings()).toEqual({
+      voiceId: "s057b",
+      speed: 1.0,
+      theme: "system",
+      textScale: "medium",
+      captions: true
+    });
     expect(loadSettings(new MemoryStorage())).toEqual({
       voiceId: DEFAULT_VOICE_ID,
-      speed: SPEED_DEFAULT
+      speed: SPEED_DEFAULT,
+      theme: THEME_DEFAULT,
+      textScale: TEXT_SCALE_DEFAULT,
+      captions: CAPTIONS_DEFAULT
     });
     expect(VOICE_IDS).toHaveLength(10);
     expect(DEFAULT_VOICE_ID).toBe("s057b");
   });
 
-  it("round-trips voice and speed through storage", () => {
+  it("round-trips voice, speed and the new settings through storage", () => {
     const storage = new MemoryStorage();
-    saveSettings({ voiceId: "d03", speed: 1.35 }, storage);
+    const settings = {
+      voiceId: "d03",
+      speed: 1.35,
+      theme: "dark" as const,
+      textScale: "xlarge" as const,
+      captions: false
+    };
+    saveSettings(settings, storage);
     expect(storage.getItem(SETTINGS_KEY)).toContain("d03");
-    expect(loadSettings(storage)).toEqual({ voiceId: "d03", speed: 1.35 });
+    expect(loadSettings(storage)).toEqual(settings);
+  });
+
+  it("migrates settings saved before theme, text size and captions existed", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SETTINGS_KEY, JSON.stringify({ voiceId: "d03", speed: 0.8 }));
+    expect(loadSettings(storage)).toEqual({
+      voiceId: "d03",
+      speed: 0.8,
+      theme: "system",
+      textScale: "medium",
+      captions: true
+    });
+  });
+
+  it("falls back to defaults for invalid theme, text size and captions values", () => {
+    expect(normalizeSettings({ theme: "sepia", textScale: "huge", captions: "yes" })).toEqual(
+      defaultSettings()
+    );
+    expect(normalizeSettings({ theme: 1, textScale: null, captions: 0 })).toEqual(
+      defaultSettings()
+    );
+    expect(
+      normalizeSettings({ theme: "light", textScale: "small", captions: false })
+    ).toMatchObject({ theme: "light", textScale: "small", captions: false });
+    expect(isThemePreference("system")).toBe(true);
+    expect(isThemePreference("auto")).toBe(false);
+    expect(isTextScale("xlarge")).toBe(true);
+    expect(isTextScale("xxlarge")).toBe(false);
   });
 
   it("clamps speed to 0.5-2.0 and falls back on invalid values", () => {
@@ -47,10 +96,12 @@ describe("settings persistence", () => {
     expect(clampSpeed(Number.NaN)).toBe(SPEED_DEFAULT);
     expect(clampSpeed(1.234)).toBe(1.23);
     expect(normalizeSettings({ voiceId: "nope", speed: 3 })).toEqual({
+      ...defaultSettings(),
       voiceId: "s057b",
       speed: 2
     });
     expect(normalizeSettings({ voiceId: "x328", speed: "fast" })).toEqual({
+      ...defaultSettings(),
       voiceId: "x328",
       speed: 1
     });
@@ -74,6 +125,8 @@ describe("settings persistence", () => {
       }
     };
     expect(loadSettings(throwing)).toEqual(defaultSettings());
-    expect(() => saveSettings({ voiceId: "w602", speed: 0.75 }, throwing)).not.toThrow();
+    expect(() =>
+      saveSettings({ ...defaultSettings(), voiceId: "w602", speed: 0.75 }, throwing)
+    ).not.toThrow();
   });
 });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ReadingController, type ReadingStatus } from "../reading-controller";
+import {
+  ReadingController,
+  type ReadingSettingsSnapshot,
+  type ReadingStatus
+} from "../reading-controller";
 import type {
   AudioChunk,
   CancelSignal,
@@ -145,7 +149,7 @@ class HeldPausePlayback extends FakePlayback {
   }
 }
 
-function setup(settings = { voiceId: "s057b", speed: 1 }) {
+function setup(settings: ReadingSettingsSnapshot = { voiceId: "s057b", speed: 1 }) {
   const synth = new ScriptedSynth();
   const playback = new FakePlayback();
   const controller = new ReadingController({
@@ -395,7 +399,9 @@ describe("ReadingController", () => {
     const text = "Hello there. How are you?";
 
     /** Two sentences of one second each: "Hello there." then "How are you?". */
-    async function startTwoSentences(settings = { voiceId: "s057b", speed: 1 }) {
+    async function startTwoSentences(
+      settings: ReadingSettingsSnapshot = { voiceId: "s057b", speed: 1 }
+    ) {
       const setupResult = setup(settings);
       const { synth, controller } = setupResult;
       synth.enqueue(async function* () {
@@ -513,6 +519,32 @@ describe("ReadingController", () => {
       const { controller } = setup();
       await controller.start("שלום עולם");
       expect(controller.snapshot()).toMatchObject({ status: "gated", caption: null });
+    });
+
+    it("with captions off, a reading speaks but never highlights a word", async () => {
+      const { playback, controller, readingId, synth } = await startTwoSentences({
+        voiceId: "s057b",
+        speed: 1,
+        captions: false
+      });
+      expect(synth.calls).toHaveLength(1);
+      expect(playback.enqueued.map((item) => item.text)).toEqual(["Hello there.", "How are you?"]);
+      playback.emit({ state: "playing", readingId });
+      expect(controller.snapshot().status).toBe("speaking");
+
+      playback.emitProgress(progress(readingId, 0, 100));
+      playback.emitProgress(progress(readingId, 0, 600));
+      playback.emitProgress(progress(readingId, 1, 450));
+      expect(controller.snapshot().caption).toBeNull();
+    });
+
+    it("captions on is the default when the setting is absent", async () => {
+      const { playback, controller, readingId } = await startTwoSentences({
+        voiceId: "s057b",
+        speed: 1
+      });
+      playback.emitProgress(progress(readingId, 0, 100));
+      expect(wordOf(controller.snapshot())).toBe("Hello");
     });
   });
 });

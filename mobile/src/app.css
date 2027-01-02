@@ -1,10 +1,13 @@
 /* CopySpeech Android app styles: CopySpeech's light/dark tokens and tactile
-   material from src/routes/+layout.css, applied with system light/dark. */
+   material from src/routes/+layout.css. Light is the base; dark applies under
+   :root[data-theme="dark"], which App.svelte and index.html set from the theme setting. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
   --font-ui-mono: "JetBrains Mono", ui-monospace, monospace;
   --radius: 0.625rem;
+  /* Reading text size; data-text-scale on the root overrides it below. */
+  --reading-font-size: 17px;
 
   /* Light theme base colors (teal ~190) */
   --background: oklch(0.99 0.01 190);
@@ -40,45 +43,53 @@
   --well-inset-shadow: inset 0 1px 2px oklch(0 0 0 / 0.15);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Dark theme base colors */
-    --background: oklch(0.18 0.01 190);
-    --foreground: oklch(0.96 0.01 190);
-    --card: oklch(0.22 0.01 190);
-    --card-foreground: oklch(0.96 0.01 190);
-    --primary: oklch(0.52 0.055 190);
-    --primary-foreground: oklch(0.96 0.01 190);
-    --secondary: oklch(0.24 0.02 190);
-    --secondary-foreground: oklch(0.96 0.01 190);
-    --muted: oklch(0.24 0.01 190);
-    --muted-foreground: oklch(0.63 0.01 190);
-    --destructive: oklch(0.68 0.18 22);
-    --border: oklch(0.4 0.01 190);
-    --input: oklch(0.4 0.01 190);
-    --ring: oklch(0.62 0.01 190);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Dark theme base colors */
+  --background: oklch(0.18 0.01 190);
+  --foreground: oklch(0.96 0.01 190);
+  --card: oklch(0.22 0.01 190);
+  --card-foreground: oklch(0.96 0.01 190);
+  --primary: oklch(0.52 0.055 190);
+  --primary-foreground: oklch(0.96 0.01 190);
+  --secondary: oklch(0.24 0.02 190);
+  --secondary-foreground: oklch(0.96 0.01 190);
+  --muted: oklch(0.24 0.01 190);
+  --muted-foreground: oklch(0.63 0.01 190);
+  --destructive: oklch(0.68 0.18 22);
+  --border: oklch(0.4 0.01 190);
+  --input: oklch(0.4 0.01 190);
+  --ring: oklch(0.62 0.01 190);
 
-    /* Material gradients — dark theme */
-    --card-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.2 0.003 190) 100%);
-    --primary-gradient: linear-gradient(180deg, oklch(0.6 0.07 190) 0%, oklch(0.45 0.07 190) 100%);
-    --key-gradient: linear-gradient(180deg, oklch(0.35 0.003 190) 0%, oklch(0.25 0.003 190) 100%);
-    --outline-gradient: linear-gradient(
-      180deg,
-      oklch(0.28 0.003 190) 0%,
-      oklch(0.22 0.003 190) 100%
-    );
+  /* Material gradients — dark theme */
+  --card-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.2 0.003 190) 100%);
+  --primary-gradient: linear-gradient(180deg, oklch(0.6 0.07 190) 0%, oklch(0.45 0.07 190) 100%);
+  --key-gradient: linear-gradient(180deg, oklch(0.35 0.003 190) 0%, oklch(0.25 0.003 190) 100%);
+  --outline-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.22 0.003 190) 100%);
 
-    /* Material tokens — dark theme */
-    --well: oklch(0.18 0.003 190);
-    --primary-edge: oklch(0.35 0.08 190);
-    --raised-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.08);
-    --raised-ring: 0 0 0 1px oklch(0 0 0 / 0.5);
-    --raised-shadow: 0 2px 4px oklch(0 0 0 / 0.4), 0 40px 80px -20px oklch(0 0 0 / 0.7);
-    --key-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.1);
-    --key-bottom-shadow: 0 1px 0 oklch(0 0 0 / 0.5);
-    --key-active-shadow: inset 0 2px 4px oklch(0 0 0 / 0.6);
-    --well-inset-shadow: inset 0 1px 2px oklch(0 0 0 / 0.7);
-  }
+  /* Material tokens — dark theme */
+  --well: oklch(0.18 0.003 190);
+  --primary-edge: oklch(0.35 0.08 190);
+  --raised-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --raised-ring: 0 0 0 1px oklch(0 0 0 / 0.5);
+  --raised-shadow: 0 2px 4px oklch(0 0 0 / 0.4), 0 40px 80px -20px oklch(0 0 0 / 0.7);
+  --key-top-highlight: inset 0 1px 0 oklch(1 0 0 / 0.1);
+  --key-bottom-shadow: 0 1px 0 oklch(0 0 0 / 0.5);
+  --key-active-shadow: inset 0 2px 4px oklch(0 0 0 / 0.6);
+  --well-inset-shadow: inset 0 1px 2px oklch(0 0 0 / 0.7);
+}
+
+/* Reading text size steps. Medium is the default in :root above. */
+:root[data-text-scale="small"] {
+  --reading-font-size: 15px;
+}
+
+:root[data-text-scale="large"] {
+  --reading-font-size: 20px;
+}
+
+:root[data-text-scale="xlarge"] {
+  --reading-font-size: 24px;
 }
 
 * {
@@ -382,7 +393,7 @@ input[type="range"] {
 .reading-text {
   margin: 0;
   padding: 14px;
-  font-size: 17px;
+  font-size: var(--reading-font-size);
   line-height: 1.6;
   background: var(--well);
   border: 1px solid var(--input);
@@ -413,6 +424,179 @@ input[type="range"] {
   color: var(--muted-foreground);
 }
 
+/* Visually hidden, still read by screen readers (used for group labels). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .spacer {
   flex: 1;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Settings screen: a title beside Back, and a card per section. */
+.screen-title {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.about-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Segmented control: a well with one raised, filled segment. Each segment is a 44px target. */
+.segmented {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--well);
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: var(--well-inset-shadow);
+}
+
+.segment {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 6px;
+  border: none;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--muted-foreground);
+  background: transparent;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.segment[aria-checked="true"] {
+  color: var(--primary-foreground);
+  background-image: var(--primary-gradient);
+  box-shadow: var(--key-top-highlight), var(--key-bottom-shadow);
+}
+
+.segment:focus-visible,
+.switch-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.text-sample {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: var(--reading-font-size);
+  line-height: 1.6;
+  color: var(--foreground);
+  background: var(--well);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  box-shadow: var(--well-inset-shadow);
+  overflow-wrap: anywhere;
+}
+
+/* A whole-row switch button: the row is the 44px+ target, the track is the visual. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--foreground);
+  background: transparent;
+  cursor: pointer;
+}
+
+.switch-state {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--input);
+  box-shadow: var(--well-inset-shadow);
+  transition: background-color 0.12s ease;
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--key-gradient);
+  box-shadow: var(--key-top-highlight), var(--raised-shadow);
+  transition: transform 0.12s ease;
+}
+
+.switch-row[aria-checked="true"] .switch-track {
+  background-color: var(--primary);
+  background-image: var(--primary-gradient);
+  border-color: var(--primary-edge);
+}
+
+.switch-row[aria-checked="true"] .switch-track::after {
+  transform: translateX(20px);
+  background: var(--primary-foreground);
+}
+
+.switch-row[aria-checked="true"] .switch-state {
+  color: var(--foreground);
+}
+
+/* The Clear button sits under the text box, only while there is text. */
+.card-text .row {
+  flex-shrink: 0;
+}
+
+.btn-compact {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
 }

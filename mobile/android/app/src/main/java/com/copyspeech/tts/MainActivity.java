@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(CopySpeechPlaybackPlugin.class);
+        registerPlugin(ThemePlugin.class);
         super.onCreate(savedInstanceState);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -22,6 +23,21 @@ public class MainActivity extends BridgeActivity {
                     moveTaskToBack(true);
                     return;
                 }
+                // Let the WebView close an open screen (settings) first. It answers "true" when it handled Back.
+                if (getBridge() == null || getBridge().getWebView() == null) {
+                    exitApp();
+                    return;
+                }
+                getBridge().getWebView().evaluateJavascript(
+                        "(window.__copyspeechHandleBack && window.__copyspeechHandleBack()) ? true : false",
+                        result -> {
+                            if (!"true".equals(result)) {
+                                exitApp();
+                            }
+                        });
+            }
+
+            private void exitApp() {
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
             }
