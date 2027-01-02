@@ -199,7 +199,7 @@ sequenceDiagram
     LS->>TR: store flag, refresh icon, apply labels
     U->>T: click Stop (enabled while busy)
     T->>AB: do_abort_synthesis
-    U->>T: click Open, or left-click the icon on Windows
+    U->>T: click Open, or left-click the icon on Windows and Linux (macOS opens the menu)
     T->>W: show window, emit open-play
     U->>T: click Quit
     T->>T: stop local engine daemon, exit app

@@ -35,6 +35,9 @@ gtk-layer-shell = { version = "0.8.2", features = ["v0_6"] }
 wl-clipboard-rs = "0.9"
 # prctl(PR_SET_PDEATHSIG) for helper processes (child_guard.rs).
 libc = "0.2"
+# Pure-Rust StatusNotifierItem backend. Without it tray-icon uses libappindicator,
+# which never emits a click event on Linux. With both features, tray-icon picks ksni.
+tray-icon = { version = "0.25", default-features = false, features = ["ksni"] }
 
 [dev-dependencies]
 # Features are additive with the main tokio dependency; these enable #[tokio::test].

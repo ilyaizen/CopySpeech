@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Tray icon and click behavior** – Idle and Listening icons now follow the theme: near-white ink (the theme's foreground) on dark, near-black ink on light, so they read clearly on both taskbars. Clicking the tray icon opens CopySpeech on Play on Windows and Linux; the menu remains available on right click on Linux.
 - **Tactile interface restyle** – Buttons, fields, dialogs, tabs, sliders, switches, and settings cards now share a tactile material system: soft vertical gradients, a hairline top highlight, deeper shadows, inset field wells, and a 6px radius, in both light and dark themes. The teal accent and existing fonts are unchanged.
 - **One material for every control** – The gradient sheen now fades into the base tone within 10px instead of stretching over the whole element, so a switch, a button, and a tall card share the same material. The switch is a pill with a sliding round thumb, the slider fill has rounded ends and a visible knob, destructive buttons use the same raised material as the other buttons, the tooltip arrow matches its body, and inputs, switches, checkboxes, and tabs share one 3px focus ring. Checkbox, badge, progress, and kbd use the same raised or well tokens as the rest of the kit.
 - **Playback icons** – The play, pause, stop, replay, and skip buttons use outline-style Hugeicons glyphs.

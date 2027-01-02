@@ -6,9 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::TrayIconBuilder;
-#[cfg(target_os = "windows")]
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, Theme};
 
 /// The Windows AppUserModelID. Must match the `identifier` in tauri.conf.json
@@ -112,16 +110,31 @@ fn tray_theme(system_theme: Option<Theme>) -> IconTheme {
     windows_tray_theme(system_theme)
 }
 
+/// Index into the `TrayState::new` list. Idle and Listening carry the theme's
+/// ink (`--foreground`: near-black on light, near-white on dark); Playing (green)
+/// and Paused/Error (red) keep their status colours.
 fn icon_index(state: IconState, theme: IconTheme) -> usize {
-    match state {
-        IconState::Idle => 0,
-        IconState::Listening => match theme {
-            IconTheme::Dark => 1,
-            IconTheme::Light => 2,
-        },
-        IconState::Playing => 3,
-        IconState::PausedOrError => 4,
+    match (state, theme) {
+        (IconState::Idle, IconTheme::Dark) => 0,
+        (IconState::Idle, IconTheme::Light) => 1,
+        (IconState::Listening, IconTheme::Dark) => 2,
+        (IconState::Listening, IconTheme::Light) => 3,
+        (IconState::Playing, _) => 4,
+        (IconState::PausedOrError, _) => 5,
     }
+}
+
+/// macOS keeps the menu on left click. Windows and Linux put the menu on right click,
+/// so a left click opens the main window there.
+const MENU_ON_LEFT_CLICK: bool = cfg!(target_os = "macos");
+
+/// Pure decision for a tray click, so the platform rule is unit-tested.
+fn left_click_opens_window(
+    menu_on_left_click: bool,
+    button: MouseButton,
+    state: MouseButtonState,
+) -> bool {
+    !menu_on_left_click && button == MouseButton::Left && state == MouseButtonState::Up
 }
 
 fn icon_state(playing: bool, paused: bool, error: bool, listening: bool) -> IconState {
@@ -160,8 +173,11 @@ pub struct TrayState {
 
 impl TrayState {
     pub fn new() -> tauri::Result<Self> {
-        let bytes: [&[u8]; 5] = [
-            include_bytes!("../icons/icon.png"),
+        // Order must match `icon_index`. Idle and Listening are tinted to the
+        // theme's ink (--foreground); `tray_icons_use_theme_ink_for_idle_and_listening` checks it.
+        let bytes: [&[u8]; 6] = [
+            include_bytes!("../icons/tray/idle-dark.png"),
+            include_bytes!("../icons/tray/idle-light.png"),
             include_bytes!("../icons/tray/listening-dark.png"),
             include_bytes!("../icons/tray/listening-light.png"),
             include_bytes!("../icons/tray/speaking.png"),
@@ -355,7 +371,7 @@ pub fn build(app: &AppHandle, show_tray_icon: bool) -> tauri::Result<bool> {
         .tooltip("CopySpeech")
         .icon(initial_icon(app))
         .icon_as_template(false)
-        .show_menu_on_left_click(!cfg!(target_os = "windows"))
+        .show_menu_on_left_click(MENU_ON_LEFT_CLICK)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main_window(app),
             "stop" => crate::abort::do_abort_synthesis(app),
@@ -369,24 +385,21 @@ pub fn build(app: &AppHandle, show_tray_icon: bool) -> tauri::Result<bool> {
             }
             _ => {}
         })
-        .on_tray_icon_event(|icon, event| {
+        .on_tray_icon_event(|icon, event| match event {
             // Opening the window must never interrupt a reading.
-            #[cfg(target_os = "windows")]
-            if matches!(
-                event,
-                TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                } | TrayIconEvent::DoubleClick {
-                    button: MouseButton::Left,
-                    ..
-                }
-            ) {
+            TrayIconEvent::Click {
+                button,
+                button_state,
+                ..
+            } if left_click_opens_window(MENU_ON_LEFT_CLICK, button, button_state) => {
                 show_main_window(icon.app_handle());
             }
-            #[cfg(not(target_os = "windows"))]
-            let _ = (icon, event);
+            #[cfg(target_os = "windows")]
+            TrayIconEvent::DoubleClick {
+                button: MouseButton::Left,
+                ..
+            } => show_main_window(icon.app_handle()),
+            _ => {}
         })
         .build(app);
 
@@ -534,23 +547,11 @@ mod tests {
             icon_state(true, false, true, true),
             IconState::PausedOrError
         );
-        assert_eq!(icon_index(IconState::Idle, IconTheme::Light), 0);
-        for (theme, expected, index) in [
-            (IconTheme::Dark, [255, 255, 255], 1),
-            (IconTheme::Light, [0, 0, 0], 2),
-        ] {
-            assert_eq!(icon_index(IconState::Listening, theme), index);
-            for pixel in tray
-                .icon(IconState::Listening, theme)
-                .rgba()
-                .chunks_exact(4)
-                .filter(|pixel| pixel[3] > 0)
-            {
-                assert_eq!(&pixel[..3], &expected);
-            }
-        }
+        assert_eq!(icon_index(IconState::Idle, IconTheme::Light), 1);
+        assert_eq!(icon_index(IconState::Listening, IconTheme::Light), 3);
+        assert_eq!(icon_index(IconState::Playing, IconTheme::Light), 4);
+        assert_eq!(icon_index(IconState::PausedOrError, IconTheme::Dark), 5);
         let playing = tray.icon(IconState::Playing, IconTheme::Dark);
-        assert_eq!(icon_index(IconState::Playing, IconTheme::Light), 3);
         assert!(playing
             .rgba()
             .chunks_exact(4)
@@ -560,6 +561,159 @@ mod tests {
             .rgba()
             .chunks_exact(4)
             .any(|pixel| pixel[0] > pixel[1] && pixel[0] > pixel[2]));
+    }
+
+    const LAYOUT_CSS: &str = include_str!("../../src/routes/+layout.css");
+    /// Main face colour of `icons/icon.png`: the artwork's shading reference, not a theme colour.
+    const BADGE_FACE_RGB: [f64; 3] = [59.0, 165.0, 140.0];
+
+    /// `--foreground` (the theme ink) from one CSS block, as (L, C, hue in degrees).
+    fn css_foreground(block: &str) -> (f64, f64, f64) {
+        const KEY: &str = "--foreground: oklch(";
+        let start = block.find(KEY).expect("--foreground in layout CSS") + KEY.len();
+        let end = start + block[start..].find(')').expect("closing paren");
+        let parts: Vec<f64> = block[start..end]
+            .split_whitespace()
+            .map(|value| value.parse().expect("oklch number"))
+            .collect();
+        (parts[0], parts[1], parts[2])
+    }
+
+    fn srgb_to_linear(channel: f64) -> f64 {
+        if channel <= 0.04045 {
+            channel / 12.92
+        } else {
+            ((channel + 0.055) / 1.055).powf(2.4)
+        }
+    }
+
+    fn linear_to_srgb(channel: f64) -> f64 {
+        let c = channel.clamp(0.0, 1.0);
+        let encoded = if c <= 0.0031308 {
+            12.92 * c
+        } else {
+            1.055 * c.powf(1.0 / 2.4) - 0.055
+        };
+        encoded * 255.0
+    }
+
+    /// Björn Ottosson's OKLab, the space CSS `oklch()` is defined in.
+    fn oklab_from_srgb(rgb: [f64; 3]) -> [f64; 3] {
+        let [r, g, b] = rgb.map(|channel| srgb_to_linear(channel / 255.0));
+        let l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b).cbrt();
+        let m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b).cbrt();
+        let s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b).cbrt();
+        [
+            0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+        ]
+    }
+
+    fn srgb_from_oklab([l, a, b]: [f64; 3]) -> [f64; 3] {
+        let l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+        let m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+        let s_ = l - 0.0894841775 * a - 1.2914855480 * b;
+        let (l3, m3, s3) = (l_ * l_ * l_, m_ * m_ * m_, s_ * s_ * s_);
+        [
+            4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
+            -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
+            -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3,
+        ]
+        .map(linear_to_srgb)
+    }
+
+    fn oklch_to_srgb((l, c, hue): (f64, f64, f64)) -> [f64; 3] {
+        let h = hue.to_radians();
+        srgb_from_oklab([l, c * h.cos(), c * h.sin()])
+    }
+
+    /// Idle badge tint: lightness scales from the artwork's face to the ink's lightness;
+    /// hue and chroma come from the ink. Alpha is kept.
+    fn tint_badge(rgb: [f64; 3], ink: (f64, f64, f64)) -> [f64; 3] {
+        let [l, _, _] = oklab_from_srgb(rgb);
+        let face_l = oklab_from_srgb(BADGE_FACE_RGB)[0];
+        let (ink_l, chroma, hue) = ink;
+        let h = hue.to_radians();
+        srgb_from_oklab([l * ink_l / face_l, chroma * h.cos(), chroma * h.sin()])
+    }
+
+    #[test]
+    fn tray_icons_use_theme_ink_for_idle_and_listening() {
+        let tray = TrayState::new().expect("tray images must decode");
+        let source = Image::from_bytes(include_bytes!("../icons/icon.png"))
+            .expect("idle source must decode");
+        let (light_css, dark_css) = LAYOUT_CSS
+            .split_once("\n.dark {")
+            .expect("dark theme block in layout CSS");
+        for (theme, block) in [(IconTheme::Light, light_css), (IconTheme::Dark, dark_css)] {
+            let ink = css_foreground(block);
+            let expected = oklch_to_srgb(ink);
+
+            let listening = tray.icon(IconState::Listening, theme);
+            let mut opaque = 0;
+            for pixel in listening.rgba().chunks_exact(4).filter(|p| p[3] > 0) {
+                opaque += 1;
+                for channel in 0..3 {
+                    assert!(
+                        (f64::from(pixel[channel]) - expected[channel]).abs() <= 1.0,
+                        "listening {theme:?}: {pixel:?} vs {expected:?}"
+                    );
+                }
+            }
+            assert!(opaque > 0);
+
+            let idle = tray.icon(IconState::Idle, theme);
+            let source_rgba = source.rgba();
+            assert_eq!(idle.rgba().len(), source_rgba.len());
+            for (out, src) in idle.rgba().chunks_exact(4).zip(source_rgba.chunks_exact(4)) {
+                assert_eq!(out[3], src[3], "idle alpha must match the artwork");
+                if src[3] == 0 {
+                    continue;
+                }
+                let want = tint_badge(
+                    [f64::from(src[0]), f64::from(src[1]), f64::from(src[2])],
+                    ink,
+                );
+                for channel in 0..3 {
+                    assert!(
+                        (f64::from(out[channel]) - want[channel]).abs() <= 1.0,
+                        "idle {theme:?}: {out:?} vs {want:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn left_click_opens_window_outside_macos() {
+        // Windows and Linux: the menu sits on right click, so a left button-up opens the window.
+        assert!(left_click_opens_window(
+            false,
+            MouseButton::Left,
+            MouseButtonState::Up
+        ));
+        assert!(!left_click_opens_window(
+            false,
+            MouseButton::Left,
+            MouseButtonState::Down
+        ));
+        assert!(!left_click_opens_window(
+            false,
+            MouseButton::Right,
+            MouseButtonState::Up
+        ));
+        assert!(!left_click_opens_window(
+            false,
+            MouseButton::Middle,
+            MouseButtonState::Up
+        ));
+        // macOS: a left click shows the menu, so it never opens the window from the tray.
+        assert!(!left_click_opens_window(
+            true,
+            MouseButton::Left,
+            MouseButtonState::Up
+        ));
     }
 
     #[cfg(target_os = "windows")]
