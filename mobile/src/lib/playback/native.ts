@@ -26,6 +26,7 @@ interface NativePlaybackPlugin {
   resume(): Promise<void>;
   stop(): Promise<void>;
   requestNotificationPermission(): Promise<{ granted: boolean }>;
+  openNotificationSettings(): Promise<void>;
   consumePendingText(): Promise<{ text: string | null }>;
   addListener(
     eventName: "stateChanged",
@@ -101,6 +102,11 @@ export class NativePlayback implements PlaybackPort {
 
   async requestNotificationPermission(): Promise<void> {
     await this.plugin.requestNotificationPermission();
+  }
+
+  /** Opens Android's notification settings for this app. */
+  async openNotificationSettings(): Promise<void> {
+    await this.plugin.openNotificationSettings();
   }
 
   addStateListener(listener: (event: PlaybackStateEvent) => void): () => void {

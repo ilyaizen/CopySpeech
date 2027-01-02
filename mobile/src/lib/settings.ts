@@ -19,6 +19,11 @@ export const TEXT_SCALE_DEFAULT: TextScale = "medium";
 
 export const CAPTIONS_DEFAULT = true;
 
+/** How the word being spoken is marked on the reading screen. */
+export const HIGHLIGHT_STYLES = ["pill", "underline", "color"] as const;
+export type HighlightStyle = (typeof HIGHLIGHT_STYLES)[number];
+export const HIGHLIGHT_DEFAULT: HighlightStyle = "pill";
+
 export interface ReadingSettings {
   voiceId: string;
   speed: number;
@@ -26,6 +31,8 @@ export interface ReadingSettings {
   textScale: TextScale;
   /** Highlights the word being spoken while a reading plays. */
   captions: boolean;
+  /** The caption style: a filled pill, an underline, or coloured text. */
+  highlight: HighlightStyle;
 }
 
 export interface StorageLike {
@@ -35,6 +42,7 @@ export interface StorageLike {
 
 const THEME_SET: ReadonlySet<string> = new Set(THEME_PREFERENCES);
 const TEXT_SCALE_SET: ReadonlySet<string> = new Set(TEXT_SCALES);
+const HIGHLIGHT_SET: ReadonlySet<string> = new Set(HIGHLIGHT_STYLES);
 
 export function isThemePreference(value: string | undefined): value is ThemePreference {
   return value !== undefined && THEME_SET.has(value);
@@ -44,13 +52,18 @@ export function isTextScale(value: string | undefined): value is TextScale {
   return value !== undefined && TEXT_SCALE_SET.has(value);
 }
 
+export function isHighlightStyle(value: string | undefined): value is HighlightStyle {
+  return value !== undefined && HIGHLIGHT_SET.has(value);
+}
+
 export function defaultSettings(): ReadingSettings {
   return {
     voiceId: DEFAULT_VOICE_ID,
     speed: SPEED_DEFAULT,
     theme: THEME_DEFAULT,
     textScale: TEXT_SCALE_DEFAULT,
-    captions: CAPTIONS_DEFAULT
+    captions: CAPTIONS_DEFAULT,
+    highlight: HIGHLIGHT_DEFAULT
   };
 }
 
@@ -81,11 +94,14 @@ export function normalizeSettings(raw: ParsedJson): ReadingSettings {
     if (candidate.captions === true || candidate.captions === false) {
       settings.captions = candidate.captions;
     }
+    if (isHighlightStyle(candidate.highlight)) {
+      settings.highlight = candidate.highlight;
+    }
   }
   return settings;
 }
 
-function browserStorage(): StorageLike | null {
+export function browserStorage(): StorageLike | null {
   try {
     // An absent global throws ReferenceError here, which the catch turns into null.
     return localStorage;

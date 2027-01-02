@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(CopySpeechPlaybackPlugin.class);
+        registerPlugin(ClipboardPlugin.class);
         registerPlugin(ThemePlugin.class);
         super.onCreate(savedInstanceState);
         // SystemBars posts its device-theme style while the plugins load; repaint after it runs.

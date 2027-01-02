@@ -5,12 +5,17 @@ with Kale TTS. Entry points:
 
 - **CopySpeech** in Android's text selection toolbar (`ACTION_PROCESS_TEXT`,
   `text/plain`): opens the app and starts speaking the selected text at once.
-- **Launcher screen**: paste or type text (Clear empties the box), pick one of Kale's 10
-  voices (default Kenzie), set speed (0.5–2.0×, default 1.0×), Play or Stop.
+  CopySpeech is also in the Android share sheet for plain text (`ACTION_SEND`):
+  sharing text from another app opens it as a reading.
+- **Launcher screen**: paste or type text (Clear empties the box, Paste reads the
+  clipboard into it), pick one of Kale's 10 voices (default Kenzie), set speed
+  (0.5–2.0×, default 1.0×), Play or Stop. A Recent list keeps the last 20
+  readings on the device; tap one to put it back in the box, or Clear list.
 - **Settings** (Settings button on the launcher): Theme (System, Light or Dark; System
-  follows the device), reading text size (Small, Medium, Large, Extra large), and live
-  captions on or off. An About section says that Kale runs on the device with no
-  internet access. Hardware Back closes the settings screen and returns to the launcher.
+  follows the device), reading text size (Small, Medium, Large, Extra large), live
+  captions on or off, the caption style (Fill, Underline, Color) and a Notification
+  settings button that opens Android's notification settings for CopySpeech. Hardware
+  Back closes the settings screen and returns to the launcher.
 
 The reading continues from the notification when you leave the app. One reading
 runs at a time; a new selection replaces the current one. Kale speaks English only: text with no Latin letters shows "Kale speaks English only."
@@ -26,11 +31,14 @@ JS API, and onnxruntime-web are all packaged in the APK.
 ## Layout
 
 - `src/` – Svelte 5 app: `LauncherScreen.svelte`, `ReadingScreen.svelte`,
-  `lib/components/SettingsScreen.svelte` (theme, text size, captions, About),
+  `lib/components/SettingsScreen.svelte` (theme, text size, captions, caption style,
+  notification settings, About),
   `lib/text-gate.ts`, `lib/settings.ts`, `lib/theme.ts` (resolves and applies the
   light or dark theme), `lib/native-theme.ts` (sends the theme background and icon
   colour to `ThemePlugin.java`, which paints the strips behind the Android system
-  bars), `lib/reading-controller.ts`,
+  bars), `lib/history.ts` (the Recent list in `localStorage`),
+  `lib/clipboard.ts` (the Paste button, through `ClipboardPlugin.java`),
+  `lib/reading-controller.ts`,
   `lib/captions.ts` (estimated word timing for the live highlight),
   `lib/kale-engine.ts`, `lib/playback/` (native bridge + browser dev fallback).
 - `scripts/fetch-kale.mjs` – downloads Kale TTS assets pinned to one
@@ -48,10 +56,11 @@ JS API, and onnxruntime-web are all packaged in the APK.
   `public/ort/`.
 - `scripts/generate-icons.py` – regenerates the Android launcher icons, adaptive
   foreground, and splash screens from `../src-tauri/icons/icon.png`.
-- `android/` – generated Capacitor Android project plus the Kotlin/Java pieces:
-  `ProcessTextActivity` (CopySpeech), `MainActivity` (Back keeps an active
-  reading alive), `CopySpeechPlaybackPlugin`, `PlaybackService` (Media3
-  `MediaSessionService` + ExoPlayer), `PlaybackNotificationProvider`.
+- `android/` – generated Capacitor Android project plus the Java pieces:
+  `ProcessTextActivity` (CopySpeech), `MainActivity` (share target, Back keeps an
+  active reading alive), `CopySpeechPlaybackPlugin`, `ClipboardPlugin` (Paste),
+  `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer),
+  `PlaybackNotificationProvider`, `ThemePlugin`.
 
 ## Build
 

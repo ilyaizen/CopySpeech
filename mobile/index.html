@@ -6,8 +6,8 @@
     <meta name="color-scheme" content="light dark" />
     <title>CopySpeech</title>
     <script>
-      // Paints the stored theme and text size before the app mounts, so dark devices do not flash light.
-      // Keep the storage key and the valid values in step with src/lib/settings.ts.
+      // Paints the stored theme, text size and caption style before the app mounts, so dark devices
+      // do not flash light. Keep the storage key and valid values in step with src/lib/settings.ts.
       (function () {
         try {
           var stored = JSON.parse(localStorage.getItem("copyspeech.mobile.settings.v1") || "null");
@@ -21,6 +21,9 @@
           var scale = stored && stored.textScale;
           root.dataset.textScale =
             scale === "small" || scale === "large" || scale === "xlarge" ? scale : "medium";
+          var highlight = stored && stored.highlight;
+          root.dataset.highlight =
+            highlight === "underline" || highlight === "color" ? highlight : "pill";
         } catch (error) {
           // Storage or matchMedia unavailable: the light base tokens apply until App.svelte runs.
         }

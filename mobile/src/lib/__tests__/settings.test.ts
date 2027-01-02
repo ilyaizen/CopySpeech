@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   CAPTIONS_DEFAULT,
+  HIGHLIGHT_DEFAULT,
   SETTINGS_KEY,
   SPEED_DEFAULT,
   SPEED_MAX,
@@ -9,6 +10,7 @@ import {
   THEME_DEFAULT,
   clampSpeed,
   defaultSettings,
+  isHighlightStyle,
   isTextScale,
   isThemePreference,
   loadSettings,
@@ -29,20 +31,22 @@ class MemoryStorage implements StorageLike {
 }
 
 describe("settings persistence", () => {
-  it("defaults to Kenzie at 1.0x, system theme, medium text and captions on", () => {
+  it("defaults to Kenzie at 1.0x, system theme, medium text, captions on and the fill style", () => {
     expect(defaultSettings()).toEqual({
       voiceId: "s057b",
       speed: 1.0,
       theme: "system",
       textScale: "medium",
-      captions: true
+      captions: true,
+      highlight: "pill"
     });
     expect(loadSettings(new MemoryStorage())).toEqual({
       voiceId: DEFAULT_VOICE_ID,
       speed: SPEED_DEFAULT,
       theme: THEME_DEFAULT,
       textScale: TEXT_SCALE_DEFAULT,
-      captions: CAPTIONS_DEFAULT
+      captions: CAPTIONS_DEFAULT,
+      highlight: HIGHLIGHT_DEFAULT
     });
     expect(VOICE_IDS).toHaveLength(10);
     expect(DEFAULT_VOICE_ID).toBe("s057b");
@@ -55,14 +59,15 @@ describe("settings persistence", () => {
       speed: 1.35,
       theme: "dark" as const,
       textScale: "xlarge" as const,
-      captions: false
+      captions: false,
+      highlight: "underline" as const
     };
     saveSettings(settings, storage);
     expect(storage.getItem(SETTINGS_KEY)).toContain("d03");
     expect(loadSettings(storage)).toEqual(settings);
   });
 
-  it("migrates settings saved before theme, text size and captions existed", () => {
+  it("migrates settings saved before theme, text size, captions and caption style existed", () => {
     const storage = new MemoryStorage();
     storage.setItem(SETTINGS_KEY, JSON.stringify({ voiceId: "d03", speed: 0.8 }));
     expect(loadSettings(storage)).toEqual({
@@ -70,24 +75,37 @@ describe("settings persistence", () => {
       speed: 0.8,
       theme: "system",
       textScale: "medium",
-      captions: true
+      captions: true,
+      highlight: "pill"
     });
   });
 
-  it("falls back to defaults for invalid theme, text size and captions values", () => {
-    expect(normalizeSettings({ theme: "sepia", textScale: "huge", captions: "yes" })).toEqual(
-      defaultSettings()
-    );
-    expect(normalizeSettings({ theme: 1, textScale: null, captions: 0 })).toEqual(
+  it("falls back to defaults for invalid theme, text size, captions and highlight values", () => {
+    expect(
+      normalizeSettings({
+        theme: "sepia",
+        textScale: "huge",
+        captions: "yes",
+        highlight: "shadow"
+      })
+    ).toEqual(defaultSettings());
+    expect(normalizeSettings({ theme: 1, textScale: null, captions: 0, highlight: true })).toEqual(
       defaultSettings()
     );
     expect(
-      normalizeSettings({ theme: "light", textScale: "small", captions: false })
-    ).toMatchObject({ theme: "light", textScale: "small", captions: false });
+      normalizeSettings({
+        theme: "light",
+        textScale: "small",
+        captions: false,
+        highlight: "color"
+      })
+    ).toMatchObject({ theme: "light", textScale: "small", captions: false, highlight: "color" });
     expect(isThemePreference("system")).toBe(true);
     expect(isThemePreference("auto")).toBe(false);
     expect(isTextScale("xlarge")).toBe(true);
     expect(isTextScale("xxlarge")).toBe(false);
+    expect(isHighlightStyle("underline")).toBe(true);
+    expect(isHighlightStyle("bold")).toBe(false);
   });
 
   it("clamps speed to 0.5-2.0 and falls back on invalid values", () => {

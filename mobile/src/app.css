@@ -408,7 +408,8 @@ input[type="range"] {
 }
 
 /* The word being spoken: the primary token with its foreground, legible in both themes. The padding is
-   cancelled by the negative margin, so the words keep their place in the text. */
+   cancelled by the negative margin, so the words keep their place in the text. This is the default
+   "Fill" caption style; data-highlight on the root selects "underline" or "color" instead. */
 .reading-text .word.active {
   background: var(--primary);
   color: var(--primary-foreground);
@@ -417,6 +418,27 @@ input[type="range"] {
   margin: 0 -2px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+:root[data-highlight="underline"] .reading-text .word.active,
+:root[data-highlight="color"] .reading-text .word.active {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+
+:root[data-highlight="underline"] .reading-text .word.active {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+:root[data-highlight="color"] .reading-text .word.active {
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .hint {
@@ -590,13 +612,65 @@ input[type="range"] {
   color: var(--foreground);
 }
 
-/* The Clear button sits under the text box, only while there is text. */
+/* Clear (only while there is text) and Paste sit under the text box, at the end of the row. */
 .card-text .row {
   flex-shrink: 0;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .btn-compact {
   height: 44px;
   padding: 0 14px;
   font-size: 14px;
+}
+
+/* Recent readings on the launcher: a titled card of one-line entry buttons. */
+.card-history {
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--well-inset-shadow);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.link-button:focus-visible,
+.history-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

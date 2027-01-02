@@ -3,19 +3,23 @@
   import LauncherScreen from "./lib/components/LauncherScreen.svelte";
   import ReadingScreen from "./lib/components/ReadingScreen.svelte";
   import SettingsScreen from "./lib/components/SettingsScreen.svelte";
+  import { readClipboardText } from "./lib/clipboard";
+  import { addHistory, loadHistory, saveHistory, type HistoryEntry } from "./lib/history";
   import { createKaleSynthesizer, loadKaleTts } from "./lib/kale-engine";
-  import { createPlayback } from "./lib/playback/index";
+  import { createPlayback, isNativeAndroid } from "./lib/playback/index";
   import { NativePlayback } from "./lib/playback/native";
   import { ReadingController, type ReadingSnapshot } from "./lib/reading-controller";
   import {
     clampSpeed,
     loadSettings,
     saveSettings,
+    type HighlightStyle,
     type ReadingSettings,
     type TextScale,
     type ThemePreference
   } from "./lib/settings";
   import { syncNativeTheme } from "./lib/native-theme";
+  import { gateText } from "./lib/text-gate";
   import { applyTheme, systemPrefersDark } from "./lib/theme";
   import { isVoiceId, loadVoices, type VoiceInfo } from "./lib/voices";
 
@@ -25,6 +29,7 @@
   const initialSettings = loadSettings();
   let settings = $state<ReadingSettings>(initialSettings);
   let voices = $state<VoiceInfo[]>([]);
+  let history = $state<HistoryEntry[]>(loadHistory());
   let draft = $state("");
   let view = $state<IdleView>("launcher");
   let systemDark = $state(systemPrefersDark());
@@ -38,9 +43,10 @@
     caption: null
   });
   let controller: ReadingController | undefined;
+  let nativePlayback: NativePlayback | undefined;
 
-  // The theme and text size are set on the root element; the window strips and the bar icons
-  // behind the system bars follow the resolved theme through the native ThemePlugin.
+  // The theme, text size and caption style are set on the root element; the window strips and the
+  // bar icons behind the system bars follow the resolved theme through the native ThemePlugin.
   $effect(() => {
     const resolved = applyTheme(document, settings.theme, systemDark);
     void syncNativeTheme(document, resolved === "dark");
@@ -48,6 +54,16 @@
   $effect(() => {
     document.documentElement.dataset.textScale = settings.textScale;
   });
+  $effect(() => {
+    document.documentElement.dataset.highlight = settings.highlight;
+  });
+
+  /** Keeps every reading that is actually spoken in the Recent list on the launcher. */
+  function recordReading(text: string): void {
+    if (!gateText(text).ok) return;
+    history = addHistory(history, text);
+    saveHistory(history);
+  }
 
   async function handleReadingIntent(
     playback: NativePlayback,
@@ -58,6 +74,7 @@
     // A reading always starts from the launcher, so Stop or Done returns there.
     view = "launcher";
     draft = text;
+    recordReading(text);
     await ctrl.start(text);
   }
 
@@ -94,6 +111,7 @@
 
     let stopIntents: (() => void) | undefined;
     if (playback instanceof NativePlayback) {
+      nativePlayback = playback;
       stopIntents = playback.onReadingIntent(() => {
         void handleReadingIntent(playback, ctrl);
       });
@@ -143,9 +161,35 @@
     saveSettings(settings);
   }
 
+  function updateHighlight(highlight: HighlightStyle): void {
+    settings = { ...settings, highlight };
+    saveSettings(settings);
+  }
+
+  function clearHistory(): void {
+    history = [];
+    saveHistory(history);
+  }
+
+  function useHistoryItem(text: string): void {
+    draft = text;
+  }
+
+  async function pasteFromClipboard(): Promise<void> {
+    const text = await readClipboardText();
+    if (!text) return;
+    const current = draft.replace(/\s+$/, "");
+    draft = current.length > 0 ? `${current}\n${text}` : text;
+  }
+
+  function openNotificationSettings(): void {
+    void nativePlayback?.openNotificationSettings().catch(() => {});
+  }
+
   function play(): void {
     view = "launcher";
     if (!controller) return;
+    recordReading(draft);
     void controller.start(draft);
   }
 
@@ -171,16 +215,24 @@
     onThemeChange={updateTheme}
     onTextScaleChange={updateTextScale}
     onCaptionsChange={updateCaptions}
+    highlight={settings.highlight}
+    onHighlightChange={updateHighlight}
+    showNotificationSettings={isNativeAndroid()}
+    onOpenNotificationSettings={openNotificationSettings}
   />
 {:else}
   <LauncherScreen
     bind:text={draft}
     {voices}
+    {history}
     voiceId={settings.voiceId}
     speed={settings.speed}
     onPlay={play}
     onVoiceChange={updateVoice}
     onSpeedChange={updateSpeed}
+    onPaste={() => void pasteFromClipboard()}
+    onUseHistory={useHistoryItem}
+    onClearHistory={clearHistory}
     onOpenSettings={() => (view = "settings")}
   />
 {/if}

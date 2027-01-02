@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
 
@@ -80,17 +81,29 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
     @Override
     protected void handleOnNewIntent(Intent intent) {
         if (intent == null) return;
-        if (!ACTION_READ_ALOUD.equals(intent.getAction())) return;
-        CharSequence text = intent.getCharSequenceExtra(EXTRA_READ_TEXT);
-        String nonce = intent.getStringExtra(EXTRA_READ_NONCE);
-        intent.removeExtra(EXTRA_READ_TEXT);
-        intent.removeExtra(EXTRA_READ_NONCE);
-        if (text == null || text.toString().trim().isEmpty()) return;
-        if (!acceptNonce(nonce)) return;
+        String action = intent.getAction();
+        if (ACTION_READ_ALOUD.equals(action)) {
+            CharSequence text = intent.getCharSequenceExtra(EXTRA_READ_TEXT);
+            String nonce = intent.getStringExtra(EXTRA_READ_NONCE);
+            intent.removeExtra(EXTRA_READ_TEXT);
+            intent.removeExtra(EXTRA_READ_NONCE);
+            if (text == null || text.toString().trim().isEmpty()) return;
+            if (!acceptNonce(nonce)) return;
+            deliverPendingText(text.toString());
+        } else if (Intent.ACTION_SEND.equals(action)) {
+            // Share sheet target: any app may share plain text with CopySpeech, like a selection.
+            CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            intent.removeExtra(Intent.EXTRA_TEXT);
+            if (text == null || text.toString().trim().isEmpty()) return;
+            deliverPendingText(text.toString());
+        }
+    }
 
+    /** Queues text for the WebView to read and tells it that a selection or share arrived. */
+    private void deliverPendingText(String text) {
         long seq;
         synchronized (intentLock) {
-            pendingText = text.toString();
+            pendingText = text;
             pendingSeq += 1;
             seq = pendingSeq;
         }
@@ -272,6 +285,20 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         JSObject result = new JSObject();
         result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
         call.resolve(result);
+    }
+
+    /** Opens Android's notification settings for this app (the Settings screen shortcut). */
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        try {
+            Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            settings.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(settings);
+            call.resolve();
+        } catch (RuntimeException error) {
+            call.reject("Could not open notification settings", error);
+        }
     }
 
     @Override

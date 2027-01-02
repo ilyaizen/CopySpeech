@@ -219,23 +219,27 @@ _Avoid_: add-on ID
 ### Android
 
 **Android app**:
-The on-device Android build of CopySpeech: a **Read aloud action** in the selection toolbar plus a **Launcher screen**, with Kale as its only **local engine**. It has no **double-copy**, hotkeys, **HUD**, effects, **cloud engines**, or **Profile** entries.
+The on-device Android build of CopySpeech: a **Read aloud action** in the selection toolbar, a **share target** for plain text, plus a **Launcher screen**, with Kale as its only **local engine**. It has no **double-copy**, hotkeys, **HUD**, effects, **cloud engines**, or **Profile** entries.
 _Avoid_: Android port, mobile companion
 
 **Read aloud action**:
 The entry in Android's **selection toolbar** that opens the Android app and starts a **reading** of the selected text. The selection-toolbar entry is named **CopySpeech**.
 _Avoid_: selection action, select menu item
 
+**Share target**:
+CopySpeech's entry in the Android share sheet for plain text: sharing text from another app opens the Android app and starts a **reading** of it, like the **Read aloud action**.
+_Avoid_: share intent, send target
+
 **Selection toolbar**:
 Android's text selection menu in other apps, where the **Read aloud action** (named **CopySpeech**) is offered.
 _Avoid_: select menu, selection menu
 
 **Launcher screen**:
-The Android app's own screen: a paste or type box (with a Clear button while it holds text), the voice picker, the speed control, Play, and a Settings button in the header. The launcher icon opens it.
+The Android app's own screen: a paste or type box (with Clear while it holds text, and Paste to read the clipboard into it), a Recent list of the last readings on the device, the voice picker, the speed control, Play, and a Settings button in the header. The launcher icon opens it.
 _Avoid_: home screen, main page
 
 **Settings screen**:
-The Android screen opened from the **Launcher screen**'s Settings button. It holds Appearance (Theme System, Light or Dark; reading text size in four steps), Reading (live captions on or off) and About. Each change is saved at once on the device. Hardware Back returns to the **Launcher screen**.
+The Android screen opened from the **Launcher screen**'s Settings button. It holds Appearance (Theme System, Light or Dark; reading text size in four steps), Reading (live captions on or off; caption style Fill, Underline or Color; a Notification settings button) and About. Each change is saved at once on the device. Hardware Back returns to the **Launcher screen**.
 _Avoid_: preferences, options
 
 **Reading screen**:

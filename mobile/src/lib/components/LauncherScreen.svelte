@@ -1,25 +1,37 @@
 <script lang="ts">
+  import type { HistoryEntry } from "../history";
   import type { VoiceInfo } from "../voices";
   import { gateText } from "../text-gate";
   import { SPEED_MAX, SPEED_MIN, SPEED_STEP } from "../settings";
 
+  const RECENT_VISIBLE = 5;
+  const PREVIEW_CHARS = 90;
+
   let {
     text = $bindable(""),
     voices = [],
+    history = [],
     voiceId,
     speed,
     onPlay,
     onVoiceChange,
     onSpeedChange,
+    onPaste,
+    onUseHistory,
+    onClearHistory,
     onOpenSettings
   }: {
     text?: string;
     voices?: VoiceInfo[];
+    history?: HistoryEntry[];
     voiceId: string;
     speed: number;
     onPlay: () => void;
     onVoiceChange: (voiceId: string) => void;
     onSpeedChange: (speed: number) => void;
+    onPaste: () => void;
+    onUseHistory: (text: string) => void;
+    onClearHistory: () => void;
     onOpenSettings: () => void;
   } = $props();
 
@@ -29,6 +41,7 @@
   );
   const canPlay = $derived(gate.ok);
   const displaySpeed = $derived(`${speed.toFixed(2).replace(/0$/, "")}×`);
+  const recent = $derived(history.slice(0, RECENT_VISIBLE));
 
   function handleVoice(event: Event) {
     // SAFETY: handleVoice is only bound to the voice <select>, so currentTarget is that element.
@@ -38,6 +51,12 @@
   function handleSpeed(event: Event) {
     // SAFETY: handleSpeed is only bound to the speed <input>, so currentTarget is that element.
     onSpeedChange(Number((event.currentTarget as HTMLInputElement).value));
+  }
+
+  /** One line of the text, cut to a readable length for the Recent list. */
+  function previewOf(entry: HistoryEntry): string {
+    const flat = entry.text.replace(/\s+/g, " ").trim();
+    return flat.length > PREVIEW_CHARS ? `${flat.slice(0, PREVIEW_CHARS - 1)}…` : flat;
   }
 </script>
 
@@ -57,15 +76,36 @@
         placeholder="Paste or type text to read aloud"
         aria-label="Text to read aloud"
         rows="6"></textarea>
-      {#if text.length > 0}
-        <div class="row">
+      <div class="row">
+        {#if text.length > 0}
           <button class="btn btn-outline btn-compact" onclick={() => (text = "")}>Clear</button>
-        </div>
-      {/if}
+        {/if}
+        <button class="btn btn-outline btn-compact" onclick={onPaste}>Paste</button>
+      </div>
       {#if gateMessage}
         <p class="message message-error" role="alert">{gateMessage}</p>
       {/if}
     </div>
+
+    {#if recent.length > 0}
+      <section class="card card-history" aria-labelledby="recent-title">
+        <div class="row">
+          <h2 class="section-title" id="recent-title">Recent</h2>
+          <button class="link-button" onclick={onClearHistory}>Clear list</button>
+        </div>
+        <ul class="history-list">
+          {#each recent as entry (entry.text)}
+            <li>
+              <button
+                class="history-item"
+                aria-label={entry.text}
+                onclick={() => onUseHistory(entry.text)}>{previewOf(entry)}</button
+              >
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
 
     <div class="card">
       <div class="row">

@@ -1,7 +1,9 @@
 <script lang="ts">
   import {
+    HIGHLIGHT_STYLES,
     TEXT_SCALES,
     THEME_PREFERENCES,
+    type HighlightStyle,
     type ReadingSettings,
     type TextScale,
     type ThemePreference
@@ -12,13 +14,21 @@
     onBack,
     onThemeChange,
     onTextScaleChange,
-    onCaptionsChange
+    onCaptionsChange,
+    highlight,
+    onHighlightChange,
+    showNotificationSettings = false,
+    onOpenNotificationSettings
   }: {
     settings: ReadingSettings;
     onBack: () => void;
     onThemeChange: (theme: ThemePreference) => void;
     onTextScaleChange: (textScale: TextScale) => void;
     onCaptionsChange: (captions: boolean) => void;
+    highlight: HighlightStyle;
+    onHighlightChange: (highlight: HighlightStyle) => void;
+    showNotificationSettings?: boolean;
+    onOpenNotificationSettings?: () => void;
   } = $props();
 
   const themeLabels = {
@@ -32,6 +42,11 @@
     large: "Large",
     xlarge: "Extra large"
   } satisfies Record<TextScale, string>;
+  const highlightLabels = {
+    pill: "Fill",
+    underline: "Underline",
+    color: "Color"
+  } satisfies Record<HighlightStyle, string>;
 
   // Arrow keys move the selection within a segmented control, as in a native radio group.
   function handleSegmentKeys(event: KeyboardEvent, count: number, select: (index: number) => void) {
@@ -116,6 +131,30 @@
         <span class="switch-track" aria-hidden="true"></span>
       </button>
       <p class="hint">Highlights the word being spoken while reading.</p>
+
+      <div class="segmented" role="radiogroup" aria-labelledby="settings-highlight-label">
+        <span class="hint sr-only" id="settings-highlight-label">Caption style</span>
+        {#each HIGHLIGHT_STYLES as style, index (style)}
+          <button
+            class="segment"
+            role="radio"
+            aria-checked={highlight === style}
+            tabindex={highlight === style ? 0 : -1}
+            onclick={() => onHighlightChange(style)}
+            onkeydown={(event) =>
+              handleSegmentKeys(event, HIGHLIGHT_STYLES.length, (next) =>
+                onHighlightChange(HIGHLIGHT_STYLES[next])
+              )}
+            data-index={index}>{highlightLabels[style]}</button
+          >
+        {/each}
+      </div>
+
+      {#if showNotificationSettings}
+        <button class="btn btn-secondary btn-block" onclick={onOpenNotificationSettings}
+          >Notification settings</button
+        >
+      {/if}
     </section>
 
     <section class="card" aria-labelledby="settings-about">

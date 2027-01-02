@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Android live captions** – The reading screen highlights each word as it is spoken. The highlight holds while paused, follows the playback speed, clears on Stop, and long text scrolls to keep the active word in view. Kale gives no word timings, so the timing is estimated from each sentence's length.
 
+- **Android recent readings and Paste** – The launcher gets a Paste button that reads the clipboard into the text box (appended on a new line when the box already holds text) and a Recent list of the last 20 readings kept on the device: tap one to put it back in the box, or Clear list to empty it.
+
+- **Android caption style, share target and notification shortcut** – Settings now chooses how the spoken word is marked: Fill, Underline or Color. Sharing plain text from another app shows CopySpeech in the Android share sheet and opens it as a reading. A Notification settings button in Settings opens Android's notification settings for CopySpeech.
+
 - **Wayland hotkey line** – On Wayland, Settings > Global Hotkey shows the compositor binding to add for the shortcut (Omarchy, Hyprland Lua or hyprlang, or a desktop shortcut), with a Copy button. The line unbinds the key first, so it replaces what the key does now. It follows the shortcut as you record it, and it needs wl-clipboard, jq and curl. Shortcuts with Shift and a digit or punctuation key are now saved by key position, so Ctrl+Shift+1 is stored as typed on the key, not as "!".
 
 ### Changed
