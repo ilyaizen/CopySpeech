@@ -25,9 +25,9 @@
     bind:value
     data-slot="select"
     class={cn(
-      "border-input h-9 w-full appearance-none rounded-md border ps-3 pe-10 text-sm shadow-xs",
+      "border-input h-9 w-full appearance-none rounded-md border ps-3 pe-10 text-sm",
       "ring-offset-background",
-      "focus:ring-ring focus:ring-1 focus:outline-none",
+      "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "[&>option]:bg-background [&>option]:text-foreground",
       "bg-well",

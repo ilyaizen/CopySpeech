@@ -22,19 +22,9 @@
 
   // Subscribe to tab changes using onMount
   onMount(() => {
-    console.log("[TabsTrigger] onMount called for value:", value);
     const unsubscribe = ctx.subscribe(async (v) => {
-      console.log(
-        "[TabsTrigger] subscribe callback received:",
-        v,
-        "my value:",
-        value,
-        "was:",
-        currentValue
-      );
       currentValue = v;
       await tick();
-      console.log("[TabsTrigger] after tick, currentValue:", currentValue);
     });
     return unsubscribe;
   });
@@ -42,11 +32,8 @@
   const isActive = $derived(currentValue === value);
 
   function handleClick() {
-    console.log("[TabsTrigger] handleClick called, value:", value, "disabled:", disabled);
     if (!disabled) {
-      console.log("[TabsTrigger] calling ctx.setValue with:", value);
       ctx.setValue(value);
-      console.log("[TabsTrigger] after setValue, getValue returns:", ctx.getValue());
     }
   }
 </script>
@@ -59,12 +46,12 @@
   data-slot="tabs-trigger"
   data-state={isActive ? "active" : "inactive"}
   class={cn(
-    "ring-offset-background inline-flex items-center justify-center rounded-sm px-3 py-1 text-sm font-medium whitespace-nowrap transition-all",
-    "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
+    "inline-flex items-center justify-center rounded-sm px-3 py-1 text-sm font-medium whitespace-nowrap transition-all",
+    "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none",
     "disabled:pointer-events-none disabled:opacity-50",
     isActive
       ? "text-primary-foreground [background-image:var(--primary-gradient)] [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)]"
-      : "hover:bg-background/50 hover:text-foreground",
+      : "text-muted-foreground hover:text-foreground",
     className
   )}
   onclick={handleClick}

@@ -41,12 +41,18 @@
   const snap = (v: number) => Number((min + Math.round((v - min) / step) * step).toFixed(6));
 </script>
 
-<div class={cn("relative flex w-full items-center select-none", className)} {...restProps}>
+<div
+  class={cn(
+    "has-[input:focus-visible]:ring-ring/50 relative flex w-full items-center rounded-full select-none has-[input:focus-visible]:ring-[3px]",
+    className
+  )}
+  {...restProps}
+>
   <div
     class="bg-well relative h-1.5 w-full grow overflow-hidden rounded-full [box-shadow:var(--well-inset-shadow)]"
   >
     <div
-      class="absolute h-full [background-image:var(--primary-gradient)] [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)]"
+      class="absolute h-full rounded-full [background-image:var(--primary-gradient)]"
       style="width: {percentage}%"
     ></div>
   </div>
@@ -72,7 +78,7 @@
   />
   <div
     data-slot="slider-thumb"
-    class="border-input bg-well pointer-events-none absolute block h-3 w-3 rounded-sm border [box-shadow:var(--key-top-highlight),var(--key-bottom-shadow)] transition-colors"
+    class="border-input bg-thumb pointer-events-none absolute block h-3 w-3 rounded-full border shadow-md transition-colors"
     style="inset-inline-start: calc({percentage}% - 6px)"
   ></div>
 </div>

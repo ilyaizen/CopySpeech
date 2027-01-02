@@ -14,7 +14,7 @@ describe("AlertDialogAction", () => {
     render(Fixture, { Action: AlertDialogAction, variant: "destructive" });
     const button = screen.getByRole("button", { name: "Confirm" });
 
-    expect(button.className).toContain("bg-destructive");
+    expect(button.className).toContain("--destructive-gradient");
     expect(button.className).not.toContain("--primary-gradient");
   });
 
@@ -23,6 +23,6 @@ describe("AlertDialogAction", () => {
     const button = screen.getByRole("button", { name: "Confirm" });
 
     expect(button.className).toContain("--primary-gradient");
-    expect(button.className).not.toContain("bg-destructive");
+    expect(button.className).not.toContain("--destructive-gradient");
   });
 });

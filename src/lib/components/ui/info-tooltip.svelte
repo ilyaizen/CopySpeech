@@ -16,7 +16,7 @@
 <Tooltip.Provider delayDuration={100}>
   <Tooltip.Root>
     <Tooltip.Trigger
-      class="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex h-6 w-6 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      class="text-muted-foreground hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-6 w-6 items-center justify-center rounded-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
       aria-label={triggerName}
     >
       <Info class="h-3.5 w-3.5" />

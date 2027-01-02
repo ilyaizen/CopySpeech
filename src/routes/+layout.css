@@ -52,12 +52,19 @@ textarea,
   --sidebar-border: oklch(0.85 0.01 190);
   --sidebar-ring: oklch(0.58 0.01 190);
 
-  /* Material gradients — light theme */
-  --card-gradient: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.96 0.003 190) 100%);
-  --popover-gradient: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.95 0.003 190) 100%);
-  --primary-gradient: linear-gradient(180deg, oklch(0.5 0.07 190) 0%, oklch(0.38 0.07 190) 100%);
-  --key-gradient: linear-gradient(180deg, oklch(0.98 0.003 190) 0%, oklch(0.92 0.003 190) 100%);
-  --outline-gradient: linear-gradient(180deg, oklch(0.96 0.003 190) 0%, oklch(0.9 0.003 190) 100%);
+  /* Material gradients — light theme. The top sheen reaches the base tone at a
+     fixed 10px so a 20px switch, a 36px button and a 2471px card share one material. */
+  --card-gradient: linear-gradient(180deg, oklch(1 0 0) 0, oklch(0.96 0.003 190) 10px);
+  --popover-gradient: linear-gradient(180deg, oklch(1 0 0) 0, oklch(0.95 0.003 190) 10px);
+  --popover-base: oklch(0.95 0.003 190);
+  --primary-gradient: linear-gradient(180deg, oklch(0.5 0.07 190) 0, oklch(0.38 0.07 190) 10px);
+  --key-gradient: linear-gradient(180deg, oklch(0.98 0.003 190) 0, oklch(0.92 0.003 190) 10px);
+  --outline-gradient: linear-gradient(180deg, oklch(0.96 0.003 190) 0, oklch(0.9 0.003 190) 10px);
+  --destructive-gradient: linear-gradient(
+    180deg,
+    oklch(0.57 0.16 27.3) 0,
+    oklch(0.51 0.16 27.3) 10px
+  );
 
   /* Material tokens — light theme */
   --well: oklch(0.92 0.003 190);
@@ -112,12 +119,14 @@ textarea,
   --sidebar-border: oklch(0.4 0.01 190);
   --sidebar-ring: oklch(0.62 0.01 190);
 
-  /* Material gradients — dark theme */
-  --card-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.2 0.003 190) 100%);
-  --popover-gradient: linear-gradient(180deg, oklch(0.3 0.003 190) 0%, oklch(0.22 0.003 190) 100%);
-  --primary-gradient: linear-gradient(180deg, oklch(0.6 0.07 190) 0%, oklch(0.45 0.07 190) 100%);
-  --key-gradient: linear-gradient(180deg, oklch(0.35 0.003 190) 0%, oklch(0.25 0.003 190) 100%);
-  --outline-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0%, oklch(0.22 0.003 190) 100%);
+  /* Material gradients — dark theme, same 10px sheen rule as light. */
+  --card-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0, oklch(0.2 0.003 190) 10px);
+  --popover-gradient: linear-gradient(180deg, oklch(0.3 0.003 190) 0, oklch(0.22 0.003 190) 10px);
+  --popover-base: oklch(0.22 0.003 190);
+  --primary-gradient: linear-gradient(180deg, oklch(0.6 0.07 190) 0, oklch(0.45 0.07 190) 10px);
+  --key-gradient: linear-gradient(180deg, oklch(0.35 0.003 190) 0, oklch(0.25 0.003 190) 10px);
+  --outline-gradient: linear-gradient(180deg, oklch(0.28 0.003 190) 0, oklch(0.22 0.003 190) 10px);
+  --destructive-gradient: linear-gradient(180deg, oklch(0.52 0.15 22) 0, oklch(0.44 0.15 22) 10px);
 
   /* Material tokens — dark theme */
   --well: oklch(0.18 0.003 190);
