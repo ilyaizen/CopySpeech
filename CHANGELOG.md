@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Narrow window layout (xs)** – Windows narrower than 640px (down to the 360px minimum) get a compact header, 49px tall instead of the two-row header: the tagline and the navigation links fold into a hamburger drawer that opens from the end of the header. Page margins, the gap between the settings section list and the cards, the card padding, and the space between cards tighten on these screens, and the settings section list still sits above the settings cards.
 - **Android cold start** – The Android app now packages Kale's int8 model pre-converted to ONNX Runtime's ORT format. On a Redmi 15C, median dispatch-to-playback start fell from 13.6 to 10.9 s (paired B−A median −2.6 s, n=3 pairs) and session creation from 6.3 to 3.8 s; the APK grew by about 2.4 MB (30.0 to 32.3 MiB).
 - **Android selection menu** – The selection-toolbar entry is now named **CopySpeech** instead of "Read aloud".
 - **Android app icon** – The launcher icon and splash screen use a navy gray background (`#344154`) behind the teal CopySpeech mark, edge to edge and unmasked, instead of near-black (`#121212`).
@@ -33,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Header logo sharpness** – The app header now draws the vector logo instead of scaling the 1024px PNG down to 40px, so the mark stays crisp at every window size and display scale.
+- **Settings page fits a 360px window** – The slider knob stays inside its track at 0% and 100%, and the About credits wrap, so nothing pushes the settings page past the window edge.
 - **Settings controls have names** – Switches, fields, and selects in a settings row are named by the row's label, and each info button names its setting. Before, those controls had no accessible name and every info button was called "More info".
 - **History delete confirmation is red** – The confirm button in the history delete and cleanup dialogs now uses the destructive style. It was drawn in the primary colour.
 - **Destructive red** – The light-theme red is darker, so destructive text and buttons now meet the 4.5:1 contrast minimum, which they did not before. Dark-theme destructive buttons and menu highlights are adjusted too.

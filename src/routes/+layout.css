@@ -146,6 +146,9 @@ textarea,
 }
 
 @theme inline {
+  /* Smallest tier (below sm, 640px): the header folds its tagline and links
+     into a drawer, and the settings rhythm tightens. */
+  --breakpoint-xs: 40rem;
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) * 1.5);
@@ -225,6 +228,14 @@ textarea,
 
 .settings-card .settings-row {
   padding-block: 0.25rem;
+}
+
+/* xs screens: tighten the settings card so the sidebar, a card and every row
+   control stay inside a 360px-wide window. */
+@media (width < 40rem) {
+  .settings-card {
+    padding: 0.75rem;
+  }
 }
 
 .settings-category {

@@ -273,7 +273,7 @@
           bind:this={appMain}
           class={isOnboarding
             ? "h-full min-w-0 overflow-auto"
-            : "h-full min-w-0 overflow-auto px-4 py-4 sm:px-6"}
+            : "xs:px-4 xs:py-4 h-full min-w-0 overflow-auto px-3 py-3 sm:px-6"}
         >
           <div bind:this={appScrollContent} class="h-full min-w-0">
             <MotionWrapper

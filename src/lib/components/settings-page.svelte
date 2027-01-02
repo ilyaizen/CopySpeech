@@ -311,7 +311,7 @@
     </div>
   {:else if localConfig}
     <div
-      class="mx-auto flex w-full max-w-[56rem] min-w-0 flex-col items-stretch gap-4 md:flex-row md:items-start"
+      class="xs:gap-4 mx-auto flex w-full max-w-[56rem] min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-start"
     >
       <!-- Left sidebar: each entry scrolls to its section -->
       <aside class="min-w-0 shrink-0 self-stretch md:w-36">
@@ -335,7 +335,7 @@
       </aside>
 
       <!-- Main content: one card per section, settings grouped inside -->
-      <div class="min-w-0 flex-1 space-y-4 pb-20">
+      <div class="xs:space-y-4 min-w-0 flex-1 space-y-3 pb-20">
         <section
           id="general"
           aria-label={$_("settings.tabs.general")}

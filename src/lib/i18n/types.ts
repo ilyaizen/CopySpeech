@@ -30,6 +30,7 @@ export type TranslationKeys =
   | "header.history"
   | "header.settings"
   | "header.tagline"
+  | "header.menu"
   | "header.navAria"
   | "common.saving"
   | "common.enabled"

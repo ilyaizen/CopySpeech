@@ -79,7 +79,7 @@
   <div
     data-slot="slider-thumb"
     class="border-input bg-thumb pointer-events-none absolute block h-3 w-3 rounded-full border shadow-md transition-colors"
-    style="inset-inline-start: calc({percentage}% - 6px)"
+    style="inset-inline-start: clamp(0px, calc({percentage}% - 6px), calc(100% - 12px))"
   ></div>
 </div>
 

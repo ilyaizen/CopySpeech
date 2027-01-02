@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { cleanup, render, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { waitForI18nReady } from "#lib/i18n";
 import { page } from "$app/state";
 import AppHeader from "../app-header.svelte";
@@ -129,6 +129,29 @@ describe("app-header", () => {
     resolveFirst(makeConfig(false, false));
     await Promise.resolve();
     expect(view.queryByTestId("nav-history")).not.toBeNull();
+  });
+
+  it("folds the tagline and nav links into a drawer opened by the menu button", async () => {
+    mockInvoke.mockResolvedValue(makeConfig(true, true));
+    const view = render(AppHeader);
+    await waitFor(() => expect(view.queryByTestId("nav-history")).not.toBeNull());
+
+    const trigger = view.getByRole("button", { name: "Menu" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(view.queryByTestId("menu-nav-history")).toBeNull();
+    // xs screens hide the inline tagline; it stays in the DOM for the full header.
+    expect(view.getByText("Clipboard AI text-to-speech")).not.toBeNull();
+
+    await fireEvent.click(trigger);
+    await waitFor(() => expect(view.queryByTestId("menu-nav-history")).not.toBeNull());
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(view.getByTestId("menu-nav-history").getAttribute("href")).toBe("/history");
+    expect(view.getByTestId("menu-nav-generate").getAttribute("aria-current")).toBe("page");
+    expect(view.getByTestId("menu-nav-voices").getAttribute("href")).toBe("/voices");
+
+    await fireEvent.click(view.getByTestId("menu-nav-generate"));
+    await waitFor(() => expect(view.queryByTestId("menu-nav-history")).toBeNull());
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("cleans up late-resolving config-changed listener if component is destroyed mid-onMount", async () => {
