@@ -6,13 +6,13 @@ margins). Run from mobile/: python3 scripts/generate-icons.py
 """
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 MOBILE = Path(__file__).resolve().parent.parent
 SOURCE = (MOBILE.parent / "src-tauri" / "icons" / "icon.png").resolve()
 RES = MOBILE / "android" / "app" / "src" / "main" / "res"
-LAUNCHER_BG = (247, 251, 250)  # CopySpeech light background, blends with the icon's white interior
-SPLASH_BG = (247, 251, 250)
+LAUNCHER_BG = (52, 65, 84)  # #344154 navy gray, matching ic_launcher_background.xml
+SPLASH_BG = LAUNCHER_BG
 
 DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 
@@ -26,21 +26,19 @@ def fit_square(image: Image.Image, size: int) -> Image.Image:
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def make_round(icon: Image.Image, size: int) -> Image.Image:
-    scale = 4
-    canvas = Image.new("RGBA", (size * scale, size * scale), LAUNCHER_BG + (255,))
-    mask = Image.new("L", (size * scale, size * scale), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, size * scale - 1, size * scale - 1), fill=255)
-    inner = round(size * scale * 0.82)
+def make_launcher(icon: Image.Image, size: int) -> Image.Image:
+    # Centre the logo on the full square for both legacy variants; no added mask.
+    canvas = Image.new("RGBA", (size, size), LAUNCHER_BG + (255,))
+    inner = round(size * 0.82)
     art = fit_square(icon, inner)
-    offset = (size * scale - inner) // 2
+    offset = (size - inner) // 2
     canvas.alpha_composite(art, (offset, offset))
-    canvas.putalpha(mask)
-    return canvas.resize((size, size), Image.Resampling.LANCZOS)
+    return canvas
 
 
 def make_adaptive_foreground(icon: Image.Image, size: int) -> Image.Image:
-    # 108dp canvas, artwork kept inside the 66dp safe zone.
+    # 108dp canvas, artwork kept inside the 66dp safe zone. The transparent
+    # foreground lets the shared launcher background show through the frame.
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     inner = round(size * (66 / 108))
     art = fit_square(icon, inner)
@@ -62,8 +60,8 @@ def main() -> None:
     for name, factor in DENSITIES.items():
         folder = RES / f"mipmap-{name}"
         legacy = round(48 * factor)
-        fit_square(icon, legacy).save(folder / "ic_launcher.png")
-        make_round(icon, legacy).save(folder / "ic_launcher_round.png")
+        make_launcher(icon, legacy).save(folder / "ic_launcher.png")
+        make_launcher(icon, legacy).save(folder / "ic_launcher_round.png")
         make_adaptive_foreground(icon, round(108 * factor)).save(folder / "ic_launcher_foreground.png")
 
     for splash in sorted(RES.glob("drawable*/splash.png")):
