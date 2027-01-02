@@ -20,7 +20,8 @@
     message: null,
     voiceId: initialSettings.voiceId,
     speed: initialSettings.speed,
-    enqueued: 0
+    enqueued: 0,
+    caption: null
   });
   let controller: ReadingController | undefined;
 

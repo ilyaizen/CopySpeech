@@ -1,8 +1,32 @@
+import {
+  buildCaptionTrack,
+  captionWordAt,
+  chunkDurationMs,
+  type CaptionChunk,
+  type CaptionRange,
+  type CaptionTrack
+} from "./captions";
 import { encodePcm16Base64 } from "./pcm";
-import type { PlaybackPort, PlaybackStateEvent, Synthesizer } from "./playback/port";
+import type {
+  PlaybackPort,
+  PlaybackProgressEvent,
+  PlaybackStateEvent,
+  Synthesizer
+} from "./playback/port";
 import { gateText } from "./text-gate";
 
 export type ReadingStatus = "idle" | "gated" | "preparing" | "speaking" | "paused" | "error";
+
+const ACTIVE_STATUSES: ReadonlySet<ReadingStatus> = new Set<ReadingStatus>([
+  "preparing",
+  "speaking",
+  "paused"
+]);
+
+function sameRange(a: CaptionRange | null, b: CaptionRange | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.start === b.start && a.end === b.end;
+}
 
 export interface ReadingSettingsSnapshot {
   voiceId: string;
@@ -17,6 +41,8 @@ export interface ReadingSnapshot {
   speed: number;
   /** Sentences handed to the player so far. */
   enqueued: number;
+  /** The word being spoken, as offsets into `text`; null when no word is highlighted. */
+  caption: CaptionRange | null;
 }
 
 export interface ReadingControllerDeps {
@@ -46,8 +72,16 @@ export class ReadingController {
   private runToken = 0;
   private readingId = 0;
   private synthesisFinished = false;
+  /** Sentences as they were queued, in order: the input to the caption schedule. */
+  private captionChunks: CaptionChunk[] = [];
+  /** Built from captionChunks on demand; null after a sentence is added. */
+  private captionTrack: CaptionTrack | null = null;
+  /** The sentence and position the player last reported, while a reading is active. */
+  private progress: { seq: number; positionMs: number; playing: boolean } | null = null;
+  private caption: CaptionRange | null = null;
   private readonly listeners = new Set<(snapshot: ReadingSnapshot) => void>();
   private readonly unsubscribePlayback: () => void;
+  private readonly unsubscribeProgress: () => void;
 
   constructor(private readonly deps: ReadingControllerDeps) {
     const settings = deps.getSettings();
@@ -55,6 +89,9 @@ export class ReadingController {
     this.speed = settings.speed;
     this.unsubscribePlayback = deps.playback.addStateListener((event) =>
       this.onPlaybackState(event)
+    );
+    this.unsubscribeProgress = deps.playback.addProgressListener((event) =>
+      this.onPlaybackProgress(event)
     );
   }
 
@@ -65,7 +102,8 @@ export class ReadingController {
       message: this.message,
       voiceId: this.voiceId,
       speed: this.speed,
-      enqueued: this.enqueued
+      enqueued: this.enqueued,
+      caption: this.caption
     };
   }
 
@@ -77,12 +115,43 @@ export class ReadingController {
   dispose(): void {
     this.runToken++;
     this.unsubscribePlayback();
+    this.unsubscribeProgress();
     this.listeners.clear();
   }
 
   private emit(): void {
+    // The highlight exists only while a reading is preparing, speaking or paused: gated, error and idle clear it.
+    if (!ACTIVE_STATUSES.has(this.status)) {
+      this.caption = null;
+      this.progress = null;
+    }
     const snapshot = this.snapshot();
     for (const listener of this.listeners) listener(snapshot);
+  }
+
+  private resetCaptions(): void {
+    this.captionChunks = [];
+    this.captionTrack = null;
+    this.progress = null;
+    this.caption = null;
+  }
+
+  /** Moves the highlight on playback progress. Pause holds it: the player reports the same position. */
+  private onPlaybackProgress(event: PlaybackProgressEvent): void {
+    if (event.readingId === null || event.readingId !== this.readingId) return;
+    if (!ACTIVE_STATUSES.has(this.status)) return;
+    this.progress = { seq: event.seq, positionMs: event.positionMs, playing: event.playing };
+    const next = this.activeCaption();
+    if (sameRange(next, this.caption)) return;
+    this.caption = next;
+    this.emit();
+  }
+
+  private activeCaption(): CaptionRange | null {
+    const progress = this.progress;
+    if (!progress || progress.seq < 0) return null;
+    this.captionTrack ??= buildCaptionTrack(this.text, this.captionChunks);
+    return captionWordAt(this.captionTrack, progress.seq, progress.positionMs);
   }
 
   private async safe<T>(action: () => Promise<T>): Promise<void> {
@@ -101,6 +170,7 @@ export class ReadingController {
     this.synthesisFinished = false;
     this.message = null;
     this.text = rawText;
+    this.resetCaptions();
     const settings = this.deps.getSettings();
     this.voiceId = settings.voiceId;
     this.speed = settings.speed;
@@ -142,6 +212,13 @@ export class ReadingController {
         signal
       )) {
         if (token !== this.runToken) break;
+        // Recorded before the player can report this sentence, so its progress always finds it.
+        this.captionChunks.push({
+          seq,
+          text: chunk.text ?? "",
+          durationMs: chunkDurationMs(chunk.audio.length, chunk.sampleRate)
+        });
+        this.captionTrack = null;
         await this.safe(() =>
           this.deps.playback.enqueue({
             readingId,

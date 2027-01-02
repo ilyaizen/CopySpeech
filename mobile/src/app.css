@@ -396,6 +396,18 @@ input[type="range"] {
   min-height: 64px;
 }
 
+/* The word being spoken: the primary token with its foreground, legible in both themes. The padding is
+   cancelled by the negative margin, so the words keep their place in the text. */
+.reading-text .word.active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 4px;
+  padding: 0 2px;
+  margin: 0 -2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 .hint {
   font-size: 13px;
   color: var(--muted-foreground);

@@ -5,6 +5,7 @@ import type {
   CancelSignal,
   EnqueueChunk,
   PlaybackPort,
+  PlaybackProgressEvent,
   PlaybackStateEvent,
   Synthesizer
 } from "../playback/port";
@@ -53,6 +54,7 @@ class FakePlayback implements PlaybackPort {
   resumeCount = 0;
   notificationRequests = 0;
   private listeners = new Set<(event: PlaybackStateEvent) => void>();
+  private progressListeners = new Set<(event: PlaybackProgressEvent) => void>();
 
   async begin(readingId: number): Promise<void> {
     this.begun.push(readingId);
@@ -90,9 +92,25 @@ class FakePlayback implements PlaybackPort {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
+  addProgressListener(listener: (event: PlaybackProgressEvent) => void): () => void {
+    this.progressListeners.add(listener);
+    return () => this.progressListeners.delete(listener);
+  }
   emit(event: PlaybackStateEvent): void {
     for (const listener of [...this.listeners]) listener(event);
   }
+  emitProgress(event: PlaybackProgressEvent): void {
+    for (const listener of this.progressListeners) listener(event);
+  }
+}
+
+function progress(
+  readingId: number | null,
+  seq: number,
+  positionMs: number,
+  playing = true
+): PlaybackProgressEvent {
+  return { readingId, seq, positionMs, durationMs: 1000, playing };
 }
 
 /**
@@ -371,5 +389,130 @@ describe("ReadingController", () => {
     await controller.start("No phonemes.");
     expect(controller.snapshot()).toMatchObject({ status: "error", message: "Nothing to read." });
     expect(playback.finished).toHaveLength(0);
+  });
+
+  describe("live word captions", () => {
+    const text = "Hello there. How are you?";
+
+    /** Two sentences of one second each: "Hello there." then "How are you?". */
+    async function startTwoSentences(settings = { voiceId: "s057b", speed: 1 }) {
+      const setupResult = setup(settings);
+      const { synth, controller } = setupResult;
+      synth.enqueue(async function* () {
+        yield chunk(0.5, 24000, "Hello there.");
+        yield chunk(0.5, 24000, "How are you?");
+      });
+      await controller.start(text);
+      const readingId = setupResult.playback.enqueued[0].readingId;
+      return { ...setupResult, readingId };
+    }
+
+    const wordOf = (snapshot: { text: string; caption: { start: number; end: number } | null }) =>
+      snapshot.caption ? snapshot.text.slice(snapshot.caption.start, snapshot.caption.end) : null;
+
+    it("records each sentence's duration and highlights the word at the reported position", async () => {
+      const { playback, controller, readingId } = await startTwoSentences();
+      expect(controller.snapshot().caption).toBeNull();
+
+      playback.emitProgress(progress(readingId, 0, 0));
+      expect(wordOf(controller.snapshot())).toBe("Hello");
+      playback.emitProgress(progress(readingId, 0, 600));
+      expect(wordOf(controller.snapshot())).toBe("there");
+      playback.emitProgress(progress(readingId, 0, 1000));
+      expect(controller.snapshot().caption).toBeNull();
+    });
+
+    it("moves to the next sentence when the reported seq changes", async () => {
+      const { playback, controller, readingId } = await startTwoSentences();
+      playback.emitProgress(progress(readingId, 0, 900));
+      expect(wordOf(controller.snapshot())).toBe("there");
+      playback.emitProgress(progress(readingId, 1, 0));
+      expect(wordOf(controller.snapshot())).toBe("How");
+      playback.emitProgress(progress(readingId, 1, 450));
+      expect(wordOf(controller.snapshot())).toBe("are");
+    });
+
+    it("holds the highlight while paused and continues after resume", async () => {
+      const { playback, controller, readingId, statuses } = await startTwoSentences();
+      playback.emit({ state: "playing", readingId });
+      playback.emitProgress(progress(readingId, 0, 100));
+      expect(wordOf(controller.snapshot())).toBe("Hello");
+
+      await controller.pause();
+      // The player holds its position at the pause: the same content time, not playing.
+      playback.emitProgress(progress(readingId, 0, 100, false));
+      playback.emit({ state: "paused", readingId });
+      expect(controller.snapshot().status).toBe("paused");
+      expect(wordOf(controller.snapshot())).toBe("Hello");
+      expect(statuses.at(-1)).toBe("paused");
+
+      await controller.resume();
+      playback.emitProgress(progress(readingId, 0, 700));
+      expect(wordOf(controller.snapshot())).toBe("there");
+    });
+
+    it("follows the content position, whatever the playback speed", async () => {
+      const slow = await startTwoSentences({ voiceId: "s057b", speed: 0.5 });
+      slow.playback.emitProgress(progress(slow.readingId, 0, 600));
+      const fast = await startTwoSentences({ voiceId: "s057b", speed: 2 });
+      fast.playback.emitProgress(progress(fast.readingId, 0, 600));
+      expect(wordOf(slow.controller.snapshot())).toBe("there");
+      expect(wordOf(fast.controller.snapshot())).toBe("there");
+    });
+
+    it("ignores progress for another reading and for a player with no sentence", async () => {
+      const { playback, controller, readingId } = await startTwoSentences();
+      playback.emitProgress(progress(readingId + 5, 0, 100));
+      expect(controller.snapshot().caption).toBeNull();
+      playback.emitProgress(progress(readingId, 0, 100));
+      expect(wordOf(controller.snapshot())).toBe("Hello");
+      playback.emitProgress(progress(readingId, -1, 100));
+      expect(controller.snapshot().caption).toBeNull();
+    });
+
+    it("a new reading replaces the highlight and its sentences", async () => {
+      const { playback, controller, readingId, synth } = await startTwoSentences();
+      playback.emitProgress(progress(readingId, 0, 100));
+      expect(wordOf(controller.snapshot())).toBe("Hello");
+
+      synth.enqueue(async function* () {
+        yield chunk(0.5, 24000, "Fresh words.");
+      });
+      await controller.start("Fresh words.");
+      expect(controller.snapshot().caption).toBeNull();
+      const newId = playback.enqueued.at(-1)!.readingId;
+      playback.emitProgress(progress(readingId, 0, 100)); // stale reading: ignored
+      expect(controller.snapshot().caption).toBeNull();
+      playback.emitProgress(progress(newId, 0, 100));
+      expect(controller.snapshot().text).toBe("Fresh words.");
+      expect(wordOf(controller.snapshot())).toBe("Fresh");
+    });
+
+    it("stop clears the highlight and later progress is ignored", async () => {
+      const { playback, controller, readingId } = await startTwoSentences();
+      playback.emitProgress(progress(readingId, 0, 100));
+      await controller.stop();
+      expect(controller.snapshot().caption).toBeNull();
+      playback.emitProgress(progress(readingId, 0, 700));
+      expect(controller.snapshot().caption).toBeNull();
+    });
+
+    it("idle and error clear the highlight", async () => {
+      const { playback, controller, readingId } = await startTwoSentences();
+      playback.emitProgress(progress(readingId, 0, 100));
+      playback.emit({ state: "idle", readingId });
+      expect(controller.snapshot().caption).toBeNull();
+
+      const again = await startTwoSentences();
+      again.playback.emitProgress(progress(again.readingId, 0, 100));
+      again.playback.emit({ state: "error", readingId: again.readingId, message: "boom" });
+      expect(again.controller.snapshot()).toMatchObject({ status: "error", caption: null });
+    });
+
+    it("gated text has no highlight", async () => {
+      const { controller } = setup();
+      await controller.start("שלום עולם");
+      expect(controller.snapshot()).toMatchObject({ status: "gated", caption: null });
+    });
   });
 });

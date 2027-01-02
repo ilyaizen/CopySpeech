@@ -6,6 +6,18 @@ export interface PlaybackStateEvent {
   message?: string;
 }
 
+/**
+ * Where playback is, in content time (speed-independent). `seq` is the sentence
+ * playing, or -1 when the player holds no sentence. `durationMs` is -1 when unknown.
+ */
+export interface PlaybackProgressEvent {
+  readingId: number | null;
+  seq: number;
+  positionMs: number;
+  durationMs: number;
+  playing: boolean;
+}
+
 export interface EnqueueChunk {
   readingId: number;
   seq: number;
@@ -25,6 +37,7 @@ export interface PlaybackPort {
   stop(): Promise<void>;
   requestNotificationPermission(): Promise<void>;
   addStateListener(listener: (event: PlaybackStateEvent) => void): () => void;
+  addProgressListener(listener: (event: PlaybackProgressEvent) => void): () => void;
 }
 
 export type AudioChunk = {

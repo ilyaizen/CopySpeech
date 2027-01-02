@@ -1,12 +1,20 @@
 // Bridge to the Kotlin CopySpeechPlayback plugin (Media3 MediaSessionService).
 // In the Android WebView `registerPlugin` resolves to the native implementation.
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
-import type { EnqueueChunk, PlaybackPort, PlaybackStateEvent } from "./port";
+import type { EnqueueChunk, PlaybackPort, PlaybackProgressEvent, PlaybackStateEvent } from "./port";
 
 interface NativeStateEvent {
   state: "playing" | "paused" | "idle" | "error";
   readingId?: number | null;
   message?: string;
+}
+
+interface NativeProgressEvent {
+  readingId?: number | null;
+  seq: number;
+  positionMs: number;
+  durationMs: number;
+  playing: boolean;
 }
 
 interface NativePlaybackPlugin {
@@ -24,6 +32,10 @@ interface NativePlaybackPlugin {
     listener: (event: NativeStateEvent) => void
   ): Promise<PluginListenerHandle>;
   addListener(
+    eventName: "progressChanged",
+    listener: (event: NativeProgressEvent) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
     eventName: "readingIntent",
     listener: (event: { seq?: number }) => void
   ): Promise<PluginListenerHandle>;
@@ -32,6 +44,7 @@ interface NativePlaybackPlugin {
 export class NativePlayback implements PlaybackPort {
   private readonly plugin = registerPlugin<NativePlaybackPlugin>("CopySpeechPlayback");
   private readonly listeners = new Set<(event: PlaybackStateEvent) => void>();
+  private readonly progressListeners = new Set<(event: PlaybackProgressEvent) => void>();
   private readonly intentHandlers = new Set<() => void>();
 
   constructor() {
@@ -42,6 +55,16 @@ export class NativePlayback implements PlaybackPort {
         message: event.message
       };
       for (const listener of this.listeners) listener(mapped);
+    });
+    void this.plugin.addListener("progressChanged", (event) => {
+      const mapped: PlaybackProgressEvent = {
+        readingId: event.readingId ?? null,
+        seq: event.seq,
+        positionMs: event.positionMs,
+        durationMs: event.durationMs,
+        playing: event.playing
+      };
+      for (const listener of this.progressListeners) listener(mapped);
     });
     void this.plugin.addListener("readingIntent", () => {
       for (const handler of this.intentHandlers) handler();
@@ -84,6 +107,13 @@ export class NativePlayback implements PlaybackPort {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
+    };
+  }
+
+  addProgressListener(listener: (event: PlaybackProgressEvent) => void): () => void {
+    this.progressListeners.add(listener);
+    return () => {
+      this.progressListeners.delete(listener);
     };
   }
 

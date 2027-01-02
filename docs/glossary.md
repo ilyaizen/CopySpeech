@@ -235,7 +235,7 @@ The Android app's own screen: a paste or type box, the voice picker, the speed c
 _Avoid_: home screen, main page
 
 **Reading screen**:
-The Android screen for the active **reading**: the text, Pause or Resume, and Stop.
+The Android screen for the active **reading**: the text with the word being spoken highlighted, Pause or Resume, and Stop.
 _Avoid_: player screen, now-playing
 
 ## Open questions

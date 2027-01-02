@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import androidx.media3.common.C;
 import androidx.media3.common.Player;
 
 import org.junit.Test;
@@ -237,5 +238,30 @@ public class PlaybackRulesTest {
         assertTrue(PlaybackRules.isNewIntentNonce(null, "a"));
         assertFalse(PlaybackRules.isNewIntentNonce("a", "a")); // replayed after process death
         assertTrue(PlaybackRules.isNewIntentNonce("a", "b")); // identical text, new selection
+    }
+
+    @Test
+    public void aSentenceSeqRoundTripsThroughItsMediaId() {
+        assertEquals("0", PlaybackRules.mediaIdForSeq(0));
+        assertEquals("17", PlaybackRules.mediaIdForSeq(17));
+        assertEquals(0L, PlaybackRules.seqFromMediaId(PlaybackRules.mediaIdForSeq(0)));
+        assertEquals(17L, PlaybackRules.seqFromMediaId(PlaybackRules.mediaIdForSeq(17)));
+    }
+
+    @Test
+    public void aMediaIdWithoutASentenceSeqReadsAsMinusOne() {
+        assertEquals(-1L, PlaybackRules.seqFromMediaId(null)); // no item
+        assertEquals(-1L, PlaybackRules.seqFromMediaId("")); // the default media id
+        assertEquals(-1L, PlaybackRules.seqFromMediaId("speech-3"));
+        assertEquals(-1L, PlaybackRules.seqFromMediaId("-2"));
+        assertEquals(-1L, PlaybackRules.seqFromMediaId("1.5"));
+    }
+
+    @Test
+    public void anUnknownPlayerDurationIsReportedAsMinusOne() {
+        assertEquals(-1L, PlaybackRules.knownDurationMs(C.TIME_UNSET));
+        assertEquals(-1L, PlaybackRules.knownDurationMs(-5L));
+        assertEquals(0L, PlaybackRules.knownDurationMs(0L));
+        assertEquals(1234L, PlaybackRules.knownDurationMs(1234L));
     }
 }

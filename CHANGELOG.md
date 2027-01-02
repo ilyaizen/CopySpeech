@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Android app (v1)** – a new `mobile/` package builds CopySpeech for Android: a **CopySpeech** action in the text selection toolbar (`ACTION_PROCESS_TEXT`) that opens the app and starts speaking the selected text, and a **Launcher screen** with a paste/type box, Kale's 10-voice picker (default Kenzie), a 0.5–2.0× speed control, and Play. Stop is on the reading screen, the notification and the system media card. Kale TTS runs on device in the WebView (pre-converted ORT int8 model on wasm) and streams sentence audio into a Media3 foreground player with play/pause/stop notification controls, so readings continue when the app is backgrounded or the screen is off. Voice and speed persist on the device; text that is mostly non-Latin letters shows "Kale speaks English only." The app bundles the model, voices, and G2P data in the APK and has no INTERNET permission.
 
+- **Android live captions** – The reading screen highlights each word as it is spoken. The highlight holds while paused, follows the playback speed, clears on Stop, and long text scrolls to keep the active word in view. Kale gives no word timings, so the timing is estimated from each sentence's length.
+
 - **Wayland hotkey line** – On Wayland, Settings > Global Hotkey shows the compositor binding to add for the shortcut (Omarchy, Hyprland Lua or hyprlang, or a desktop shortcut), with a Copy button. The line unbinds the key first, so it replaces what the key does now. It follows the shortcut as you record it, and it needs wl-clipboard, jq and curl. Shortcuts with Shift and a digit or punctuation key are now saved by key position, so Ctrl+Shift+1 is stored as typed on the key, not as "!".
 
 ### Changed

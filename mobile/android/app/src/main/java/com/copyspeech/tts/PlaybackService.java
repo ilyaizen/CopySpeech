@@ -57,6 +57,8 @@ public class PlaybackService extends MediaSessionService {
     public static final String ACTION_BIND = "com.copyspeech.tts.action.BIND_LOCAL";
 
     private static final String CHUNK_PREFIX = "speech-";
+    /** How often the playing sentence's position is reported while a reading is active. */
+    private static final long PROGRESS_INTERVAL_MS = 120L;
     private static final float SPEED_MIN = 0.5f;
     private static final float SPEED_MAX = 2.0f;
     /** Custom session command for the Stop button on the system media card (Android 13+ builds the card from the session). */
@@ -99,6 +101,19 @@ public class PlaybackService extends MediaSessionService {
     private boolean queueUpdating = false;
     private float speed = 1.0f;
 
+    /**
+     * Samples the player every PROGRESS_INTERVAL_MS while it is playing. It stops itself when playback pauses
+     * (the emit on pause holds the highlight) and restarts on play; finalizeReading and onDestroy stop it too.
+     */
+    private final Runnable progressTick = new Runnable() {
+        @Override
+        public void run() {
+            if (activeReadingId < 0 || player == null) return;
+            emitProgress();
+            if (player.isPlaying()) mainHandler.postDelayed(this, PROGRESS_INTERVAL_MS);
+        }
+    };
+
     /** The running service, so the hold notification can stop the reading in-process. */
     @Nullable
     private static volatile PlaybackService current;
@@ -133,6 +148,8 @@ public class PlaybackService extends MediaSessionService {
                 if (readingId < 0) return;
                 if (isPlaying) {
                     emit("playing", readingId, null);
+                    emitProgress();
+                    startProgressTicker();
                     return;
                 }
                 int state = player.getPlaybackState();
@@ -142,6 +159,7 @@ public class PlaybackService extends MediaSessionService {
                     return;
                 }
                 emit("paused", readingId, null);
+                emitProgress();
             }
 
             @Override
@@ -167,6 +185,7 @@ public class PlaybackService extends MediaSessionService {
             public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
                 // An automatic transition means the head item has finished playing.
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) removeHeadItem();
+                emitProgress();
             }
 
             @Override
@@ -265,6 +284,7 @@ public class PlaybackService extends MediaSessionService {
     public void onDestroy() {
         if (current == this) current = null;
         readingActive = false;
+        stopProgressTicker();
         deleteChunkFiles();
         if (mediaSession != null) {
             mediaSession.release();
@@ -305,13 +325,14 @@ public class PlaybackService extends MediaSessionService {
         userPaused = false;
         finalizing = false;
         readingActive = true;
+        startProgressTicker();
     }
 
     /** Queues one sentence. Chunks for a reading that is no longer active are dropped. */
-    public void enqueue(long readingId, byte[] pcm16, int sampleRate) {
+    public void enqueue(long readingId, long seq, byte[] pcm16, int sampleRate) {
         if (readingId != activeReadingId || finalizing) return;
         pendingWrites.add(readingId);
-        writer.execute(() -> writeChunk(readingId, pcm16, sampleRate));
+        writer.execute(() -> writeChunk(readingId, seq, pcm16, sampleRate));
     }
 
     public void finishReading(long readingId) {
@@ -355,14 +376,14 @@ public class PlaybackService extends MediaSessionService {
 
     // ---- internals (main thread unless noted) ----
 
-    private void writeChunk(long readingId, byte[] pcm16, int sampleRate) {
+    private void writeChunk(long readingId, long seq, byte[] pcm16, int sampleRate) {
         try {
             File file = new File(getCacheDir(), String.format(Locale.US, "%s%d-%d.wav", CHUNK_PREFIX, readingId, System.nanoTime()));
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(wavHeader(pcm16.length, sampleRate));
                 out.write(pcm16);
             }
-            mainHandler.post(() -> onChunkReady(readingId, file));
+            mainHandler.post(() -> onChunkReady(readingId, seq, file));
         } catch (IOException error) {
             Log.e(TAG, "Could not write speech chunk", error);
             mainHandler.post(() -> {
@@ -372,7 +393,7 @@ public class PlaybackService extends MediaSessionService {
         }
     }
 
-    private void onChunkReady(long readingId, File file) {
+    private void onChunkReady(long readingId, long seq, File file) {
         pendingWrites.settle(readingId);
         if (readingId != activeReadingId || finalizing) {
             //noinspection ResultOfMethodCallIgnored
@@ -388,7 +409,7 @@ public class PlaybackService extends MediaSessionService {
                 while (!chunkFiles.isEmpty()) removeHeadItem();
             }
             chunkFiles.add(file);
-            player.addMediaItem(buildItem(file));
+            player.addMediaItem(buildItem(file, seq));
             if (ended) {
                 // Do not rely on ExoPlayer restarting an ENDED playlist on append: seek explicitly.
                 player.seekTo(player.getMediaItemCount() - 1, 0);
@@ -408,11 +429,14 @@ public class PlaybackService extends MediaSessionService {
         if (player.getMediaItemCount() > 0) player.removeMediaItem(0);
         //noinspection ResultOfMethodCallIgnored
         finished.delete();
+        emitProgress();
     }
 
-    private MediaItem buildItem(File file) {
+    /** The media item carries its sentence's sequence number, so progress can name the sentence playing. */
+    private MediaItem buildItem(File file, long seq) {
         // The artist is shown on the lock screen and in the notification, so it never carries the selected text.
         return new MediaItem.Builder()
+                .setMediaId(PlaybackRules.mediaIdForSeq(seq))
                 .setUri(Uri.fromFile(file))
                 .setMediaMetadata(new MediaMetadata.Builder()
                         .setTitle("CopySpeech")
@@ -440,6 +464,7 @@ public class PlaybackService extends MediaSessionService {
         userPaused = false;
         readingActive = false;
         SynthesisHoldService.release(finishedId);
+        stopProgressTicker();
         if (player != null) {
             player.stop();
             player.clearMediaItems();
@@ -469,6 +494,28 @@ public class PlaybackService extends MediaSessionService {
 
     private void emit(String state, long readingId, String message) {
         PlaybackEvents.INSTANCE.emit(state, readingId, message);
+    }
+
+    /**
+     * Reports the playing sentence: its seq (-1 when the player holds none), its content position and duration
+     * in ms, and whether it plays. Position is ExoPlayer's content time, so it does not depend on speed.
+     */
+    private void emitProgress() {
+        if (player == null || activeReadingId < 0) return;
+        MediaItem item = player.getCurrentMediaItem();
+        long seq = item == null ? -1L : PlaybackRules.seqFromMediaId(item.mediaId);
+        long positionMs = Math.max(0L, player.getCurrentPosition());
+        long durationMs = PlaybackRules.knownDurationMs(player.getDuration());
+        PlaybackEvents.INSTANCE.emitProgress(activeReadingId, seq, positionMs, durationMs, player.isPlaying());
+    }
+
+    private void startProgressTicker() {
+        mainHandler.removeCallbacks(progressTick);
+        mainHandler.post(progressTick);
+    }
+
+    private void stopProgressTicker() {
+        mainHandler.removeCallbacks(progressTick);
     }
 
     private void deleteChunkFiles() {

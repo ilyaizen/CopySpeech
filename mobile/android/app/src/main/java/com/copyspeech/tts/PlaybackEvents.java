@@ -7,6 +7,8 @@ final class PlaybackEvents {
 
     interface Sink {
         void onPlaybackEvent(String state, long readingId, String message);
+
+        void onProgressEvent(long readingId, long seq, long positionMs, long durationMs, boolean playing);
     }
 
     static final PlaybackEvents INSTANCE = new PlaybackEvents();
@@ -26,6 +28,12 @@ final class PlaybackEvents {
     void emit(String state, long readingId, String message) {
         for (Sink sink : sinks) {
             sink.onPlaybackEvent(state, readingId, message);
+        }
+    }
+
+    void emitProgress(long readingId, long seq, long positionMs, long durationMs, boolean playing) {
+        for (Sink sink : sinks) {
+            sink.onProgressEvent(readingId, seq, positionMs, durationMs, playing);
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.copyspeech.tts;
 
 import androidx.annotation.Nullable;
+import androidx.media3.common.C;
 import androidx.media3.common.Player;
 
 import java.util.ArrayList;
@@ -43,6 +44,30 @@ final class PlaybackRules {
                                   boolean queueEnded, int queuedItems) {
         if (!synthesisFinished || pendingWritesForReading > 0) return false;
         return queueEnded || queuedItems == 0;
+    }
+
+    /** The media id of a queued sentence: its sequence number, as text. */
+    static String mediaIdForSeq(long seq) {
+        return String.valueOf(seq);
+    }
+
+    /**
+     * The sequence number a media id carries. -1 when it carries none: no item (null), the default empty id,
+     * or anything that is not a non-negative whole number.
+     */
+    static long seqFromMediaId(@Nullable String mediaId) {
+        if (mediaId == null || mediaId.isEmpty()) return -1L;
+        try {
+            long seq = Long.parseLong(mediaId);
+            return seq >= 0 ? seq : -1L;
+        } catch (NumberFormatException error) {
+            return -1L;
+        }
+    }
+
+    /** A player duration in ms, or -1 when ExoPlayer does not know it yet (C.TIME_UNSET). */
+    static long knownDurationMs(long playerDurationMs) {
+        return playerDurationMs == C.TIME_UNSET || playerDurationMs < 0 ? -1L : playerDurationMs;
     }
 
     /**

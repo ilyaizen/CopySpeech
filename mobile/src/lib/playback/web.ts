@@ -1,9 +1,14 @@
-import { pcm16Base64ToWavBlobUrl } from "../pcm";
-import type { EnqueueChunk, PlaybackPort, PlaybackStateEvent } from "./port";
+import { base64ToBytes, pcm16Base64ToWavBlobUrl } from "../pcm";
+import type { EnqueueChunk, PlaybackPort, PlaybackProgressEvent, PlaybackStateEvent } from "./port";
+
+/** How often progress is reported while a sentence plays (the native player samples at a similar rate). */
+const PROGRESS_INTERVAL_MS = 120;
 
 interface QueuedChunk {
   url: string;
   text: string;
+  seq: number;
+  durationMs: number;
 }
 
 /**
@@ -14,10 +19,14 @@ interface QueuedChunk {
  */
 export class WebPlayback implements PlaybackPort {
   private readonly listeners = new Set<(event: PlaybackStateEvent) => void>();
+  private readonly progressListeners = new Set<(event: PlaybackProgressEvent) => void>();
   private queue: QueuedChunk[] = [];
   private activeReadingId: number | null = null;
   private current: HTMLAudioElement | null = null;
   private currentUrl: string | null = null;
+  private currentSeq = -1;
+  private currentDurationMs = -1;
+  private progressTimer: ReturnType<typeof setInterval> | null = null;
   private speed = 1;
   private paused = false;
   private finishRequested = false;
@@ -26,7 +35,44 @@ export class WebPlayback implements PlaybackPort {
     for (const listener of this.listeners) listener(event);
   }
 
+  /** Reports the playing sentence's position, as the native player does. seq -1 when nothing is loaded. */
+  private emitProgress(): void {
+    const readingId = this.activeReadingId;
+    if (readingId === null) return;
+    const audio = this.current;
+    const event: PlaybackProgressEvent =
+      audio && this.currentSeq >= 0
+        ? {
+            readingId,
+            seq: this.currentSeq,
+            positionMs: Number.isFinite(audio.currentTime)
+              ? Math.round(audio.currentTime * 1000)
+              : 0,
+            durationMs: this.currentDurationMs,
+            playing: !this.paused && !audio.paused
+          }
+        : { readingId, seq: -1, positionMs: 0, durationMs: -1, playing: false };
+    for (const listener of this.progressListeners) listener(event);
+  }
+
+  /** Samples while a sentence plays. It stops itself when playback pauses; pause holds the last report. */
+  private startTicker(): void {
+    this.stopTicker();
+    this.progressTimer = setInterval(() => {
+      this.emitProgress();
+      if (!this.current || this.current.paused) this.stopTicker();
+    }, PROGRESS_INTERVAL_MS);
+  }
+
+  private stopTicker(): void {
+    if (this.progressTimer !== null) {
+      clearInterval(this.progressTimer);
+      this.progressTimer = null;
+    }
+  }
+
   private releaseCurrent(): void {
+    this.stopTicker();
     if (this.current) {
       this.current.onended = null;
       this.current.onerror = null;
@@ -37,6 +83,8 @@ export class WebPlayback implements PlaybackPort {
       URL.revokeObjectURL(this.currentUrl);
       this.currentUrl = null;
     }
+    this.currentSeq = -1;
+    this.currentDurationMs = -1;
   }
 
   private releaseQueue(): void {
@@ -64,9 +112,13 @@ export class WebPlayback implements PlaybackPort {
   async enqueue(chunk: EnqueueChunk): Promise<void> {
     // Chunks for a reading that was replaced or stopped are dropped. Enqueue never changes the paused state.
     if (chunk.readingId !== this.activeReadingId) return;
+    const bytes = base64ToBytes(chunk.pcm16Base64);
+    const durationMs = (bytes.byteLength / 2 / chunk.sampleRate) * 1000;
     this.queue.push({
       url: pcm16Base64ToWavBlobUrl(chunk.pcm16Base64, chunk.sampleRate),
-      text: chunk.text
+      text: chunk.text,
+      seq: chunk.seq,
+      durationMs
     });
     if (!this.current && !this.paused) this.playNext();
   }
@@ -80,7 +132,9 @@ export class WebPlayback implements PlaybackPort {
   async pause(): Promise<void> {
     this.paused = true;
     if (this.current) this.current.pause();
+    this.stopTicker();
     this.emit({ state: "paused", readingId: this.activeReadingId });
+    this.emitProgress();
   }
 
   async resume(): Promise<void> {
@@ -90,6 +144,8 @@ export class WebPlayback implements PlaybackPort {
       try {
         await this.current.play();
         this.emit({ state: "playing", readingId: this.activeReadingId });
+        this.startTicker();
+        this.emitProgress();
       } catch (error) {
         this.emit({ state: "error", readingId: this.activeReadingId, message: String(error) });
       }
@@ -112,6 +168,11 @@ export class WebPlayback implements PlaybackPort {
     return () => this.listeners.delete(listener);
   }
 
+  addProgressListener(listener: (event: PlaybackProgressEvent) => void): () => void {
+    this.progressListeners.add(listener);
+    return () => this.progressListeners.delete(listener);
+  }
+
   private complete(): void {
     const readingId = this.activeReadingId;
     this.reset();
@@ -132,8 +193,12 @@ export class WebPlayback implements PlaybackPort {
     audio.playbackRate = this.speed;
     this.current = audio;
     this.currentUrl = next.url;
+    this.currentSeq = next.seq;
+    this.currentDurationMs = next.durationMs;
+    this.startTicker();
     audio.onended = () => {
       this.releaseCurrent();
+      this.emitProgress();
       this.playNext();
     };
     audio.onerror = () => {
@@ -144,7 +209,10 @@ export class WebPlayback implements PlaybackPort {
     audio
       .play()
       .then(() => {
-        if (!this.paused) this.emit({ state: "playing", readingId });
+        if (!this.paused) {
+          this.emit({ state: "playing", readingId });
+          this.emitProgress();
+        }
       })
       .catch((cause: unknown) => {
         this.releaseCurrent();

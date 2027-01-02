@@ -127,6 +127,17 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         notifyListeners("stateChanged", data);
     }
 
+    @Override
+    public void onProgressEvent(long readingId, long seq, long positionMs, long durationMs, boolean playing) {
+        JSObject data = new JSObject();
+        data.put("readingId", readingId);
+        data.put("seq", seq);
+        data.put("positionMs", positionMs);
+        data.put("durationMs", durationMs);
+        data.put("playing", playing);
+        notifyListeners("progressChanged", data);
+    }
+
     // ---- Plugin methods (Capacitor plugin thread) ----
 
     @PluginMethod
@@ -179,11 +190,13 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
     @PluginMethod
     public void enqueue(PluginCall call) {
         Long readingId = PlaybackRules.toWholeNumber(call.getData().opt("readingId"));
+        Long seq = PlaybackRules.toWholeNumber(call.getData().opt("seq"));
         String encoded = call.getString("pcm16Base64");
         Object rateValue = call.getData().opt("sampleRate");
         Long sampleRate = rateValue == null ? Long.valueOf(24000) : PlaybackRules.toWholeNumber(rateValue);
-        if (readingId == null || encoded == null || sampleRate == null || sampleRate <= 0 || sampleRate > Integer.MAX_VALUE) {
-            call.reject("enqueue needs readingId, pcm16Base64 and sampleRate");
+        if (readingId == null || seq == null || seq < 0 || encoded == null || sampleRate == null
+                || sampleRate <= 0 || sampleRate > Integer.MAX_VALUE) {
+            call.reject("enqueue needs readingId, seq, pcm16Base64 and sampleRate");
             return;
         }
         final byte[] pcm16;
@@ -199,8 +212,9 @@ public class CopySpeechPlaybackPlugin extends Plugin implements PlaybackEvents.S
         }
 
         final long id = readingId;
+        final long sequence = seq;
         final int rate = sampleRate.intValue();
-        withService(service -> service.enqueue(id, pcm16, rate));
+        withService(service -> service.enqueue(id, sequence, pcm16, rate));
         call.resolve();
     }
 

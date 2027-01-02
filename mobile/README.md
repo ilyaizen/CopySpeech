@@ -9,9 +9,12 @@ with Kale TTS. Entry points:
   Kenzie), set speed (0.5–2.0×, default 1.0×), Play or Stop.
 
 The reading continues from the notification when you leave the app. One reading
-runs at a time; a new selection replaces the current one. Kale speaks English
-only: text with no Latin letters shows "Kale speaks English only." instead of
-speaking. Voice and speed persist in `localStorage`.
+runs at a time; a new selection replaces the current one. Kale speaks English only: text with no Latin letters shows "Kale speaks English only."
+instead of speaking. Voice and speed persist in `localStorage`.
+
+The reading screen highlights the word being spoken. Kale gives no word timings,
+so the highlight is an estimate from each sentence's audio length and word length;
+it follows pause, resume and speed, and long text scrolls to the active word.
 
 There is no INTERNET permission: the model, voices, G2P front-end data, the Kale
 JS API, and onnxruntime-web are all packaged in the APK.
@@ -20,6 +23,7 @@ JS API, and onnxruntime-web are all packaged in the APK.
 
 - `src/` – Svelte 5 app: `LauncherScreen.svelte`, `ReadingScreen.svelte`,
   `lib/text-gate.ts`, `lib/settings.ts`, `lib/reading-controller.ts`,
+  `lib/captions.ts` (estimated word timing for the live highlight),
   `lib/kale-engine.ts`, `lib/playback/` (native bridge + browser dev fallback).
 - `scripts/fetch-kale.mjs` – downloads Kale TTS assets pinned to one
   `KaleComputer/kale-tts-1-nano` commit into `.kale-assets/`, verifies each
